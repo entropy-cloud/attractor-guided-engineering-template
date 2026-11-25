@@ -35,6 +35,8 @@ Classify the task before acting; then read the matching guide/owner doc first:
 | commit, rebase, search history | `.agents/skills/nop-git/SKILL.md` |
 | process raw input into requirement candidates · synthesize requirements | `docs/guides/input-processing.md` · `docs/guides/requirements-synthesis.md` |
 | fix a non-obvious bug | `docs/guides/bug-fix-note.md` |
+| distill a repeated failure into a durable lesson | `docs/lessons/` (numbered rule file per `docs/guides/doc-organization.md`) - also evaluated by the change-handoff checklist |
+
 | write a dated record: log · manual/exploratory testing · discussion | `docs/guides/log-writing.md` · `docs/guides/testing-note.md` · `docs/guides/discussion-writing.md` |
 | check which docs to update after a change | `docs/guides/doc-maintenance-checklist.md` |
 | look up coding conventions · follow the default workflow | `docs/guides/coding-conventions.md` · `docs/guides/application-development-workflow.md` |
