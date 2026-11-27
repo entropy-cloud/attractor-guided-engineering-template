@@ -29,6 +29,7 @@ git worktree add ../worktrees/<repo>-<topic>   # sibling of the main checkout, n
 ```
 
 - The `worktrees/` directory sits **next to** the repository, not inside it; it must never be committed or appear inside the repo tree.
+- **One directory, one branch — never switch branches inside an existing directory**: 每个工作树目录对应唯一分支；需要另一分支 = 另建工作树，绝不在已有目录里 `checkout`/`switch` 换支。并行会话靠"目录↔分支"的固定绑定避免互相踩踏（某分支已被一个工作树检出时，其他会话经 `git -C <该工作树>` 代跑 merge，不得抢检）。
 - Remove the worktree (`git worktree remove`) promptly after the work merges, then delete its branch too (`git branch -d <branch>`) — the worktree and its branch share one lifecycle. Do not accumulate stale worktrees or orphan branches.
 
 ## Rebase & History
