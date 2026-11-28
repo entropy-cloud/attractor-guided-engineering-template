@@ -20,7 +20,7 @@ description: Daily git discipline for this repository — commits, rebase, histo
 
 ## Worktrees
 
-Default: **do not use worktrees.** The main checkout is the working surface.
+Default: **do not use worktrees.** The main checkout is the working surface. Exception: roadmap execution always runs in its own worktree — see `docs/guides/roadmap-goal-execution.md` (Roadmap Execution Worktrees).
 
 When parallel isolated work is genuinely required:
 

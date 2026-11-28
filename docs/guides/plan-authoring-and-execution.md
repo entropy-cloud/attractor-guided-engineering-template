@@ -94,6 +94,7 @@ verify: [test]
 ## Infrastructure And Config Prereqs
 ## Phase 1 — <name>
 ## Phase 2 — <name>
+## Execution
 ## Draft Review Record
 ## Closure Findings
 ## Verification
@@ -106,6 +107,7 @@ verify: [test]
 - `## Phase <n>` sections are the execution checklist: column-0 checkboxes only, each item typed `Fix | Add | Decision | Proof | Follow-up`, with per-item `Skill:` lines where a reusable skill matters.
 - `## Draft Review Record` / `## Verification` / `## Closure` are **append-only** receipt regions.
 - `## Closure Findings` is an optional counting domain for audit-rejection rework items.
+- `## Execution` is a required receipt region: it records `- Executor: <actual-session-id>` from the coordinator's dispatch — consumer delivery fails without it (`consumer-ledger.mjs` gates closure on a known executor).
 - Checkboxes live only at column 0 inside `## Phase <n>` and `## Closure Findings`. A column-0 checkbox anywhere else is a structural error. Code fences never count.
 
 ### Receipt Lines (must not be mixed)
@@ -245,6 +247,10 @@ Exit Criteria:
 ## Phase 2 — <name>
 
 <...>
+
+## Execution
+
+- Executor: <actual-session-id>
 
 ## Draft Review Record
 
