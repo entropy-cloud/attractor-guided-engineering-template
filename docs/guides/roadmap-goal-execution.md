@@ -2,7 +2,7 @@
 
 ## Start With A Task
 
-For substantial work, use **requirement → roadmap → plan → independent execution → independent acceptance → one local delivery commit → next item**. Small low-risk tasks keep the no-plan path in `plan-authoring-and-execution.md`.
+For substantial work, use **requirement → roadmap → plan → independent execution → independent acceptance → one local delivery commit → next item**. Small low-risk tasks keep the no-plan path in `plan-authoring-and-execution.md`. When the user explicitly asks for fast/parallel execution, `parallel-roadmap-execution.md` amends this guide's serialization rules; independence and delivery rules are unchanged.
 
 1. Fill the project context's real verification commands and settle the requirement/owner baseline.
 2. Put work items in a roadmap with stable WI ids, dependencies, deliverables and acceptance criteria. Implementation, research, audit, experiment and decision work all belong here: research can deliver an evidence-backed recommendation rather than code.

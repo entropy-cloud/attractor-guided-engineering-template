@@ -28,6 +28,7 @@ Classify the task before acting; then read the matching guide/owner doc first:
 | place or name any document | `docs/guides/doc-organization.md` |
 | plan or choose the next work | `docs/guides/roadmap-authoring.md` + the roadmap |
 | coordinate roadmap/goal execution / accepted-plan delivery | `docs/guides/roadmap-goal-execution.md` |
+| run roadmap execution in explicit fast/parallel mode | `docs/guides/parallel-roadmap-execution.md` + `docs/guides/roadmap-goal-execution.md` |
 | write/execute/review/close a plan | `docs/guides/plan-authoring-and-execution.md` |
 | run any audit or review | `docs/guides/audit-execution.md` + `docs/skills/README.md` |
 | hand off a non-trivial change | `docs/guides/change-handoff-checklist.md` |

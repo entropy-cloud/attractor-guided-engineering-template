@@ -9,6 +9,7 @@ Before doing any of the following, read the matching guide first — `AGENTS.md`
 | place/names any document, or wonder where a file belongs | `doc-organization.md` |
 | write or update a roadmap | `roadmap-authoring.md` |
 | execute requirement → roadmap → goal-directed delivery | `roadmap-goal-execution.md` |
+| run roadmap execution in explicit fast/parallel mode | `parallel-roadmap-execution.md` (+ `roadmap-goal-execution.md`) |
 | write, execute, review, or close a plan | `plan-authoring-and-execution.md` |
 | run a document audit, draft review, or closure audit | `audit-execution.md` |
 | hand off a non-trivial change (pre-flight self-check) | `change-handoff-checklist.md` |
