@@ -33,7 +33,7 @@ The serial rule "plans within a roadmap serialize in one worktree" is replaced w
 
 The coordinator keeps a per-plan state table (`plan → stage ∈ {draft, review, execute, closure-audit, delivery, done}`) and each iteration:
 
-1. Dispatch every dispatchable stage entry, up to the concurrency budget N (user-specified; default 2, cap 4 unless the user raises it).
+1. Dispatch every dispatchable stage entry, up to the concurrency budget. **A user-specified budget always wins**, whatever its size (2, 4, 10 or more). Only when the user gave no number does the default apply: start at 4 and scale to whatever the dispatch channel sustains without rate limits or errors.
 2. On each dispatch result, advance that plan's stage and immediately re-evaluate what became dispatchable.
 3. Apply shared-surface ticks/appends serially after each acceptance, then issue that plan's delivery commit before considering it `done`.
 
