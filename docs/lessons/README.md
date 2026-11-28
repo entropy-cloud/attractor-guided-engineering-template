@@ -1,5 +1,7 @@
 # Lessons Index
 
+Writing convention and structure: follow `docs/guides/lesson-note.md`.
+
 Use this directory for numbered reusable lessons learned from development.
 
 These are not day-by-day notes. They are durable engineering lessons that should help future sessions avoid repeating the same mistake.
