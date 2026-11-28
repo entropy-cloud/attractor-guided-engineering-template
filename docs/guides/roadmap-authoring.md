@@ -12,15 +12,9 @@ Use a roadmap when the work needs multiple plans (a plan is capped at 2–6 phas
 - A **milestone** (`### M<n> — <title>`) is an organizational container and never carries a status.
 - A **work item** is the atomic markable unit: a column-0 checkbox line (`- [ ]` / `- [x]`). Only work items carry status.
 
-## Execution Model (v2)
+## Execution Ownership
 
-Every plan born from a roadmap is:
-
-1. **Executed by an independent subagent** — the executor reads the plan and the owner docs, implements, verifies, and ticks phase items. It does not modify the roadmap.
-2. **Audited by a different independent subagent** — the closure auditor re-checks behavior, proof, and doc alignment, then records the closure receipt. The auditor must not be the executor.
-3. After the closure audit passes, the **roadmap checkbox is ticked** — by the auditor's pass (or by the coordinating session recording that pass). This is the only step that writes roadmap status.
-
-Independent acceptance is required; reviewer unavailability leaves a plan open (see `docs/guides/plan-authoring-and-execution.md`).
+How a roadmap work item flows through independent draft review, independent execution, and closure audit — and who writes the checkbox tick — is owned by `roadmap-goal-execution.md` (coordinator loop and completion updates) and `plan-authoring-and-execution.md` (actor independence and receipt grammar). This guide owns only the format carrier: the roadmap checkbox is the single status write on a roadmap, and it is written only after closure acceptance (see Update Triggers). Do not restate the independence rules here — that would create a second authority.
 
 ## Work-Item Sizing And The Work-Item ↔ Plan Mapping
 
@@ -97,7 +91,7 @@ audit-rounds: 0
 - accepted #audit-2026-08-25-063133-example-roadmap-1-1a2b3c4d findings=none: conclusion (written by that auditor)
 ```
 
-- The accepted line MUST carry `findings=none|items` (distinct from plan-closure accepted lines, which carry no `findings=` lexeme). `findings=items` findings land as unchecked roadmap work items **in the same edit that records the receipt** — recording findings without landing carriers is a format violation (closure gate: findings without a carrier = 0, see `docs/guides/audit-execution.md` Finding Format And Disposition). Closing them = ticking the checkbox.
+- The accepted line MUST carry `findings=none|items` (distinct from plan-closure accepted lines, which carry no `findings=` lexeme). `findings=items` findings land as unchecked roadmap work items **in the same edit that records the receipt** — recording findings without landing carriers is a format violation (closure gate: findings without a carrier = 0, see `docs/guides/audit-execution.md` Finding Format And Disposition). Closing them = ticking the checkbox, only after the carrier plan's own closure audit passes.
 - Same dispatch/conclusion pairing and append-only rules as plan records (see `docs/guides/plan-authoring-and-execution.md`).
 
 ## Completion By Checkbox Search
