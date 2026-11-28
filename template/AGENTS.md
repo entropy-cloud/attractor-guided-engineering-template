@@ -30,7 +30,7 @@ Classify the task before acting; then read the matching guide/owner doc first:
 | run any audit or review | `docs/guides/audit-execution.md` + `docs/skills/README.md` |
 | hand off a non-trivial change | `docs/guides/change-handoff-checklist.md` |
 | clarify a fuzzy requirement | `.agents/skills/nop-grillme/SKILL.md` |
-| commit, rebase, search history | `.agents/skills/nop-git/SKILL.md` |
+| commit, rebase, search history, cross-repo fixes (upstream/downstream) | `.agents/skills/nop-git/SKILL.md` |
 | process raw input into requirement candidates · synthesize requirements | `docs/guides/input-processing.md` · `docs/guides/requirements-synthesis.md` |
 | fix a non-obvious bug | `docs/guides/bug-fix-note.md` |
 | write a dated record: log · manual/exploratory testing · discussion | `docs/guides/log-writing.md` · `docs/guides/testing-note.md` · `docs/guides/discussion-writing.md` |

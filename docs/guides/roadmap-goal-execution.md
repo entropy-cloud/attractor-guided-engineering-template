@@ -51,6 +51,15 @@ node tools/plan-status.mjs --check docs/plans/<slug>/<plan>.md
 
 `rawStatus` remains visible. Historical explicit `completed` alone is not proof; engine completed shortcuts and mission-default verification differ from this consumer check. Inventory does not reopen or enqueue historical records. New plans keep `status: active` and derive acceptance; held/cancelled/superseded/deferred are not deliverable.
 
+## Roadmap Execution Worktrees
+
+Each active roadmap executes in its own dedicated worktree: `../worktrees/<repo>-<roadmap-slug>` bound to one branch, per the repo's git discipline (one directory, one branch; never switch in place). The main checkout stays untouched by roadmap execution.
+
+- **Plans within a roadmap serialize.** The coordinator dispatches one executor at a time into the roadmap's worktree; genuine concurrency belongs to different roadmaps, each in its own tree. Uncommitted changes inside a worktree therefore always belong to one plan at a time.
+- **Delivery runs in the worktree.** `commit-plan.mjs --snapshot/--commit` runs inside the worktree and stages only its explicit paths — whole-file ownership stays clean by construction.
+- **Shared surfaces stay in the main checkout.** Roadmap checkbox ticks and `docs/logs/` appends are cross-roadmap shared surfaces; they are serialized in the main checkout (or delivered with the plan commit when the guide's snapshot procedure covers them), never edited concurrently from two worktrees.
+- **Lifecycle.** Split the worktree and its branch together when the roadmap closes or goes dormant, per the git skill's worktree rules.
+
 ## One Accepted Plan, One Commit
 
 The coordinator calls the helper after independent acceptance, never from a Git hook. Work-item acceptance and its roadmap tick precede delivery; the plan's own commit is a subsequent next-selection gate, not a Phase prerequisite.

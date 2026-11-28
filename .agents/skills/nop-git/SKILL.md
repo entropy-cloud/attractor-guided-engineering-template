@@ -53,3 +53,15 @@ git show <sha> --stat                  # what a commit touched
 - `git status` before and after any non-trivial operation; no orphan files left behind.
 - Stash with a message (`git stash push -m "wip: <what>"`); drop stashes you cannot name the purpose of.
 - If the repo feels wrong, `git fsck` + `git status` before any repair command; never run destructive repairs (`reset --hard`, `clean -fd`) without listing what would be lost first.
+
+## Cross-Repo Fixes (upstream/downstream)
+
+When a defect found in a downstream repo roots in upstream code:
+
+- Register the defect in the discovering repo's ledger with an explicit unlock condition ("upstream fix + repin + retest") — never silent.
+- Fix in the **upstream repo**, in a dedicated worktree at `../worktrees/<upstream-repo>-<topic>` bound to its own branch (one directory, one branch, per the Worktrees section); never patch upstream code inside the downstream repo.
+- The fix commit carries anchor tests — that is the evidence downstream consumes when repinning.
+- Downstream consumption follows the **downstream repo's own dependency model**: pinned-dependency repos repin via minimal known-good baseline + cherry-pick of the fix commit (never blindly follow upstream HEAD — it carries unrelated in-flight work); reactor/sibling-install repos (e.g. Maven `mvn install` flows) consume the upstream rebuild + downstream repack, with the same unlock-condition discipline. Either way, never patch upstream code privately in the downstream repo.
+- The fix must be **published on an upstream branch the downstream can fetch** — main, or your long-lived dev branch/fork when you lack main rights. Worktree-only state (temporary version bumps) never rides along; worktree + branch go after publication/merge (one lifecycle, as above).
+- Repin timing is downstream's own verification call; the published fix commit hash (later its merge hash) anchors the blocked entries' unlock condition — clear them one by one by retest.
+- Record the fix's evidence where downstream audits can re-verify: the anchor-test green receipt on the upstream side, and the repin/rebuild receipt on the downstream side, each landing in the respective repo's plan/ledger — never only in chat.
