@@ -186,7 +186,8 @@ Terminal states (`cancelled | superseded | deferred`) never revive; restarting =
 5. The closure audit is independent (subagent/human ≠ executor); its receipt is the machine-checked evidence.
 6. If independent acceptance is unavailable, leave closure open; cold replay does not substitute for it.
 7. Full closure (multi-session/multi-module/high-risk): re-read the entire plan from the top.
-8. On pass, tick the roadmap work-item checkbox (the only roadmap write).
+8. **Lesson capture evaluation** (mandatory step, same standing as the closure audit): evaluate whether the task surfaced a durable, cross-session rule worth a numbered note in `docs/lessons/` (registered in `docs/lessons/README.md`; structure per existing lessons: Problem Context / Initial Judgment / Why It Was Wrong / Decisive Evidence / Correct Decision Rule / Preventive Checklist). Qualifying signals: a non-obvious root cause, a tooling/gate blind spot, an API-semantics correction, or a practice change a future session must know. NON-qualifying — do not write a lesson: defects caught by tests/lint in the same commit, transient infra timing, design decisions already recorded in the plan/design doc (one honest daily-log line suffices). "No lesson" is a valid outcome but must be a considered one — record the assessment (even when negative) in the closure entry of `docs/logs/`.
+9. On pass, tick the roadmap work-item checkbox (the only roadmap write).
 
 ## Template
 
