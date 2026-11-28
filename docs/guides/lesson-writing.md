@@ -4,7 +4,7 @@
 
 Use `docs/lessons/` to record **durable, cross-session engineering rules** distilled from development work. A lesson preserves the full decision path — what someone (human or AI) initially judged, why that judgment was plausible, what evidence proved it wrong, and the decision rule that prevents repeating it. The value is not "what happened" (that is `docs/logs/`) nor "what was broken" (that is `docs/bugs/`) but **what a future session must do differently**.
 
-This is a sibling guide to `docs/guides/bug-fix-note.md`: a bug note records a live defect and its fix; a lesson needs no defect at all — it records a practice change, a tooling blind spot, or an API-semantics correction. One incident can produce both (the bug note for the defect, the lesson for the general rule).
+This is a sibling guide to `docs/guides/bug-fix-writing.md`: a bug note records a live defect and its fix; a lesson needs no defect at all — it records a practice change, a tooling blind spot, or an API-semantics correction. One incident can produce both (the bug note for the defect, the lesson for the general rule).
 
 ## What Makes A Valuable Lesson
 

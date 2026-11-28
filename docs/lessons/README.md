@@ -1,6 +1,6 @@
 # Lessons Index
 
-Writing convention and structure: follow `docs/guides/lesson-note.md`.
+Writing convention and structure: follow `docs/guides/lesson-writing.md`.
 
 Use this directory for numbered reusable lessons learned from development.
 

@@ -15,9 +15,10 @@ Before doing any of the following, read the matching guide first — `AGENTS.md`
 | after a change lands, sync repo memory | `doc-maintenance-checklist.md` |
 | synthesize requirements from raw input | `requirements-synthesis.md` (+ `input-processing.md`) |
 | record a requirement clarification discussion | `discussion-writing.md` |
-| write a bug-fix note | `bug-fix-note.md` |
+| write a bug-fix note | `bug-fix-writing.md` |
+| distill a durable lesson | `lesson-writing.md` |
 | write the daily dev log | `log-writing.md` |
-| record manual/exploratory testing | `testing-note.md` |
+| record manual/exploratory testing | `testing-writing.md` |
 | follow the default development workflow end to end | `application-development-workflow.md` |
 | look up coding conventions | `coding-conventions.md` |
 

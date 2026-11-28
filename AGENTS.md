@@ -34,10 +34,10 @@ Classify the task before acting; then read the matching guide/owner doc first:
 | clarify a fuzzy requirement | `.agents/skills/nop-grillme/SKILL.md` |
 | commit, rebase, search history | `.agents/skills/nop-git/SKILL.md` |
 | process raw input into requirement candidates · synthesize requirements | `docs/guides/input-processing.md` · `docs/guides/requirements-synthesis.md` |
-| fix a non-obvious bug | `docs/guides/bug-fix-note.md` |
-| distill a repeated failure into a durable lesson | `docs/guides/lesson-note.md` (numbered note in `docs/lessons/`) - also evaluated by the plan-closure lesson-capture step and the change-handoff checklist |
+| fix a non-obvious bug | `docs/guides/bug-fix-writing.md` |
+| distill a repeated failure into a durable lesson | `docs/guides/lesson-writing.md` (numbered note in `docs/lessons/`) - also evaluated by the plan-closure lesson-capture step and the change-handoff checklist |
 
-| write a dated record: log · manual/exploratory testing · discussion | `docs/guides/log-writing.md` · `docs/guides/testing-note.md` · `docs/guides/discussion-writing.md` |
+| write a dated record: log · manual/exploratory testing · discussion | `docs/guides/log-writing.md` · `docs/guides/testing-writing.md` · `docs/guides/discussion-writing.md` |
 | check which docs to update after a change | `docs/guides/doc-maintenance-checklist.md` |
 | look up coding conventions · follow the default workflow | `docs/guides/coding-conventions.md` · `docs/guides/application-development-workflow.md` |
 | run the engine (template repo only, not shipped to consumers) | `tools/mission-driver/CONTEXT.md` |

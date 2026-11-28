@@ -32,8 +32,9 @@ Classify the task before acting; then read the matching guide/owner doc first:
 | clarify a fuzzy requirement | `.agents/skills/nop-grillme/SKILL.md` |
 | commit, rebase, search history, cross-repo fixes (upstream/downstream) | `.agents/skills/nop-git/SKILL.md` |
 | process raw input into requirement candidates · synthesize requirements | `docs/guides/input-processing.md` · `docs/guides/requirements-synthesis.md` |
-| fix a non-obvious bug | `docs/guides/bug-fix-note.md` |
-| write a dated record: log · manual/exploratory testing · discussion | `docs/guides/log-writing.md` · `docs/guides/testing-note.md` · `docs/guides/discussion-writing.md` |
+| fix a non-obvious bug | `docs/guides/bug-fix-writing.md` |
+| distill a durable lesson | `docs/guides/lesson-writing.md` |
+| write a dated record: log · manual/exploratory testing · discussion | `docs/guides/log-writing.md` · `docs/guides/testing-writing.md` · `docs/guides/discussion-writing.md` |
 | check which docs to update after a change | `docs/guides/doc-maintenance-checklist.md` |
 | look up coding conventions · follow the default workflow | `docs/guides/coding-conventions.md` · `docs/guides/application-development-workflow.md` |
 

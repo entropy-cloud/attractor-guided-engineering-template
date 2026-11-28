@@ -42,4 +42,4 @@ This skill is for finding the real cause with a reproducible feedback loop befor
 
 ## Output
 
-Record the confirmed cause and proof path as a bug-fix note under `docs/bugs/` following `docs/guides/bug-fix-note.md` (identity-referenced naming; the fix itself lands in the delivering plan). If the diagnosis does not reach a confirmed cause, record the hypotheses tested and disconfirmed so far under `docs/analysis/` (`YYYY-MM-DD-HHmm-topic.md`) instead of leaving them in chat.
+Record the confirmed cause and proof path as a bug-fix note under `docs/bugs/` following `docs/guides/bug-fix-writing.md` (identity-referenced naming; the fix itself lands in the delivering plan). If the diagnosis does not reach a confirmed cause, record the hypotheses tested and disconfirmed so far under `docs/analysis/` (`YYYY-MM-DD-HHmm-topic.md`) instead of leaving them in chat.

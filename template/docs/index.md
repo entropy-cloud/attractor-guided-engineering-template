@@ -20,8 +20,9 @@ This `docs/` tree is the durable memory and routing surface for `<project-name>`
 | --- | --- |
 | Understand mandatory AI context | `docs/context/README.md` → `project-context.md`, `ai-autonomy-policy.md`, `codebase-map.md` |
 | Record a requirement clarification discussion | `docs/guides/discussion-writing.md` |
+| Distill a durable lesson | `docs/guides/lesson-writing.md` |
 | Process raw external input | `docs/guides/input-processing.md` |
-| Record manual/exploratory testing | `docs/guides/testing-note.md` |
+| Record manual/exploratory testing | `docs/guides/testing-writing.md` |
 | Look up coding conventions | `docs/guides/coding-conventions.md` |
 | Follow the default development workflow | `docs/guides/application-development-workflow.md` |
 | Run the roadmap → goal-directed → accepted-plan delivery loop | `docs/guides/roadmap-goal-execution.md` |
@@ -38,7 +39,7 @@ This `docs/` tree is the durable memory and routing surface for `<project-name>`
 | Read raw external inputs (on demand) | create `docs/input/` per `docs/guides/doc-organization.md` |
 | Review tradeoffs or open investigations | `docs/analysis/README.md` |
 | Review recent implementation history | `docs/logs/index.md` |
-| Look up a past subtle regression | `docs/bugs/` (guide: `docs/guides/bug-fix-note.md`) |
+| Look up a past subtle regression | `docs/bugs/` (guide: `docs/guides/bug-fix-writing.md`) |
 | Review durable lessons | `docs/lessons/README.md` |
 | Read implementation-ready requirements | `docs/requirements/README.md` |
 
