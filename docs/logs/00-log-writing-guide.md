@@ -66,6 +66,24 @@ empty day is not a defect.
   architecture doc or code path; evidence pointers make the entry verifiable
 - **Treat log files as append-only history** - file length alone is not a defect; do not flag daily logs just because they grow beyond the active-doc size guideline
 
+## Relationship To Roadmaps And Plans
+
+- **Logs are never partitioned by roadmap, milestone, or work item.** The only
+  key is the date: `docs/logs/{year}/{month}-{day}.md`. Multiple roadmaps and
+  multiple plans produced on the same day share that one file.
+- Who carries what:
+  - **roadmap** = work-item checkboxes and ordering (the only status channel);
+  - **plan** = execution contract, deliverables, closure gates, the final
+    technical narrative;
+  - **log** = process increments the two above do not carry (human
+    interventions, failure arcs, pivots, coordination, environment facts,
+    external receipts).
+- Therefore a log entry must **never restate a plan's deliverables or a
+  roadmap's progress**. When a plan closes the log may note only the
+  increments around it; when there are none, write nothing for that plan.
+- If several lines ran the same day, prefix bullets with the line name
+  (`- [coverage-80] ...`, `- [agent-service] ...`) inside the same daily file.
+
 ## Path Convention
 
 - `docs/logs/{year}/{month}-{day}.md`

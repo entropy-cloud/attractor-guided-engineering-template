@@ -67,7 +67,7 @@ Before taking any action, check `git status` and `git log --oneline -5`:
        - If auto-fix fails after retries, leave the working tree as-is (preserve work) and emit `<AI_STEP_RESULT>fail</AI_STEP_RESULT>` with the failure reason so the next run can pick up the uncommitted work.
     d. After all commits succeed, run `git log --oneline -5` to confirm the history
 
-If this run achieved a full-green state (unit tests + e2e both passed completely), follow AGENTS.md: record it in `docs/logs/{year}/{month}-{day}.md`, mention `full-green verification` in the commit message, then commit.
+If this run achieved a full-green state (unit tests + e2e both passed completely), follow AGENTS.md: record it in `docs/logs/{year}/{month}-{day}.md` (increments only, per `docs/logs/00-log-writing-guide.md` — do not restate plan deliverables), mention `full-green verification` in the commit message, then commit.
 
 ## Ledger Verification pass lines (transition-period writer duty)
 
