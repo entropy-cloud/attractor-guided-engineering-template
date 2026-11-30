@@ -10,23 +10,23 @@ Keep it current enough to route common work. Do not turn it into a full architec
 
 Replace placeholders after copying the template.
 
-| Area         | Path     | Notes     | Last Verified  | Confidence |
-| ------------ | -------- | --------- | -------------- | ---------- | ------ | ----- |
-| Frontend app | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high     | medium | low>` |
-| Backend app  | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high     | medium | low>` |
-| Shared code  | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high     | medium | low>` |
-| Tests        | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high     | medium | low>` |
-| Config       | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high     | medium | low>` |
+| Area         | Path     | Notes     | Last Verified  | Confidence                        |
+| ------------ | -------- | --------- | -------------- | --------------------------------- |
+| Frontend app | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
+| Backend app  | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
+| Shared code  | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
+| Tests        | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
+| Config       | `<path>` | `<notes>` | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
 
 ## Common Change Routes
 
 | Task Type           | Start Here | Then Check | Verification | Last Verified  | Confidence |
-| ------------------- | ---------- | ---------- | ------------ | -------------- | ---------- | ------ | ----- |
-| Add page/screen     | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high     | medium | low>` |
-| Add API/handler     | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high     | medium | low>` |
-| Change model/schema | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high     | medium | low>` |
-| Change permissions  | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high     | medium | low>` |
-| Fix UI behavior     | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high     | medium | low>` |
+| ------------------- | ---------- | ---------- | ------------ | -------------- | ---------------------------- |
+| Add page/screen     | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
+| Add API/handler     | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
+| Change model/schema | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
+| Change permissions  | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
+| Fix UI behavior     | `<path>`   | `<path>`   | `<command>`  | `<YYYY-MM-DD>` | `<high \| medium \| low>` |
 
 ## Large Or Fragile Files
 

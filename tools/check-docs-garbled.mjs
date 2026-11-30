@@ -207,10 +207,22 @@ function buildVerdict(occurrences) {
 }
 
 async function getTrackedDocFiles() {
-  const { stdout } = await execFileAsync('git', ['ls-files', 'docs'], {
-    cwd: rootDir,
-    maxBuffer: 10 * 1024 * 1024,
-  });
+  let stdout;
+  try {
+    ({ stdout } = await execFileAsync('git', ['ls-files', 'docs'], {
+      cwd: rootDir,
+      maxBuffer: 10 * 1024 * 1024,
+    }));
+  } catch (error) {
+    // Distinguish "not a git repo yet" from "no documents tracked yet" — both
+    // are setup states a fresh copy hits before `git init && git add -A`, and
+    // the fix is the same. Naming it beats a bare git fatal message.
+    const detail = String(error.message || '').split('\n')[0];
+    throw new Error(
+      `cannot list tracked docs (${detail}). ` +
+        'This checker measures git-tracked files only — run `git init && git add -A` first.',
+    );
+  }
 
   return stdout
     .split(/\r?\n/u)
@@ -295,7 +307,10 @@ async function main() {
 
   const trackedFiles = await getTrackedDocFiles();
   if (trackedFiles.length === 0) {
-    throw Error('No tracked docs files: zero diagnostic coverage');
+    throw Error(
+      'no tracked docs files: zero diagnostic coverage. Run `git add -A` first — ' +
+        'an empty scan would look clean while measuring nothing.',
+    );
   }
   const scans = await Promise.all(trackedFiles.map((relativePath) => scanFile(relativePath)));
   const candidates = scans

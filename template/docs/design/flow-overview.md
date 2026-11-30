@@ -33,7 +33,7 @@ Use it when the project has multiple business domains and cross-domain flows, so
 
 ```mermaid
 flowchart LR
-    A[<entry>] --> B[<surface>]
+    A["<entry>"] --> B["<surface>"]
 ```
 
 ---
@@ -42,8 +42,10 @@ flowchart LR
 
 ```mermaid
 stateDiagram-v2
-    [*] --> <state>: <trigger>
+    [*] --> StateA: "<trigger>"
 ```
+<!-- Replace StateA / <trigger> with your real states; quote any label that
+     contains < or > so mermaid does not parse it as HTML. -->
 
 Status codes and persisted dictionaries are owned by `<owner doc>` and the contract/model source of truth.
 

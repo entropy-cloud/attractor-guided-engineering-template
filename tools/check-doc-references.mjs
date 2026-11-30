@@ -102,6 +102,18 @@ export async function checkReferences(root, options = {}) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // This tool is configured by environment variables only. An unknown flag used
+  // to be ignored silently, so `--bogus` would run a full default scan and the
+  // caller could mistake the output for a targeted check. Reject it instead.
+  const unknown = process.argv.slice(2).filter((arg) => arg.startsWith('-'));
+  if (unknown.length > 0) {
+    console.error(
+      `[check-doc-references] unknown option ${unknown.join(' ')}\n` +
+        'usage: node tools/check-doc-references.mjs   (no options; configure via ' +
+        'AGE_REPO_ROOT / AGE_ACTIVE_DOC_ROOTS / AGE_ACTIVE_DOC_FILES / AGE_ALLOW_LINE_REFS)',
+    );
+    process.exit(2);
+  }
   const split = (value) => value.split(',').map((s) => s.trim()).filter(Boolean);
   const options = { allowLineRefs: /^(1|true)$/.test(process.env.AGE_ALLOW_LINE_REFS || '') };
   if (process.env.AGE_ACTIVE_DOC_ROOTS) options.roots = split(process.env.AGE_ACTIVE_DOC_ROOTS);

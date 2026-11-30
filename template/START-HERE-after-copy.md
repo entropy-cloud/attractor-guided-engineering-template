@@ -19,7 +19,7 @@ Do this before asking AI to implement features.
 2. **Fill `docs/context/codebase-map.md`** — entry points and change routing.
 3. **Adjust `docs/context/ai-autonomy-policy.md`** — autonomy levels and protected areas for your project.
 4. **Read `docs/guides/doc-organization.md`** — the directory map, naming rules, and the normative/timeliness separation. Everything else assumes it.
-5. **Wire the pre-commit hook**: `git config core.hooksPath .githooks` (fail-open: no Node → skipped).
+5. **Initialise git, then wire the pre-commit hook** — `git init && git add -A && git config core.hooksPath .githooks` (fail-open: no Node → skipped). The `git init`/`git add` part is not optional bookkeeping: the doc guards (`check-docs-garbled`, `code-stats`) measure git-tracked files only and exit non-zero with a setup message until the tree is tracked.
 6. **Prune the skills shelves** (`docs/skills/`) to what you will actually use, and customize the remaining prompts' Project Customization Layer sections.
 
 ## Recommended Next

@@ -43,11 +43,29 @@ function isTracked(filePath) {
 }
 
 async function getFiles() {
-  const { stdout } = await execFileAsync('git', ['ls-files'], {
-    cwd: rootDir,
-    maxBuffer: 20 * 1024 * 1024,
-  });
-  return stdout.split('\n').filter(Boolean).filter(isTracked);
+  let stdout;
+  try {
+    ({ stdout } = await execFileAsync('git', ['ls-files'], {
+      cwd: rootDir,
+      maxBuffer: 20 * 1024 * 1024,
+    }));
+  } catch (error) {
+    // Never report empty statistics as if they were real: an untracked tree
+    // would otherwise print "0 files" and exit 0 (false green). Fail loudly and
+    // say what to do, matching the other doc guards' posture.
+    throw new Error(
+      `cannot list tracked files (${error.message.split('\n')[0]}). ` +
+        'code-stats measures git-tracked files only — run `git init && git add -A` first.',
+    );
+  }
+  const files = stdout.split('\n').filter(Boolean).filter(isTracked);
+  if (files.length === 0) {
+    throw new Error(
+      'no tracked files under the measured roots (src/ lib/ tools/ tests/ packages/ apps/ docs/). ' +
+        'Run `git add -A` first; an empty result would be a false green.',
+    );
+  }
+  return files;
 }
 
 function countLines(content) {

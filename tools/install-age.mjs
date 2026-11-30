@@ -168,7 +168,9 @@ export function selectEntries(entries, { withPi = false, profile = "none" }) {
 export function renderRegistry(content, profile) {
   return content.replace(/### (common|frontend|java)\/[^]*?(?=\n### |\n## |$)/g, (section, shelf) => {
     const installed = shelf === "common" || profile === "all" || profile === shelf;
-    return installed ? section.replace(`### ${shelf}/`, `### ${shelf}/ (installed)`)
+    const heading = `### ${shelf}/`;
+    return installed
+      ? section.replace(heading, `${heading} (installed)`)
       : `### ${shelf} (optional — not installed)\n\nAvailable from the template with --profile ${shelf} or --profile all.\n`;
   });
 }

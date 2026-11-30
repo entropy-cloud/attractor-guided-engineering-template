@@ -23,8 +23,22 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
-const rootDir = process.argv[2]
-  ? path.resolve(process.argv[2])
+
+// A flag (or any non-directory) must not be silently treated as the scan root:
+// `--verbose` used to resolve to a missing directory, yielding "0 normative docs"
+// and a clean-looking result. Reject it with usage instead.
+const cliArg = process.argv[2];
+if (cliArg !== undefined && cliArg.startsWith("-")) {
+  console.error(
+    `check-doc-timeliness: unknown option ${cliArg}\n` +
+      "usage: node tools/check-doc-timeliness.mjs [repo-root]\n" +
+      "       (root defaults to AGE_REPO_ROOT, else the repo containing this tool)",
+  );
+  process.exit(2);
+}
+
+const rootDir = cliArg
+  ? path.resolve(cliArg)
   : process.env.AGE_REPO_ROOT
     ? path.resolve(process.env.AGE_REPO_ROOT)
     : path.join(__dirname, "..");
