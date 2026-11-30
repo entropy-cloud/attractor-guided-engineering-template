@@ -52,9 +52,11 @@ Use dated naming for:
 
 ### Logs
 
-- Logs are date-keyed, one file per day: `docs/logs/{year}/{month}-{day}.md`
-  (flat by date, never partitioned per roadmap or work item).
-- Testing notes are date-keyed: `docs/testing/{year}/{month}-{day}.md`
+- `docs/logs/YYYY/MM-DD.md`
+
+### Testing Notes
+
+- `docs/testing/YYYY/MM-DD.md`
 
 ### Discussions
 

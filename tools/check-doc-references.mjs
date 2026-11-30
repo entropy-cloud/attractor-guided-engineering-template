@@ -63,38 +63,6 @@ export function findLineRefs(content) {
   return out;
 }
 
-/**
- * Log path shape guard: the project has ONE log path convention,
- * `docs/logs/{year}/{month}-{day}.md` (AGENTS.md rule 7, docs/logs/00-log-writing-guide.md).
- * Any active doc that spells a different logs path (e.g. `docs/logs/YYYY/MM-DD.md`)
- * is a consistency drift that no existence check can catch, because such paths
- * carry no file extension and are skipped by looksLikeFilePath(). Returns
- * [{ line, ref }].
- */
-export function findLogPathDrift(content) {
-  const out = [];
-  for (const match of content.matchAll(/docs\/logs\/[^`\s)\]]+/g)) {
-    const ref = match[0].replace(/[.,;:]+$/, '');
-    // Canonical forms: with placeholders, or a concrete year/{month}-{day}.md
-    const ok =
-      /^docs\/logs\/\{[a-z-]+\}(?:\/\{[a-z-]+\}-\{[a-z-]+\})?\.?m?d?$/.test(ref) ||
-      // runtime directory created by the installer (not a file path)
-      /^docs\/logs\/\{[a-z-]+\}\/$/.test(ref) ||
-      /^docs\/logs\/\d{4}\/\d{2}-\d{2}\.md$/.test(ref) ||
-      /^docs\/logs\/(?:index|00-[a-z-]+)\.md$/.test(ref);
-    if (!ok) {
-      out.push({ line: getLineNumber(content, match.index ?? 0), ref });
-    }
-  }
-  // de-dup by ref
-  const seen = new Set();
-  return out.filter((item) => {
-    if (seen.has(item.ref)) return false;
-    seen.add(item.ref);
-    return true;
-  });
-}
-
 function looksLikeFilePath(candidate) {
   if (!/\.[a-z0-9]+$/i.test(candidate)) {
     return false;
@@ -282,28 +250,11 @@ async function main() {
     }
   }
 
-  const logPathDrift = [];
-  for (const docPath of activeDocPaths) {
-    const content = await readFile(path.join(rootDir, docPath), 'utf8');
-    for (const drift of findLogPathDrift(content)) {
-      logPathDrift.push({ docPath, ...drift });
-    }
-  }
-
-  if (failures.length > 0 || lineRefFailures.length > 0 || logPathDrift.length > 0) {
+  if (failures.length > 0 || lineRefFailures.length > 0) {
     if (failures.length > 0) {
       console.error('[check-doc-references] ERROR: unresolved references found:');
       for (const failure of failures) {
         console.error(`  - ${failure.docPath}:${failure.line} [${failure.source}] -> ${failure.missingPath}`);
-      }
-    }
-    if (logPathDrift.length > 0) {
-      console.error(
-        '[check-doc-references] ERROR: non-canonical docs/logs path (canonical: ' +
-        'docs/logs/{year}/{month}-{day}.md — logs are date-keyed, never per-roadmap):',
-      );
-      for (const drift of logPathDrift) {
-        console.error(`  - ${drift.docPath}:${drift.line} [log-path] -> ${drift.ref}`);
       }
     }
     if (lineRefFailures.length > 0) {

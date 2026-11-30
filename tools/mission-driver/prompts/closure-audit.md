@@ -59,7 +59,7 @@ The plan structure is valid. Now verify the SEMANTICS:
 
 4. **Deferred honesty**: No in-scope live defect or contract drift hidden in "Deferred" or "Non-Blocking Follow-ups".
 
-5. **Docs sync**: If the plan changed the baseline, verify the relevant `docs/architecture/` was updated per AGENTS.md, and that `docs/logs/{year}/{month}-{day}.md` carries the process increments the plan does not (per `docs/logs/00-log-writing-guide.md`: human interventions, failure arcs, pivots, coordination, environment facts, external receipts). A log that only restates the plan's deliverables or gates is a finding; a plan with no such increment needs no log line.
+5. **Docs sync**: If the plan changed the baseline, verify `docs/logs/{year}/` and relevant `docs/architecture/` were updated per AGENTS.md.
 
 If ALL checks pass, and the plan is **ledger format**, record your audit receipt (append-only, create the `## Closure` section after `## Verification` if absent) — two lines sharing one id:
 

@@ -78,21 +78,6 @@ The roadmap and execution form a closed development loop:
 
 If implementation finishes but no checkbox updates, the work item was larger than one delivery pass and must be split. "Current work in progress" is read from active plans, not from a field in `project-context.md`.
 
-## Where Progress And Process Live (roadmap / plan / log)
-
-The closed loop touches three artifacts with disjoint jobs:
-
-- **roadmap** — work-item ordering and the checkbox status channel. Nothing else.
-- **plan** — the execution contract for one work item: deliverables, gates,
-  closure audit, the final technical narrative.
-- **daily log** — process increments around the loop: human interventions,
-  failure arcs, pivots, coordination, environment facts. Logs are
-  **date-keyed** (`docs/logs/{year}/{month}-{day}.md`), never partitioned per
-  roadmap or work item; several roadmaps share the same daily file.
-
-A roadmap never carries log content, and a log never restates roadmap progress
-(see `docs/logs/00-log-writing-guide.md`).
-
 ## What a Roadmap Is NOT
 
 - Not an implementation specification. No implementation steps or closure criteria (those live in plans).
@@ -152,7 +137,6 @@ When multiple roadmaps exist, list all of them in `docs/backlog/README.md` with 
 - AI re-arbitrating priority or inventing work items instead of executing the human-set order
 - Tracking "active work / current blocker / AI autonomy" as fields in `project-context.md` — these are high-churn and go stale; read work-in-progress from active plans instead
 - Calling a roadmap unit a "phase"
-- Duplicating roadmap progress or plan deliverables into daily logs, or creating per-roadmap log directories
 
 ## Changelog
 

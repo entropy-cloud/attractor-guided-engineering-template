@@ -226,7 +226,7 @@ Capture additional proof in:
 
 - `docs/testing/` for manual or exploratory proof
 - `docs/bugs/` for non-obvious regressions
-- `docs/logs/` for process increments (human interventions, failure arcs, pivots, coordination) — see `docs/logs/00-log-writing-guide.md`; not a restatement of the plan
+- `docs/logs/` for dated landing records
 
 Rule:
 

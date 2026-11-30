@@ -167,7 +167,7 @@ Recommended default flow for created plans:
 4. If a slice changes the live baseline or public contract, its exit criteria must include the doc-update step. If no doc update is needed, write `No owner-doc update required` explicitly.
 5. Do not mark a slice complete because the function signature exists. Verify that the behavior, error handling, and test coverage land too.
 6. If an item cannot be completed, move it to `Deferred But Adjudicated` with classification and reason. Do not leave it unchecked in the execution list.
-7. Logs are date-keyed, not plan-keyed: at closure, write into that day's `docs/logs/{year}/{month}-{day}.md` **only the increments the plan does not carry** (human interventions, failure arcs, pivots, coordination, environment facts, external receipts — see `docs/logs/00-log-writing-guide.md`). Never restate deliverables or gates; if a plan produced no such increment, it adds no log line. A plan that spans several days lands one entry per day it actually advanced.
+7. Keep `docs/logs/` in sync with plan progress. A single aggregate log entry at plan closure is sufficient when all phases cover the same feature in one sprint; individual phase entries are required only when a phase spans a different day or a distinct deliverable.
 
 ## When Closing
 
@@ -243,7 +243,7 @@ Exit Criteria:
 
 - [ ] <behavior lands — specify success and failure modes>
 - [ ] <relevant docs updated, or No owner-doc update required>
-- [ ] `docs/logs/` reviewed (increments written, or explicitly none)
+- [ ] `docs/logs/` updated
 
 ## Draft Review Record
 

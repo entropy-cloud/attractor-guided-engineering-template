@@ -45,7 +45,7 @@ Review:
 
 - the active plan under `docs/plans/`
 - the relevant file under `docs/audits/` if an audit was part of the slice
-- the day's `docs/logs/{year}/{month}-{day}.md`
+- `docs/logs/YYYY/MM-DD.md`
 - `docs/testing/` if exploratory/manual proof was needed
 
 Created plans require independent draft review before implementation and closure audit before completion.
