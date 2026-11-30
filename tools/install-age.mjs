@@ -279,7 +279,16 @@ export async function installAge(opts) {
     throw new Error(`Capability parity conflict (no files written): ${conflicts.join(", ")}`);
   }
   const year = new Date().getFullYear();
-  const dirs = [`docs/logs/${year}`];
+  // Year-partitioned timeliness dirs that doc-organization.md mandates
+  // `{year}/` "from the start" must exist at install, not on first write.
+  const dirs = [
+    `docs/logs/${year}`,
+    `docs/audits/${year}`,
+    // Referenced by onboarding-roadmap.md (work items land as plans here)
+    // and by roadmap-goal-execution.md (roadmap-free tasks).
+    "docs/plans/onboarding",
+    "docs/plans/standalone",
+  ];
   for (const path of [".gitignore", ...dirs]) {
     const full = safePath(target, path);
     if (existsSync(full) && (dirs.includes(path) ? !statSync(full).isDirectory() : !statSync(full).isFile())) {

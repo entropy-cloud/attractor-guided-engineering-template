@@ -6,14 +6,14 @@
 
 ### M1 — Onboarding
 
-- [ ] WI1 项目扫描，产出 `docs/input/project-scan.md`（技术栈/入口点/验证命令） (Deliverable: `docs/input/project-scan.md`)
-- [ ] WI2 填 docs/context/project-context.md（真实验证命令必须落齐，不留占位） (Owner: `docs/context/project-context.md`; deps: WI1)
-- [ ] WI3 填 docs/context/ai-autonomy-policy.md (Owner: `docs/context/ai-autonomy-policy.md`; deps: WI1)
-- [ ] WI4 填 docs/context/codebase-map.md (Owner: `docs/context/codebase-map.md`; deps: WI1)
-- [ ] WI5 填 docs/index.md + 校验项目名占位符全替换 (Owner: `docs/index.md`; deps: WI2)
-- [ ] WI6 填 docs/architecture 四件 README/module-boundaries/project-vision/system-baseline (Owner: `docs/architecture/`; deps: WI1, WI2)
-- [ ] WI7 填 docs/guides/application-development-workflow.md + docs/roadmaps/README.md (Owner: `docs/guides/application-development-workflow.md`; deps: WI2)
-- [ ] WI8 记录首个 green verification baseline 到日志 + 校验 docs/logs/{year}/ 存在 (Owner: `docs/guides/log-writing.md`; deps: WI2; reuse: run verification)
+- [ ] WI1 Project scan — produce `docs/input/project-scan.md` (stack / entry points / verification commands) (Deliverable: `docs/input/project-scan.md`)
+- [ ] WI2 Fill docs/context/project-context.md (every verification command must be real — no placeholders) (Owner: `docs/context/project-context.md`; deps: WI1)
+- [ ] WI3 Fill docs/context/ai-autonomy-policy.md (Owner: `docs/context/ai-autonomy-policy.md`; deps: WI1)
+- [ ] WI4 Fill docs/context/codebase-map.md (Owner: `docs/context/codebase-map.md`; deps: WI1)
+- [ ] WI5 Fill docs/index.md and verify every project-name placeholder is replaced (Owner: `docs/index.md`; deps: WI2)
+- [ ] WI6 Fill the four architecture docs: README / module-boundaries / project-vision / system-baseline (Owner: `docs/architecture/`; deps: WI1, WI2)
+- [ ] WI7 Fill docs/guides/application-development-workflow.md and docs/roadmaps/README.md (Owner: `docs/guides/application-development-workflow.md`; deps: WI2)
+- [ ] WI8 Record the first green verification baseline in the log and verify docs/logs/{year}/ exists (Owner: `docs/guides/log-writing.md`; deps: WI2; reuse: run verification)
 
 ## Current Baseline
 

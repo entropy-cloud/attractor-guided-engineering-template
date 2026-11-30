@@ -106,6 +106,7 @@ docs/skills/common/multi-dimensional-audit-prompt.md
 docs/skills/common/open-ended-audit-prompt.md
 docs/skills/common/plan-audit-prompt.md
 docs/skills/common/requirement-gap-retrospective-prompt.md
+docs/skills/common/spec-conformance-coverage-audit-prompt.md
 docs/skills/common/state-machine-business-review-prompt.md
 docs/skills/frontend/README.md :: profile-frontend
 docs/skills/frontend/component-design-review-prompt.md :: profile-frontend
