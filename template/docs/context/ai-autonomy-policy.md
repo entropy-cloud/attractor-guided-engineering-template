@@ -76,12 +76,21 @@ Protected-area rule meanings:
 - `plan-first` - AI may draft the plan, but implementation requires plan audit plus the required evidence in the table. If reviewer availability is `none`, implementation stays blocked.
 - `research-only` or `blocked` - AI may not change product behavior.
 
-## Backlog Selection Rule
+## Next-Work Selection Rule
 
-If the user asks AI to continue work without naming a task, choose the highest-priority item in `docs/roadmaps/README.md` whose autonomy is `implement` and whose blockers are `none`.
+If the user asks AI to continue work without naming a task:
 
-Before implementing the selected item, re-check planning triggers. `Plan: none` does not waive the plan guide.
+1. List the roadmaps in `docs/roadmaps/README.md`, then read each one's work-item
+   checkboxes in roadmap order.
+2. Take the **first unchecked work item** in the roadmap the user names (or, when
+   none is named, the roadmap whose scope best matches the request). Roadmap order
+   is the priority; there is no separate priority field.
+3. Before implementing it, re-check planning triggers. `Plan: none` does not waive
+   the plan guide.
+4. If every work item is blocked by an unmet dependency or an open decision,
+   summarize the blocker per item and ask for a decision instead of inventing work.
 
-Direct user requests for local low-risk edits do not require a backlog row, but they still must satisfy the no-plan path and verification rules.
-
-If no safe `implement` item exists, summarize the top blocked, `plan-first`, or `ask-first` item and ask for a decision.
+Roadmaps carry no autonomy or blocker columns — checkboxes, `deps:` annotations on
+work items, and active plans under `docs/plans/<slug>/` are the only status inputs.
+Direct user requests for local low-risk edits need no roadmap row, but must still
+satisfy the no-plan path and verification rules.

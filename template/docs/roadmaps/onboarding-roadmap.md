@@ -6,7 +6,7 @@
 
 ### M1 — Onboarding
 
-- [ ] WI1 Project scan — produce `docs/input/project-scan.md` (stack / entry points / verification commands) (Deliverable: `docs/input/project-scan.md`)
+- [ ] WI1 Project scan — produce `docs/input/project-scan.md` (stack / entry points / verification commands). If the repository has no build skeleton yet, the deliverable is instead an initialisation proposal (toolchain choice + first green smoke test) per `START-HERE-after-copy.md` step 0 (Deliverable: `docs/input/project-scan.md`)
 - [ ] WI2 Fill docs/context/project-context.md (every verification command must be real — no placeholders) (Owner: `docs/context/project-context.md`; deps: WI1)
 - [ ] WI3 Fill docs/context/ai-autonomy-policy.md (Owner: `docs/context/ai-autonomy-policy.md`; deps: WI1)
 - [ ] WI4 Fill docs/context/codebase-map.md (Owner: `docs/context/codebase-map.md`; deps: WI1)

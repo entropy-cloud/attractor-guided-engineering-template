@@ -6,6 +6,15 @@ Do this before asking AI to implement features.
 
 ## Required Before First AI Coding
 
+0. **Bootstrap a build skeleton first — earlier than everything below.** These docs
+   treat verification as real (AGENTS.md rule 8): no success may be claimed while
+   `project-context.md` still holds `<fill real command>` placeholders. A brand-new
+   empty project therefore cannot fill them yet, so create the minimum toolchain and
+   one green smoke test first (e.g. `mvn archetype:generate` + one passing JUnit
+   test, `dotnet new` + `dotnet test`, `npm init` + one passing test), then record
+   those real commands in step 1. Skipping this leaves the project stuck at step 1
+   with no legitimate way to report anything green.
+
 1. **Fill `docs/context/project-context.md`** — project identity, stack, and the REAL verification commands. As long as these are placeholders, no verification claim may be made (AGENTS.md Verification Baseline).
 2. **Fill `docs/context/codebase-map.md`** — entry points and change routing.
 3. **Adjust `docs/context/ai-autonomy-policy.md`** — autonomy levels and protected areas for your project.

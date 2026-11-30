@@ -8,8 +8,12 @@ If a rule must be applied by every AI session, put it in `docs/context/` or `AGE
 
 ## Starter Files
 
-- `doc-maintenance-checklist.md` - docs and verification sync checklist
-- `coding-conventions.md` - coding and review conventions for day-to-day work
-- `document-naming-and-timeliness.md` - when to use stable names versus dated filenames
+The v1 topic-named references (`doc-maintenance-checklist.md`, `coding-conventions.md`,
+`document-naming-and-timeliness.md`) were consolidated into `docs/guides/` — use
+`docs/guides/doc-maintenance-checklist.md`, `docs/guides/coding-conventions.md`, and
+`docs/guides/doc-organization.md`.
+
+Repo-local research references (template-repo only, not installed):
+
 - `dsh-internals-guide.md` - DSH host internals behind the mission-driver plugin plan
 - `dsh-extensibility-directions.md` - architecture recommendation for DSH structural composition, Delta customization, and runtime activation boundaries

@@ -37,7 +37,7 @@ Status/bookkeeping surfaces are the files that historically caused merge conflic
 1. **Work-item status lives only in the roadmap checkbox.** No status table, no per-item status suffix, no icons, no "current progress" fields in `AGENTS.md`, `docs/index.md`, or `project-context.md`.
 2. **Plan status lives only in the plan's own frontmatter and checkboxes.** No external plan-status ledger.
 3. **The roadmap is written by exactly one step**: the closure-audit pass of the delivering plan ticks the checkbox. Drafting/review do not touch the roadmap.
-4. **Logs are append-only and per-day** (`docs/logs/{year}/{month}-{day}.md`). Never edit an old day's file to "update" it; append today.
+4. **Logs are append-only and per-day.** Mainline work writes `docs/logs/{year}/{month}-{day}.md`; work delivered under a roadmap in its own worktree/branch writes `docs/logs/{year}/{month}-{day}-{roadmap-slug}.md` (see `docs/guides/log-writing.md`). Never edit an old day's file to "update" it; append today.
 5. **Plans of one roadmap live in their own directory** `docs/plans/<roadmap-slug>/` — this is the structural isolation that prevents cross-roadmap file collisions.
 6. **Filename collisions are prevented by naming, not by merges**: dated/numbered names inside timeliness dirs are unique by construction.
 7. **Do not create parallel ledgers** (tasks.yaml-style side files, status JSONs) that duplicate roadmap/plan state. If a machine face is needed, it must be derived, not maintained.
