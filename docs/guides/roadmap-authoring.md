@@ -93,6 +93,7 @@ audit-rounds: 0
 
 - The accepted line MUST carry `findings=none|items` (distinct from plan-closure accepted lines, which carry no `findings=` lexeme). `findings=items` findings land as unchecked roadmap work items **in the same edit that records the receipt** — recording findings without landing carriers is a format violation (closure gate: findings without a carrier = 0, see `docs/guides/audit-execution.md` Finding Format And Disposition). Closing them = ticking the checkbox, only after the carrier plan's own closure audit passes.
 - Same dispatch/conclusion pairing and append-only rules as plan records (see `docs/guides/plan-authoring-and-execution.md`).
+- **This section is the only sanctioned in-roadmap history surface, and it carries mission-level audit receipts only.** Batch narratives, progress notes, dated status entries and "what happened" prose belong in `docs/logs/` and plans — this section never becomes a second changelog (see Anti-Patterns).
 
 ## Completion By Checkbox Search
 
@@ -160,4 +161,4 @@ When multiple roadmaps exist, list all of them in `docs/roadmaps/README.md` with
 - Plans of this roadmap living outside `docs/plans/<roadmap-slug>/`
 - Any second status channel; dotted milestone headings (`M0.3`); per-milestone WI counter resets
 - AI changing business scope/acceptance authority or breaking dependencies without approval
-- Changelog sections or dated update entries inside the roadmap file (it is a status surface, not a history log — evidence pointers ride on the work-item line)
+- Changelog sections or dated update entries inside the roadmap file (it is a status surface, not a history log — evidence pointers ride on the work-item line; the append-only `## Deep Audit Record` is the single sanctioned exception and carries mission-level audit receipts only)

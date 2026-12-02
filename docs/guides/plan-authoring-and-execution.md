@@ -21,7 +21,7 @@ Skip a formal plan for low-risk edits: copy changes, small styling fixes, test-o
 
 Both ends are bounded:
 
-- **Too much**: more than 6 phases means the plan cannot be drafted, reviewed, and closed in one pass. Move the remainder into a successor plan via `## Deferred But Adjudicated` with a `Next plan:` pointer — and record on the roadmap that the work item needs splitting (one work item must never be spread across multiple plans; split the work item instead, see `docs/guides/roadmap-authoring.md`).
+- **Too much**: more than 6 phases means the plan cannot be drafted, reviewed, and closed in one pass. Move the remainder into a successor plan via `## Deferred But Adjudicated` with a `Next plan:` pointer — and record on the roadmap that the work item needs splitting (one work item must never be spread across multiple plans; split the work item instead, see `docs/guides/roadmap-authoring.md`). The successor plan then maps to the **split successor work item**, never to the original one.
 - **Too little**: a plan must carry at least one independently verifiable result. Bundle trivial edits into the next plan of the same roadmap instead of minting single-item plans.
 - **One plan, one result surface**: if the plan needs multiple independent closure criteria sets, it is too wide — split it. A multi-module change sharing one behavioral contract is still one result surface; do not over-split.
 
@@ -189,7 +189,7 @@ Terminal states (`cancelled | superseded | deferred`) never revive; restarting =
 6. If independent acceptance is unavailable, leave closure open; cold replay does not substitute for it.
 7. Full closure (multi-session/multi-module/high-risk): re-read the entire plan from the top.
 8. **Record-note evaluation** (mandatory step, same standing as the closure audit): decide, for this task separately, whether (a) a **bug note** in `docs/bugs/` is warranted (a live product defect worth a root-cause record), and (b) a **lesson** in `docs/lessons/` is warranted (a durable cross-session practice rule — distinct from a bug note: a lesson needs no live defect; it records what a future session must do differently). Signal questions: non-obvious root cause, tooling/gate blind spot, API-semantics correction, practice change, or a defect caught despite green gates. How to write each: follow `docs/guides/bug-fix-writing.md` / `docs/guides/lesson-writing.md` at writing time — this step only decides whether to write. "No note" is a valid outcome but must be a considered one — record the assessment (even when negative) in the closure entry of `docs/logs/`.
-9. On pass, tick the roadmap work-item checkbox (the only roadmap write).
+9. On pass, **the coordinator** ticks the roadmap work-item checkbox (the only roadmap write; who holds the pen and where the tick lands — worktree placement (a)/(b), fast-mode coordinator-side ticks — are owned by `roadmap-goal-execution.md` and `parallel-roadmap-execution.md`).
 
 ## Template
 
