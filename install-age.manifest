@@ -114,6 +114,9 @@ docs/skills/frontend/exploratory-e2e-testing-prompt.md :: profile-frontend
 docs/skills/java/README.md :: profile-java
 docs/skills/java/api-and-transaction-design-review-prompt.md :: profile-java
 docs/skills/java/backend-regression-audit-prompt.md :: profile-java
+docs/skills/java/java-performance-profiling-and-iteration-prompt.md :: profile-java
+docs/skills/java/java-hotpath-allocation-and-algorithm-prompt.md :: profile-java
+docs/skills/java/java-memory-leak-and-concurrency-perf-prompt.md :: profile-java
 
 # --- .agents/skills (general operational skills) ---
 .agents/skills/README.md

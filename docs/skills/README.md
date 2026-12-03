@@ -16,7 +16,7 @@ This file is the canonical catalog. The installer renders its registry sections 
 | --- | --- |
 | `common/` | every project — document/plan/closure audits, diagnosis, refactor methods |
 | `frontend/` | frontend / low-code / component-heavy projects |
-| `java/` | Java backend business systems |
+| `java/` | Java backend systems, JVM engines, and CLI tools |
 
 ## Skill Routing Rule
 
@@ -65,6 +65,9 @@ Do not add broad business-scenario skills as replacements for owner docs. Promot
 | --- | --- | --- | --- |
 | `java/api-and-transaction-design-review-prompt.md` | an API + transaction design needs review before implementation | design docs, module boundaries, data model | findings on contract/transactions/compat |
 | `java/backend-regression-audit-prompt.md` | a backend change claims completion and needs regression audit | change diff, owner docs, verification evidence | closure-oriented regression findings |
+| `java/java-performance-profiling-and-iteration-prompt.md` | a Java/JVM codebase needs a JFR/JMH profiling campaign and iterative optimization until flamegraphs converge | target modules, subsystem + enabled-mode + skewed workloads, owner docs, verification commands | JFR-backed analysis report, keep/revert iteration ledger, convergence verdict |
+| `java/java-hotpath-allocation-and-algorithm-prompt.md` | auditing or optimizing Java hot-path CPU, GC allocation churn, regexes, numeric math, DB/serialization, or polynomial loops | hot-path modules/JFR hotspots, value/API invariants, verification + digest gates | prioritized P0–P2 hot-path findings, zero-drift fixes, sibling sweep list |
+| `java/java-memory-leak-and-concurrency-perf-prompt.md` | auditing Java services, caches, singletons, or concurrent pipelines for leaks, OOM, lock contention, pinning, or polling/clock hazards | target modules, concurrency/heap bounds, lifecycle boundaries, load/enabled-mode tests | severity-ordered leak/contention findings and bounded thread-safe remediations |
 
 ## Relationship With `.agents/skills/`
 
