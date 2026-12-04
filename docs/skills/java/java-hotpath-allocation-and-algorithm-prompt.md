@@ -113,6 +113,19 @@ High allocation rates (50x–300x input byte size) dominate both CPU and GC paus
 - **Dispatch on a discriminator, not a type chain**: a long `instanceof` chain or a name `switch` evaluated per node costs a hash or series of type checks every visit. A sealed type with an integer tag (or a pre-resolved per-node kind) turns dispatch into a table jump.
 - **Per-node caches on immutable trees**: memoizing per-node results (a resolved reference, a pre-parsed literal, a dispatch kind) in an identity-keyed map is safe only while the node is immutable and the cached value cannot change meaning. Gate reads and writes with the **same** validity condition (binding phase, active local scopes, instantiation); a write-side gate alone lets a cached global be read inside a scope that shadows it. Never cache misses, and clear the cache with the owner's reset.
 
+## 7. Generated-Parser & Grammar-Engine Fast Paths (ANTLR-style ALL(*) adaptive prediction)
+
+- **Reuse prediction caches only through public injection surfaces**: thread-confined DFA/ATN-simulator reuse is safe when the parser exposes setters/constructors for the simulator and its DFA arrays — never reflect into library internals. A failed fast-mode prediction must drop the pooled state entirely and rebuild it on the next parse; slow-path (full-context) prediction must always run on a fresh simulator, never share pooled state.
+- **Bound every prediction-context cache**: context caches grow monotonically on recursive grammars; wrap them in a bounded cache with a size cap and documented eviction, and verify the bound with a dedicated over-threshold insertion test.
+- **Grammar restructuring can flip prediction semantics**: left-factoring or reordering alternatives may fix a CPU hotspot yet create prediction blind spots (`no viable alternative` on previously accepted inputs such as nested parenthesized suffix/refinement forms). Every grammar restructure requires a full-corpus negative gate: parse the entire corpus before and after and diff the accept/diagnostic surface byte-for-byte.
+- **Register falsified candidates**: when a promising grammar transformation measurably breaks acceptance or cannot be made safe without touching library internals, revert it and record the candidate, the falsifying evidence, and a reopen trigger (library upgrade, grammar redesign) so later rounds do not silently retry it.
+
+## 8. Registry & Frame-Structured Workload Semantics
+
+- **Deduplication must replicate registry `put` semantics, not "clean" set semantics**: registries keyed by normalized names are typically last-write-wins (`map.put` keeps the first insertion position but the later value). Replacing repeated registration with a dedup pass that keeps the *first* value silently changes resolution. Preserve first-position/last-value, and anchor the equivalence with a bidirectional probe test (deduped path reaches the same CALL/target resolution; a deliberate marker on the surviving entry proves coverage rather than stale first-wins residue).
+- **Comparison keys narrower than `equals` need first-inserted-wins dedup**: when replacing per-insert ordered sets with collect-then-sort, replicate the comparator's duplicate collapse (first insertion retained) and truncation/rejection counting, and pin it with a reference-implementation equivalence test including boundary and random-input sweeps.
+- **Per-frame invariants belong to the frame, not the view**: in frame-structured workloads (renderers, per-tick processors, request/response exchanges), derived data consumed by multiple views (digests, serializations, hex encodings) must be computed once per frame and shared; recomputing it per view multiplies both CPU and short-lived allocation by the view count.
+
 ---
 
 ## Fast Static Pre-Scan (`grep` Candidates)

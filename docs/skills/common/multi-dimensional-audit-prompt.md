@@ -13,10 +13,11 @@ Check at least these dimensions:
 - requirement correctness
 - owner-doc alignment
 - architecture or boundary impact
-- verification adequacy
+- verification adequacy (including evidence numerics: every aggregated count or ratio in receipts/logs must be recomputable from the cited raw output with a single stated aggregation rule — reconcile totals against the source lines' own class, e.g. per-item lines vs section summary lines, before accepting)
 - regression risk
 - routing and skill-selection correctness
 - backlog or autonomy-policy drift
+- process-order discipline: status flips, checklist ticks, and closure records must postdate the audit acceptance they claim, not precede it
 
 Do not assume the template's default dimensions are enough for every repository. Add project-specific dimensions when the copied project has protected domains, integration-heavy flows, security-sensitive paths, regulated workflows, or unusual deployment constraints.
 
