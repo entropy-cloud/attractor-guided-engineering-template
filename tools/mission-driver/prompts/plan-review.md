@@ -17,6 +17,15 @@ Read `{{planGuide}}` **completely**. It defines the plan format, required sectio
 
 Format compliance means the rules enforced by `plan-check.mjs` and the plan guide's Minimum Rules — not every section in the template example. Template sections are examples, not requirements.
 
+## Performance/optimization plans — review checklist (apply when exit criteria involve numbers)
+
+For plans whose exit criteria claim speedups, allocation reductions, or "no regression beyond noise":
+
+- **Blocker — unmeasurable criteria**: every numeric criterion must NAME its metric source (which probe script / benchmark harness / workload) and its measurement method (paired same-window readings; load-insensitive evidence such as allocation totals or fixed-corpus digests where wall-clock is load-sensitive). "Improve X" without naming how X is measured is a Blocker. Anti-slacking phrases like "if the tooling supports it" are Blockers for in-scope items — concretize the command or move the item out of scope with an explicit reopening event.
+- **Blocker — equivalence plan missing**: any change that can alter output/AST/behavior shape must include characterization tests whose expected values will be captured at the pre-change HEAD, and grammar changes must include root-operator/associativity pins plus dual-parse-mode equality where applicable.
+- **Blocker — contract gate ungrounded**: plans that bound/lazify retained state or caches must first inventory every observable accessor and test caller of that state, and keep those contracts pinned.
+- **Line-anchor freshness**: line-number anchors inherited from older analysis docs must be re-verified against the live tree during review; wrong anchors are Blockers (a cold executor following them verbatim will fail).
+
 ## Review Workflow
 
 1. **Read all context** (project-context, plan guide, module context if exists).

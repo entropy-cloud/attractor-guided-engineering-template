@@ -74,6 +74,15 @@ If any command fails: diagnose the root cause, fix the issue, and re-run to conf
 
 5. **Docs sync**: If the plan changed the baseline, verify `docs/logs/{year}/` and relevant `docs/architecture/` were updated per AGENTS.md.
 
+## Step 3b — Equivalence & measurement evidence (plans whose exit criteria involve numbers or byte-identity)
+
+For plans claiming performance wins, "no regression", byte-identical output, or parser/semantic equivalence, do NOT accept the recorded numbers on trust. Check the evidence class:
+
+1. **Provenance of golden literals**: characterization/golden tests should carry expected values provably captured at the PRE-change HEAD. Decisive independent check when feasible: check out the pre-change commit in a temp worktree, copy the test in, run it there (must pass — proving the literals describe the old behavior), then run again in the working tree (must also pass — proving the new behavior matches). This one experiment independently validates the entire equivalence claim.
+2. **Measurement validity**: wall-clock improvements/regressions must come from paired same-window (back-to-back) readings; readings taken across different machine-load windows are not comparable. Zero-change families drifting the same direction as the changed family is the signature of load pollution, not regression. Load-insensitive evidence (allocation totals, profiler chain attribution, fixed-corpus SHA digests) may stand alone.
+3. **Adjudicate honestly**: if an exit criterion literally says "improves" and the number did not improve, that is either a load artifact (verify mechanism-level: zero code change in that subsystem + reproducible band) or a miss — record which, and never let "polluted window" alone excuse a criterion without the mechanism-level argument. Name the reopening carrier (e.g. the next re-profile item) when deferring.
+4. **Payload/receipt mechanics (ledger plans with digest snapshots)**: know the digest-exempt faces (receipt lines in the closure section, verification pass/payload lines, checkbox ticks) versus hashed content (ALL other prose, including placeholder lines like "- (pending)"). If you must amend any non-exempt plan content after computing the fixed point, recompute the snapshot and issue a supplementary accepted receipt line carrying the NEW payload hash. Verify every verification-key pass line carries the current payload hash if the repo's gate requires it. Never replace section content when appending receipts — append.
+
 ## Step 4 — Record the ledger evidence (verify-then-record)
 
 Only AFTER the suite ran green in this visit (Step 2) and semantics passed (Step 3), record the evidence the engine derives completion from (01 §5.2). Never write a pass line or receipt for a command that did not run green in this visit.
