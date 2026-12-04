@@ -32,11 +32,13 @@ AGE 从一个问题开始：
 
 计划、测试、审计、日志、bug 笔记和验证不是吸引子。它们是工程控制：帮助证明变更使仓库向吸引子移动，而不仅仅是完成清单的本地控制。
 
-## Mission Driver — 自动化开发循环引擎
+## Mission Driver — 此前的严格自动化引擎
 
 `$MISSION_DRIVER_HOME/` 是一个 Flow DSL 引擎，自动化 AGE 开发循环。它读取 `missions/<name>.json`，驱动状态机经过健康检查 → 审查 → 执行 → 草拟 → 深度审计，并为每个 AI 步骤生成 `opencode run`。
 
-**本仓库是引擎的单一来源。** 消费者缺省**不**安装引擎——给 `install-age.sh` 传 `--with-mission-driver` 才会安装 shim、`.env` 和 mission 缺省配置。兄弟仓库相对路径引用是被历史证伪的断链模式；启用 add-on 时推荐 vendor 一份引擎副本（见 `docs/guides/mission-driver-add-on.md`）。
+**这是此前使用的、更严格的引擎，不是推荐的默认方式。** 日常用「如何开始新项目」中的宿主 goal 工作流即可：goal 更灵活、更省 token，并发也可自动调整。只有明确需要更严格的循环时才使用本引擎。
+
+**本仓库是引擎的单一来源。** 消费者**不**安装引擎：没有 `--with-mission-driver` 安装开关，`install-age.manifest` 也不含引擎条目。消费者用宿主 goal 工作流加独立 helper（`plan-status.mjs`、`commit-plan.mjs`、文档守卫）推进 roadmap 与 plan；引擎只留在本仓库。
 
 **核心能力：**
 
@@ -45,9 +47,9 @@ AGE 从一个问题开始：
 - **Roadmap 指导**：`roadmap.md` 驱动任务选择 — DRAFT_PLANS 每次循环读取剩余项并创建 1-3 个计划
 - **Reflexion 记忆**：`analyze` 生成事后分析；持久教训通过 `_index.md` 反馈到后续运行
 - **Monitor Dashboard**：Vue 3 前端，含运行历史、日志查看器、资源图表和 SSE 事件流
-- **Onboarding mission**（通过 `install-age.sh` 提供给消费者）：AI 读消费者的 codebase，把复制过来的模板文档（`docs/context/*`、`docs/architecture/*` 等）填为真实内容
+- **Onboarding roadmap**（以 `docs/roadmaps/onboarding-roadmap.md` 提供给消费者）：配合宿主 goal 工作流使用；AI 读消费者的 codebase，把复制过来的模板文档（`docs/context/*`、`docs/architecture/*` 等）填为真实内容
 
-**快速开始（在跑过 `install-age.sh --with-mission-driver` 的目标项目里）：**
+**快速开始（在本仓库里，或明确采用该严格引擎的项目里）：**
 
 ```bash
 # 不调用模型的安装检查
@@ -89,7 +91,7 @@ AGE 从一个问题开始：
 
 ## 默认工作流
 
-任务向入口：[roadmap/goal 使用指南](docs/guides/roadmap-goal-execution.md)。推荐需求 → roadmap → 独立执行与验收 → 每计划一次本地提交 → 下一项；支持调研、审计和运行中调整待办。goal 是宿主能力，不是脚手架提供的通用命令。
+任务向入口：[roadmap/goal 使用指南](docs/guides/roadmap-goal-execution.md)。推荐需求 → roadmap → 独立执行与验收 → 每计划一次本地提交 → 下一项；支持调研、审计和运行中调整待办。用**一个**宿主 goal 目标驱动整条循环，例如 `/goal Work through the roadmap at docs/roadmaps/<slug>.md until completely done`（opencode / zcode / codex 的 `/goal`，或让交互式 agent 跑同一循环）；goal 循环持续从更新后的工作列表选下一项，直到队列为空。AGE 不安装自己的 goal CLI。注意指南的 Backend Boundary：引擎式后端只有在另行安排独立角色与交付时才等价。用户明确要求快速/并行执行时，再启用[并行路线图执行指南](docs/guides/parallel-roadmap-execution.md)。
 
 1. 在 `docs/input/` 中收集原材料
 2. 如有需要，在 `docs/discussions/` 中澄清歧义
@@ -120,8 +122,8 @@ AGE 从一个问题开始：
 ## 如何开始新项目
 
 1. Clone 本仓库。
-2. 跑 `./install-age.sh /path/to/your-new-project-root "项目名"` — 按 `install-age.manifest` 复制精选文件集（fill-in 文件从 `template/`，共享方法论指南从根），sed 替换 fill-in 文档里的 `<project-name>`，创建 `docs/logs/{year}/`，更新 `.gitignore`。可选：`--profile frontend|java|all` 追加对应技能货架；`--with-mission-driver` 启用引擎 add-on（缺省不装）。
-3. 填 `docs/context/project-context.md` 的真实验证命令（占位期间不得声称任何验证通过）；启用引擎 add-on 的项目可先跑 `./tools/mission-driver.sh run demo`（冒烟），再跑 `run onboarding`（AI 读你的 codebase，个性化文档）。
+2. 跑 `./install-age.sh /path/to/your-new-project-root "项目名"` — 按 `install-age.manifest` 复制精选文件集（fill-in 文件从 `template/`，共享方法论指南从根），sed 替换 fill-in 文档里的 `<project-name>`，创建 `docs/logs/{year}/`，更新 `.gitignore`。可选：`--profile frontend|java|all` 追加对应技能货架。引擎不随安装分发，也没有 `--with-mission-driver` 开关。
+3. 填 `docs/context/project-context.md` 的真实验证命令（占位期间不得声称任何验证通过）；然后用宿主 goal 工作流按 onboarding roadmap 让 AI 读 codebase、个性化模板文档。
 4. 将 PM 笔记、原型链接、卡片文档、文章摘录和外部引用放入 `docs/input/`。
 5. 如果输入仍不明确，在实现前在 `docs/discussions/` 中捕获澄清。
 6. 在要求 AI 编码之前，将确定的范围转换为 `docs/requirements/`。

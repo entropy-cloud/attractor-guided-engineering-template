@@ -120,7 +120,7 @@ Independent review found the template direction useful but warned about two risk
 
 ## First Use
 
-After setup, follow the task-oriented [roadmap/goal workflow](docs/guides/roadmap-goal-execution.md): requirement → roadmap → independent execution/acceptance → one local commit per plan → next item. Goal is a host capability, not a scaffold CLI; the guide covers interactive and optional-engine use.
+After setup, follow the task-oriented [roadmap/goal workflow](docs/guides/roadmap-goal-execution.md): requirement → roadmap → independent execution/acceptance → one local commit per plan → next item. Drive the whole loop with one host goal objective, for example `/goal Work through the roadmap at docs/roadmaps/<slug>.md until completely done` (opencode / zcode / codex `/goal`, or an interactive coordinator running the same loop). The goal loop keeps selecting from the updated worklist until the queue is empty; AGE installs no goal CLI of its own. The guide's Backend Boundary applies: an engine-style backend is not equivalent unless independent actors and delivery are separately arranged. When the user explicitly asks for fast/parallel execution, opt into [parallel-roadmap-execution.md](docs/guides/parallel-roadmap-execution.md).
 
 ```bash
 # From a clone of this repo, into your new project root:
@@ -179,11 +179,13 @@ Default skeleton (created by the copy):
 
 On-demand directories (`docs/discussions/`, `docs/input/`, `docs/testing/`, `docs/references/`, `docs/retrospectives/`, `docs/examples/`, `docs/archive/`) are intentionally NOT pre-created — see `docs/guides/doc-organization.md` for when to create each.
 
-## Mission Driver — Automated Development Loop Engine
+## Mission Driver — previous, stricter automation engine
 
 `$MISSION_DRIVER_HOME/` is a Flow DSL engine that automates the AGE development loop. It reads `missions/<name>.json`, drives a state machine through health-check → review → execute → draft → deep-audit, and spawns `opencode run` for each AI step.
 
-**This repository is the engine's source of truth.** Consumers do NOT get the engine: it is retired from the consumer distribution (`install-age.manifest` carries no mission-driver entries). Consumers coordinate roadmaps and plans with the standalone helpers; the engine remains an in-repo project here (see `docs/design/age-autonomy/`).
+**It is the previous, stricter engine, not the recommended default.** Use the host goal workflow in First Use for normal work: goal is more flexible, uses fewer tokens, and can auto-tune concurrency. Mission Driver remains in this repository for cases that explicitly want the stricter, more rigid loop.
+
+**This repository is the engine's source of truth.** Consumers do NOT get the engine: it is retired from the consumer distribution (`install-age.manifest` carries no mission-driver entries). Consumers coordinate roadmaps and plans with the host goal workflow plus the standalone helpers; the engine remains an in-repo project here (see `docs/design/age-autonomy/`).
 
 **Core capabilities:**
 
@@ -192,7 +194,7 @@ On-demand directories (`docs/discussions/`, `docs/input/`, `docs/testing/`, `doc
 - **Roadmap guidance**: `roadmap.md` drives task selection — DRAFT_PLANS reads remaining items and creates 1-3 plans per cycle
 - **Reflexion memory**: `analyze` produces postmortems; durable lessons feed back into future runs via `_index.md`
 - **Monitor Dashboard**: Vue 3 frontend with run history, log viewer, resource charts, and SSE event streaming
-- **Onboarding mission** (shipped to consumers via `install-age.sh`): AI reads the consumer's codebase and fills the copied template docs (`docs/context/*`, `docs/architecture/*`, etc.) with real content
+- **Onboarding roadmap** (shipped to consumers as `docs/roadmaps/onboarding-roadmap.md`): used with the host goal workflow; AI reads the consumer's codebase and fills the copied template docs (`docs/context/*`, `docs/architecture/*`, etc.) with real content
 
 **Quick start (from this repository):**
 
