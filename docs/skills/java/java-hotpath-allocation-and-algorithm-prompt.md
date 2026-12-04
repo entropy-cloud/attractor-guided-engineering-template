@@ -105,6 +105,14 @@ High allocation rates (50x–300x input byte size) dominate both CPU and GC paus
   - Constructing a new Jackson `ObjectMapper`, `XmlMapper`, or `HttpClient` per request (heavy initialization + metadata cache loss) -> share a configured singleton instance (`ObjectMapper` is thread-safe after configuration).
   - Intermediate `JsonNode` / `Map<String, Object>` tree churn on high-throughput endpoints -> stream directly via `JsonParser`/`JsonGenerator` or bind directly to typed DTOs/records; reuse `ObjectReader`/`ObjectWriter`.
 
+## 6. JIT Compilation Boundaries
+
+- **Oversized methods are never JIT-compiled**: HotSpot refuses to compile any method whose bytecode exceeds `HugeMethodLimit` (8,000 bytes by default). A single large `switch` or dispatch method silently stays interpreted, which multiplies the cost of everything it calls. JFR shows this only indirectly, as a hot method with no compiled frames.
+- **Check, do not assume**: after splitting hot methods or adding inlined helper bodies, scan the packaged class files for any method whose `Code` attribute exceeds the limit, and keep that scan as a routine gate.
+- **Fix shape**: keep one small dispatch `switch` (or table) per operation family and move each branch body into a per-family private helper; avoid duplicating the bodies across callers. Bloat sources to watch: string-keyed `switch` over many names, long argument lists with boxed values, and lambda-heavy bodies.
+- **Dispatch on a discriminator, not a type chain**: a long `instanceof` chain or a name `switch` evaluated per node costs a hash or series of type checks every visit. A sealed type with an integer tag (or a pre-resolved per-node kind) turns dispatch into a table jump.
+- **Per-node caches on immutable trees**: memoizing per-node results (a resolved reference, a pre-parsed literal, a dispatch kind) in an identity-keyed map is safe only while the node is immutable and the cached value cannot change meaning. Gate reads and writes with the **same** validity condition (binding phase, active local scopes, instantiation); a write-side gate alone lets a cached global be read inside a scope that shadows it. Never cache misses, and clear the cache with the owner's reset.
+
 ---
 
 ## Fast Static Pre-Scan (`grep` Candidates)
