@@ -30,6 +30,8 @@ This skill is for finding the real cause with a reproducible feedback loop befor
 3. List 3-5 falsifiable hypotheses.
 4. Run targeted experiments that eliminate hypotheses quickly.
 5. Add or update regression proof before the fix when feasible.
+   - **Oracle independence**: a regression-test oracle that was derived from the implementation (a mirror helper, a hardcoded expectation captured from current output) inherits the defect and will fight the fix — when a fix turns such a test red, re-derive the expected value from the governing spec or an independent reference before editing the test; do not assume the test was right.
+   - **Three-way byte comparison**: where an independent reference implementation exists, verify the fix by comparing pre-fix output, post-fix output, and reference output byte-for-byte on non-degenerate paths; paths with documented divergence semantics (e.g., overflow or truncation behavior specified without error signaling) are called out explicitly, not silently absorbed.
 6. Land the smallest correct fix.
 7. Re-run verification and remove temporary instrumentation.
 
