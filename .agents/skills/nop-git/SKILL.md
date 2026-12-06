@@ -116,9 +116,9 @@ delegation. Warm it from a worktree on the **same commit** before doing build wo
 - Poms must match between the two worktrees — otherwise the imported model is stale **by design**, and the
   honest fix is `ib model refresh`.
 - `state` rides the same per-project lane as compile/test, so it cannot capture a half-written state.
-- **Restoring only `.nop-ib` still falls back to Maven** on the first check — the compiled artifacts are the
-  real cold cost. Pass `--with-target` (carries `target/classes`, `target/test-classes`,
-  `target/generated-sources`) when the rebuild cost outweighs copying a few hundred MB.
+- **Run `ib model refresh` in the source worktree before exporting** — it rebuilds the model *and* resets the source-snapshot baseline. Exporting from a stale baseline makes the destination report hundreds of changed files and fall back to Maven; confirm `ib status` shows `model: ok` and `changed files: 0` first.
+- **`--with-target` is what actually avoids Maven.** Restoring only `.nop-ib` still triggers a full Maven delegation, because the cold cost is compiled output rather than the model. `--with-target` carries each module's `target/` minus a small blacklist (`*.jar`, `*.jar.original`, `*.exec`, `surefire-reports/`, `site/`, `__pycache__/`); everything else rides along.
+- Transfer is by **hardlink** on the same filesystem (zero copy) and degrades to a real copy across volumes. A 46-module project measured ~120 MB / ~25 s to export, ~1.7 s to import, after which the first `ib check` runs with no Maven at all.
 
 ## Rebase & History
 
