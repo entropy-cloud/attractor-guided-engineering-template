@@ -8,10 +8,43 @@ description: Daily git discipline for this repository — commits, rebase, histo
 ## Committing
 
 1. **Review what you actually staged** — `git diff --cached` before every commit. Never commit from assumption; the diff is the truth.
-2. **Small, honest slices**: a planned delivery is one independently accepted plan = one local delivery commit, coordinated as specified in `docs/guides/roadmap-goal-execution.md`. A no-plan low-risk fix remains one coherent small commit. Never mix unrelated work.
+2. **Small, honest slices**: a planned delivery is one independently accepted plan = one local delivery commit, coordinated as specified in `docs/guides/roadmap-goal-execution.md`. A no-plan low-risk fix remains one coherent small commit. Never mix unrelated work — but see **Shared files across concurrent plans** below for the legal way to carry more than one plan's hunks.
 3. **Message format**: conventional-commit style, imperative mood, first line ≤ 72 chars; scope carries the roadmap context when one exists (e.g. `feat(template): ... (template-consumer WI3)`). The body, when present, is organized: what changed and why (1–3 bullets or short paragraphs), then boundaries/limitations if any. When the change's full verification suite ran green, append the verification status line (e.g. `Verification: pnpm test exit=0`) with commands from `docs/context/project-context.md` — future debugging relies on these known-good baselines.
 4. **Never stage**: `.env`, secrets, keys, crash logs (`hs_err_pid*.log`), generated data files, `_tmp/` content. If a scratch file is needed as evidence, put it in the plan directory or `docs/testing/`. When one of these was staged by accident, unstage it **and fix the root cause**: add the pattern to `.gitignore` (or move the file) in the same commit, so the next `git add .` cannot repeat the mistake.
 5. Pre-commit hooks may run document checks — read their output; do not `--no-verify` past a failure without understanding it.
+
+### Shared files across concurrent plans
+
+Several accepted plans often land hunks in one owner doc (`docs/design/cli-contract-and-capabilities.md`,
+`runtime-conventions.md`, a roadmap, a catalog class). **That is normal, not a defect** — the owner doc is
+one surface by design. What matters is that a reader can tell whose hunk is whose, and that nothing
+*unaccepted* rides along.
+
+**Default — declare and substantiate** (cheaper, and it is the repo's own shared-surface discipline):
+
+- Commit the file once, with every hunk that belongs to an **accepted** plan. Never split out of fear
+  of co-location.
+- In the body, name the co-carried work explicitly, per plan:
+  `Also carries <plan-id> hunks (§42 裁定列 / carrier pointer), accepted at #audit-…: <file>:<lines>.`
+- The substantiation is mechanical, not narrative: each named co-carrier must have a `- accepted #audit-…`
+  receipt and a passing verification line in its own plan file. If one does not, its hunks are
+  **unaccepted** and must not be committed — that is the only hard line.
+- Logs and the plan receipts carry the durable attribution; the commit body carries the point-in-time
+  attribution. Together they answer "why is this file in this commit" without a bespoke split.
+
+**Strict split — only when isolation is the point.** Split when a reviewer or an external consumer must be
+able to revert one plan's hunks independently (contract change to be cherry-picked, a surface to hand to
+another repo, an experiment that may be dropped). Then either:
+
+- `git apply` a single hunk (`git diff HEAD -- <file> > /tmp/all.patch`, extract the one `@@` block, apply
+  it to a clean file), or
+- take the whole plan in its own worktree (see **Concurrent plan execution** below) so the file is never shared
+  at all.
+
+**Anti-patterns** (each has actually happened here): staging a whole shared file "because it is my plan's
+file" and sweeping in an unaccepted plan's edits; splitting a file by hand-editing it back to HEAD and
+losing another plan's hunk; treating a perfectly clean per-plan diff as a delivery requirement when the
+owner doc is shared by design.
 
 ## Branching
 
@@ -20,7 +53,7 @@ description: Daily git discipline for this repository — commits, rebase, histo
 
 ## Worktrees
 
-Default: **do not use worktrees.** The main checkout is the working surface. Exception: roadmap execution always runs in its own worktree — see `docs/guides/roadmap-goal-execution.md` (Roadmap Execution Worktrees).
+Default: **do not use worktrees.** The main checkout is the working surface.
 
 When parallel isolated work is genuinely required:
 
@@ -29,8 +62,63 @@ git worktree add ../worktrees/<repo>-<topic>   # sibling of the main checkout, n
 ```
 
 - The `worktrees/` directory sits **next to** the repository, not inside it; it must never be committed or appear inside the repo tree.
-- **One directory, one branch — never switch branches inside an existing directory**: 每个工作树目录对应唯一分支；需要另一分支 = 另建工作树，绝不在已有目录里 `checkout`/`switch` 换支。并行会话靠"目录↔分支"的固定绑定避免互相踩踏（某分支已被一个工作树检出时，其他会话经 `git -C <该工作树>` 代跑 merge，不得抢检）。
+- **One directory, one branch — never switch branches inside an existing directory**（用户裁定 2026-11-28）：每个工作树目录对应唯一分支；需要另一分支 = 另建工作树，绝不在已有目录里 `checkout`/`switch` 换支。并行会话靠"目录↔分支"的固定绑定避免互相踩踏（`main` 被某工作树检出时，其他会话经 `git -C <该工作树>` 代跑 merge，不得抢检）。
 - Remove the worktree (`git worktree remove`) promptly after the work merges, then delete its branch too (`git branch -d <branch>`) — the worktree and its branch share one lifecycle. Do not accumulate stale worktrees or orphan branches.
+
+### Concurrent plan execution: batch review, single execution, batch audit
+
+**Default is one shared worktree.** Worktree-per-plan multiplies the cold-build cost (each pays a full
+`.nop-ib`/`target` warm-up) and multiplies merge-back work, for very little gain — the real parallelism is in
+*review* and *audit*, which are read-only.
+
+The shape that pays off:
+
+- **Batch review** — one reviewer, several pending drafts in one dispatch, per-plan verdicts.
+- **Single execution** — the coordinator drives one mutating change at a time; see the concurrency rule below.
+- **Batch audit** — one auditor, several executed plans, each against its own diff/payload.
+
+**Concurrency rule: avoid *inevitable* overlap, not all overlap.** Two executors may work at the same time
+whenever their edits will merge cleanly and neither is mid-way through breaking the build.
+
+- **Disjoint files: free.** No coordination needed.
+- **Same compile unit but disjoint files: fine** — `-am`/workspace linking is not a reason to serialize by
+  itself. Building is what matters, and concurrent *compiles* are handled by the build service's lane.
+- **Same file: serialize.** Two agents editing one file will produce an inevitable conflict, and the loser's
+  edits vanish on the next save. This is the one case that must not run concurrently.
+- **Overlapping read-modify-write of one derived artifact** (a generated catalog, a frozen matrix, a snapshot
+  file): serialize, or split the artifact so each writer owns its own slice.
+- **Long uncompilable stretches still block verification** for anyone who needs that unit. That is a timing
+  cost, not a reason to forbid concurrency: keep the red window short, and let the other agent use a narrow
+  check on its own files meanwhile. If you cannot restore compilability within a couple of steps, park the
+  work (`_tmp/<plan>-wip/`) and restore the tree.
+- Review, audit, and doc-only plans may always run in parallel — they do not build.
+
+**Split a worktree off only when it actually pays**: a long-running experiment that would keep the shared
+tree red, a diff that must be revertable independently, or a dependency bump that needs a clean baseline.
+Then follow the rules above and warm it (see **Warming a new worktree (nop-ib)**). Note a plan that edits
+`pom.xml` changes the baseline for everyone in the shared tree — that is the clearest reason to isolate.
+
+Delivery from a shared worktree is the normal path: snapshot at the moment of commit, and declare (rather
+than split out) hunks another agent landed in the same file — see **Shared files across concurrent plans**.
+
+### Warming a new worktree (nop-ib)
+
+A fresh worktree starts cold: no `target/`, no `.nop-ib/`, so the first `ib check` pays a full Maven
+delegation. Warm it from a worktree on the **same commit** before doing build work:
+
+```bash
+~/nop-ib/bin/ib state export /tmp/ib-state-<topic>   # in the source worktree (model must be fresh)
+~/nop-ib/bin/ib state import /tmp/ib-state-<topic>   # in the new worktree
+~/nop-ib/bin/ib status                               # expect "model: ok"; STALE → ib model refresh
+```
+
+- Export only from a fresh model (`ib status` = `model: ok`); exporting a stale model just spreads the staleness.
+- Poms must match between the two worktrees — otherwise the imported model is stale **by design**, and the
+  honest fix is `ib model refresh`.
+- `state` rides the same per-project lane as compile/test, so it cannot capture a half-written state.
+- **Restoring only `.nop-ib` still falls back to Maven** on the first check — the compiled artifacts are the
+  real cold cost. Pass `--with-target` (carries `target/classes`, `target/test-classes`,
+  `target/generated-sources`) when the rebuild cost outweighs copying a few hundred MB.
 
 ## Rebase & History
 
@@ -48,6 +136,20 @@ git blame -L <a>,<b> -- <file>         # who/which commit owns these lines
 git show <sha> --stat                  # what a commit touched
 ```
 
+## Verification Before Commit
+
+- **Narrow filters are not a green.** `-Dtest='A,B,C'` / a single test class proves only what it named. If the
+  change touches a shared entry point (an argument parser, a dispatch table, a catalog), the honest proof is
+  the **module** suite. Use narrow filters for the fast inner loop, then run the module gate before you
+  record a passing verification line.
+- **A run that selected zero tests is a failure**, not a pass. Check the `run=` / `Tests run:` count is > 0.
+- **Never kill a suite you intend to cite.** A killed run reports as a fork crash; that number is worthless
+  and must be discarded, not explained away.
+- **A leftover `target/` can fake a failure.** `NoClassDefFoundError` on a class that clearly exists is
+  usually stale `test-classes` from a rename — reproduce in isolation before declaring a defect.
+- Record the command and its real totals in the plan's `## Verification`; the commit body's `Verification:`
+  line cites the same run. Never write a verification line for a run you did not execute.
+
 ## Hygiene
 
 - `git status` before and after any non-trivial operation; no orphan files left behind.
@@ -59,9 +161,8 @@ git show <sha> --stat                  # what a commit touched
 When a defect found in a downstream repo roots in upstream code:
 
 - Register the defect in the discovering repo's ledger with an explicit unlock condition ("upstream fix + repin + retest") — never silent.
-- Fix in the **upstream repo**, in a dedicated worktree at `../worktrees/<upstream-repo>-<topic>` bound to its own branch (one directory, one branch, per the Worktrees section); never patch upstream code inside the downstream repo.
+- Fix in the **upstream repo**, in a dedicated worktree branch (`wt/<topic>`); never patch upstream code inside the downstream repo.
 - The fix commit carries anchor tests — that is the evidence downstream consumes when repinning.
-- Downstream consumption follows the **downstream repo's own dependency model**: pinned-dependency repos repin via minimal known-good baseline + cherry-pick of the fix commit (never blindly follow upstream HEAD — it carries unrelated in-flight work); reactor/sibling-install repos (e.g. Maven `mvn install` flows) consume the upstream rebuild + downstream repack, with the same unlock-condition discipline. Either way, never patch upstream code privately in the downstream repo.
+- Downstream repin = minimal known-good baseline + cherry-pick of the fix commit; never blindly follow upstream HEAD (it carries unrelated in-flight work).
 - The fix must be **published on an upstream branch the downstream can fetch** — main, or your long-lived dev branch/fork when you lack main rights. Worktree-only state (temporary version bumps) never rides along; worktree + branch go after publication/merge (one lifecycle, as above).
 - Repin timing is downstream's own verification call; the published fix commit hash (later its merge hash) anchors the blocked entries' unlock condition — clear them one by one by retest.
-- Record the fix's evidence where downstream audits can re-verify: the anchor-test green receipt on the upstream side, and the repin/rebuild receipt on the downstream side, each landing in the respective repo's plan/ledger — never only in chat.
