@@ -107,10 +107,15 @@ A fresh worktree starts cold: no `target/`, no `.nop-ib/`, so the first `ib chec
 delegation. Warm it from a worktree on the **same commit** before doing build work:
 
 ```bash
-~/nop-ib/bin/ib state export /tmp/ib-state-<topic>   # in the source worktree (model must be fresh)
-~/nop-ib/bin/ib state import /tmp/ib-state-<topic>   # in the new worktree
+# in the new worktree: import straight from the worktree that already has a fresh model
+~/nop-ib/bin/ib state import --from /path/to/source-worktree --with-target
 ~/nop-ib/bin/ib status                               # expect "model: ok"; STALE → ib model refresh
+
+~/nop-ib/bin/ib state worktrees                      # which sibling worktrees have state?
 ```
+
+The two-step form (`state export <dir> --with-target` then `state import <dir> --with-target`)
+still works when the worktrees are on different machines or the source must not be touched again.
 
 - Export only from a fresh model (`ib status` = `model: ok`); exporting a stale model just spreads the staleness.
 - Poms must match between the two worktrees — otherwise the imported model is stale **by design**, and the
