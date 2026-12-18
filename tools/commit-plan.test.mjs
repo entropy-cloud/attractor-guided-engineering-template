@@ -212,3 +212,32 @@ test("hook failure stops delivery; hook payload mutation is reported, not amende
   assert.throws(() => commit(changed), /delivered content differs|hook changed/);
   assert.equal(git(changed, "log", "--format=%s").split("\n").length, 2, "no automatic second/amended commit");
 });
+
+test("space-form payload token in the closure conclusion is named", (t) => {
+  const dir = fixture(t);
+  const text = readFileSync(join(dir, plan), "utf8");
+  put(dir, plan, text.replace(/(accepted #\S+: .*?)payload=([a-f0-9]{64})/, "$1payload $2"));
+  assert.throws(() => commit(dir), (e) => /closure conclusion carries payload=/.test(e.message));
+});
+
+test("missing ownership token is named", (t) => {
+  const dir = fixture(t);
+  put(dir, plan, readFileSync(join(dir, plan), "utf8").replace(" ownership=whole-files", ""));
+  assert.throws(() => commit(dir), (e) => /lacks ownership=whole-files/.test(e.message));
+});
+
+test("stale base token is diagnosed against the current HEAD", (t) => {
+  const dir = fixture(t);
+  put(dir, "unrelated.txt", "moved on\n"); git(dir, "add", "unrelated.txt"); git(dir, "commit", "-qm", "later");
+  // A digest recorded at the new HEAD while the payload line keeps the old base
+  // token: delivery recomputes with the recorded base and mismatches.
+  const atHead = snapshot(dir, plan, paths);
+  put(dir, plan, readFileSync(join(dir, plan), "utf8").replace(/(payload[ =])([a-f0-9]{64})/g, `$1${atHead.hash}`));
+  assert.throws(() => commit(dir), (e) => /hint: the recorded digest matches base=/.test(e.message));
+});
+
+test("pass-line payload drift is named per key", (t) => {
+  const dir = fixture(t);
+  put(dir, plan, readFileSync(join(dir, plan), "utf8").replace(/(pass test fixture exit=0 payload=)[a-f0-9]{64}/, `$1${"0".repeat(64)}`));
+  assert.throws(() => commit(dir), (e) => /pass test carries payload=/.test(e.message));
+});

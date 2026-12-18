@@ -146,6 +146,29 @@ function proofFor(ledger) {
   return { hash: m[1], base: m[2], paths };
 }
 
+// Delivery-time acceptance checks, named individually: the previous single
+// boolean produced one opaque error for four different operator mistakes
+// (failing pass, pass payload drift, space-form payload token, missing
+// ownership token), each of which cost an audit round to diagnose.
+function acceptanceProblems(ledger, proof) {
+  const problems = [];
+  for (const [key, pass] of ledger.passes) if (pass.exit !== 0) problems.push(`pass ${key} has exit=${pass.exit}, expected exit=0`);
+  for (const key of ledger.fm.verify) {
+    const pass = ledger.passes.get(key);
+    if (!pass) problems.push(`no pass line for required verify key ${key}`);
+    else if (pass.payload !== proof.hash) problems.push(`pass ${key} carries payload=${pass.payload ?? "<none>"}, not the proof payload=${proof.hash}`);
+  }
+  const text = ledger.audit?.conclusion?.text ?? "";
+  if (!text.includes(`payload=${proof.hash}`)) {
+    const found = text.match(/payload[ =]([a-f0-9]{64})/);
+    problems.push(found
+      ? `closure conclusion carries payload=${found[1]} (or the space form "payload <hash>"), not the proof payload=${proof.hash}`
+      : `closure conclusion lacks payload=${proof.hash} (write it exactly as payload=<hash>)`);
+  }
+  if (!text.includes("ownership=whole-files")) problems.push("closure conclusion lacks ownership=whole-files");
+  return problems;
+}
+
 export function deliver(root, plan, paths, message) {
   root = resolve(root);
   const repo = resolve(git(root, ["rev-parse", "--show-toplevel"]).stdout.trim());
@@ -156,9 +179,18 @@ export function deliver(root, plan, paths, message) {
   const proof = proofFor(ledger);
   if (!same([...paths].sort(), [...proof.paths].sort())) throw Error("paths differ from reviewed proof");
   const current = snapshot(root, plan, paths, proof.base);
-  if (current.hash !== proof.hash) throw Error(`payload changed since verification/audit (including possible mixed ownership)\n${payloadReport(root, plan, current)}`);
-  if ([...ledger.passes.values()].some((p) => p.exit !== 0) || ledger.fm.verify.some((k) => ledger.passes.get(k)?.payload !== proof.hash) ||
-      !ledger.audit.conclusion.text.includes(`payload=${proof.hash}`) || !ledger.audit.conclusion.text.includes("ownership=whole-files")) throw Error("verification/audit must accept current payload and whole-file ownership");
+  if (current.hash !== proof.hash) {
+    // The base commit is part of the digest input. A payload line recorded at an
+    // older HEAD reproduces exactly under the current HEAD, so say that instead
+    // of leaving the operator to diff hashes by hand.
+    const atHead = snapshot(root, plan, paths);
+    const hint = atHead.hash === proof.hash
+      ? `\n  hint: the recorded digest matches base=${atHead.base}; the payload line's base token records ${proof.base} — update the base token to ${atHead.base} (base is hashed).`
+      : `\n  hint: a snapshot at the current HEAD (base=${atHead.base}) is payload ${atHead.hash}.`;
+    throw Error(`payload changed since verification/audit (including possible mixed ownership)\n${payloadReport(root, plan, current)}${hint}`);
+  }
+  const problems = acceptanceProblems(ledger, proof);
+  if (problems.length) throw Error(`verification/audit must accept current payload and whole-file ownership:\n  - ${problems.join("\n  - ")}`);
   const staged = names(git(root, ["diff", "--cached", "--name-only", "-z"]).stdout);
   if (staged.some((p) => !paths.includes(p))) throw Error("unrelated staged changes; leave index untouched");
   for (const path of staged) if (git(root, ["diff", "--name-only", "--", path]).stdout.trim()) throw Error(`mixed/partially staged path: ${path}`);
