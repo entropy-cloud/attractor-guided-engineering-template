@@ -33,13 +33,52 @@ function safePath(root, path) {
 
 // Only receipt lines in this plan and the selected roadmap checkbox are
 // finalization metadata. Other plan prose and other pending items remain hashed.
+function exemptIndexes(doc) {
+  const omit = new Set();
+  let receipt = false, section = "", fence = null;
+  doc.lines.forEach((line, index) => {
+    const mark = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const heading = line.match(/^## (.+?)\s*$/);
+    if (fence) {
+      if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) fence = null;
+      receipt = false;
+    } else if (mark) {
+      fence = mark[1];
+      receipt = false;
+    } else if (heading) {
+      section = heading[1];
+      receipt = false;
+    } else if (!line.trim()) {
+      receipt = false;
+    } else if ((section === "Verification" && /^\s*- (?:pass |payload )/.test(line)) ||
+        (section === "Closure" && /^- (?:dispatch audit |accepted |rejected )/.test(line))) {
+      omit.add(index);
+      receipt = true;
+    } else if (receipt && /^\s+\S/.test(line)) {
+      // An indented continuation is receipt metadata too: wrapping a receipt
+      // must not make the digest depend on the wrap position. The block ends at
+      // a blank line, section header or fence so unrelated indented prose stays
+      // covered.
+      omit.add(index);
+    } else {
+      receipt = false;
+    }
+  });
+  return omit;
+}
+
+// The payload hash is self-referential: it is recorded in the plan it hashes,
+// and may wrap onto a continuation line. Normalize every `payload=<hex>` /
+// `payload <hex>` token before hashing so recording the hash can never change
+// the digest and the snapshot is a fixed point by construction.
+const PAYLOAD_HASH = /(?<![\w-])payload([= ])[a-f0-9]{64}(?![a-f0-9])/g;
+const normalizePayload = (line) => line.replace(PAYLOAD_HASH, "payload$1*");
+
 export function payloadText(path, bytes, plan, ledger) {
   if (path === plan) {
     const doc = scanDocument(bytes.toString("utf8"));
-    const omit = new Set(doc.rows.filter(({ line, section }) =>
-      (section === "Verification" && /^\s*- (?:pass |payload )/.test(line)) ||
-      (section === "Closure" && /^- (?:dispatch audit |accepted |rejected )/.test(line))).map((r) => r.index));
-    return Buffer.from(doc.lines.filter((line, i) => !omit.has(i) && line.trim()).join("\n"));
+    const omit = exemptIndexes(doc);
+    return Buffer.from(doc.lines.filter((line, i) => !omit.has(i) && line.trim()).map(normalizePayload).join("\n"));
   }
   // Roadmap file naming: the canonical template layout is `docs/roadmaps/<mission>-roadmap.md`,
   // but consumer repos may name the per-roadmap file `<mission>.md` directly (e.g.
@@ -80,6 +119,23 @@ export function snapshot(root, plan, paths, base) {
   return { hash: hash(JSON.stringify({ plan, base, entries })), base, paths: entries.map((e) => e[0]), entries, ledger };
 }
 
+// Diagnostics for a payload mismatch: name the drift instead of making the
+// operator guess which edit invalidated the digest. Per-path entries show what
+// changed; receipt-like lines that the digest does not exempt are the usual
+// cause of a never-converging snapshot.
+export function payloadReport(root, plan, current) {
+  const out = [`payload ${current.hash} base=${current.base}`];
+  for (const [path, mode, digest] of current.entries) out.push(`  ${path} mode=${mode} digest=${digest ?? "<deleted>"}`);
+  const doc = scanDocument(readFileSync(join(root, plan), "utf8"));
+  const omit = exemptIndexes(doc);
+  doc.lines.forEach((line, i) => {
+    if (omit.has(i) || !line.trim()) return;
+    if (/^\s*[-*] (?:pass|dispatch|accepted|rejected|payload)\b/.test(line)) out.push(`  WARN line ${i + 1}: receipt-like but not exempt: ${line.trim()}`);
+    else if (/[a-f0-9]{64}/.test(normalizePayload(line))) out.push(`  WARN line ${i + 1}: carries a 64-hex token: ${line.trim()}`);
+  });
+  return out.join("\n");
+}
+
 function proofFor(ledger) {
   const lines = ledger.doc.sections.get("Verification") || [];
   const records = lines.map(({ line }) => line.match(/^- payload ([a-f0-9]{64}) base=([a-f0-9]{40,64}) paths=(\[.*\])$/)).filter(Boolean);
@@ -100,7 +156,7 @@ export function deliver(root, plan, paths, message) {
   const proof = proofFor(ledger);
   if (!same([...paths].sort(), [...proof.paths].sort())) throw Error("paths differ from reviewed proof");
   const current = snapshot(root, plan, paths, proof.base);
-  if (current.hash !== proof.hash) throw Error("payload changed since verification/audit (including possible mixed ownership)");
+  if (current.hash !== proof.hash) throw Error(`payload changed since verification/audit (including possible mixed ownership)\n${payloadReport(root, plan, current)}`);
   if ([...ledger.passes.values()].some((p) => p.exit !== 0) || ledger.fm.verify.some((k) => ledger.passes.get(k)?.payload !== proof.hash) ||
       !ledger.audit.conclusion.text.includes(`payload=${proof.hash}`) || !ledger.audit.conclusion.text.includes("ownership=whole-files")) throw Error("verification/audit must accept current payload and whole-file ownership");
   const staged = names(git(root, ["diff", "--cached", "--name-only", "-z"]).stdout);
@@ -148,12 +204,13 @@ export function deliver(root, plan, paths, message) {
 function main(args) {
   const mode = args[0];
   const cut = args.indexOf("--");
-  if (!["--snapshot", "--commit"].includes(mode) || !args[1] || cut < 2) throw Error('usage: commit-plan.mjs --snapshot|--commit <plan> [--message "..."] -- <explicit paths...>');
+  if (!["--snapshot", "--commit"].includes(mode) || !args[1] || cut < 2) throw Error('usage: commit-plan.mjs --snapshot <plan> [--explain] -- <paths...> | --commit <plan> [--message "..."] -- <paths...>');
   const paths = args.slice(cut + 1);
   const root = process.cwd();
   if (mode === "--snapshot") {
     const result = snapshot(root, args[1], paths);
     console.log(`- payload ${result.hash} base=${result.base} paths=${JSON.stringify(result.paths)}`);
+    if (args[2] === "--explain") console.error(payloadReport(root, args[1], result));
   } else console.log(JSON.stringify(deliver(root, args[1], paths, args[2] === "--message" && cut === 4 ? args[3] : "")));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

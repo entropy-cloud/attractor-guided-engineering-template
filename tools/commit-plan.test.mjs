@@ -144,6 +144,62 @@ test("snapshot CLI writes no plan/roadmap content", (t) => {
   assert.deepEqual(paths.map((p) => readFileSync(join(dir, p))), before);
 });
 
+test("wrapped receipt continuation stays out of the digest", (t) => {
+  const dir = fixture(t);
+  const before = snapshot(dir, plan, paths);
+  const text = readFileSync(join(dir, plan), "utf8");
+  const accepted = text.match(/^- accepted .*$/m)[0];
+  assert.ok(accepted.includes(before.hash));
+  put(dir, plan, text.replace(accepted, accepted.replace(/ (ownership=whole-files)$/, "\n  $1")));
+  assert.equal(snapshot(dir, plan, paths).hash, before.hash, "wrapping a receipt must not change the digest");
+});
+
+test("payload hash value is normalized on covered lines", (t) => {
+  const dir = fixture(t);
+  const before = snapshot(dir, plan, paths);
+  const text = readFileSync(join(dir, plan), "utf8");
+  const other = "0123456789abcdef".repeat(4);
+  put(dir, plan, text + `note payload=${before.hash}\n`);
+  const withHash = snapshot(dir, plan, paths).hash;
+  put(dir, plan, text + `note payload=${other}\n`);
+  assert.equal(snapshot(dir, plan, paths).hash, withHash, "the hash value itself is not content");
+  put(dir, plan, text + `note hash ${other}\n`);
+  assert.notEqual(snapshot(dir, plan, paths).hash, withHash, "non-payload hex tokens remain covered");
+  put(dir, plan, text + `note xpayload=${other}\n`);
+  assert.notEqual(snapshot(dir, plan, paths).hash, withHash, "normalization is token-bounded");
+  put(dir, plan, text + `note payload=${other}f\n`);
+  assert.notEqual(snapshot(dir, plan, paths).hash, withHash, "a 65-hex run is not partially normalized");
+});
+
+test("receipt continuation exemption stops at blank line, section header and fence", (t) => {
+  const dir = fixture(t);
+  const text = readFileSync(join(dir, plan), "utf8");
+  for (const sep of ["\n", "## Notes\n", "```\n```\n"]) {
+    put(dir, plan, text + sep + "  indented note A\n");
+    const a = snapshot(dir, plan, paths).hash;
+    put(dir, plan, text + sep + "  indented note B\n");
+    assert.notEqual(snapshot(dir, plan, paths).hash, a, `exemption leaked past ${JSON.stringify(sep)}`);
+  }
+});
+
+test("payload mismatch reports entries and non-exempt receipt-like lines", (t) => {
+  const dir = fixture(t);
+  put(dir, plan, readFileSync(join(dir, plan), "utf8") + "* dispatch audit #audit-run-plan-2-eeff0011 to ses_other\n");
+  assert.throws(() => commit(dir), (e) =>
+    /payload changed/.test(e.message) &&
+    /WARN line \d+: receipt-like but not exempt/.test(e.message) &&
+    e.message.includes(`${plan} mode=`));
+});
+
+test("snapshot --explain keeps the payload line on stdout and diagnostics on stderr", (t) => {
+  const dir = fixture(t);
+  const r = spawnSync(process.execPath, [join(root, "tools/commit-plan.mjs"), "--snapshot", plan, "--explain", "--", ...paths], { cwd: dir, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^- payload [a-f0-9]{64} base=/);
+  assert.match(r.stderr, /^payload [a-f0-9]{64} base=/m);
+  assert.ok(r.stderr.includes(`${plan} mode=`));
+});
+
 test("hook failure stops delivery; hook payload mutation is reported, not amended", (t) => {
   const dir = fixture(t);
   put(dir, ".githooks/pre-commit", "#!/bin/sh\nexit 1\n"); chmodSync(join(dir, ".githooks/pre-commit"), 0o755);

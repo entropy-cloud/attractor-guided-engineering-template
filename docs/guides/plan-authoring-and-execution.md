@@ -127,7 +127,7 @@ Receipt-line pitfalls (each of these has actually caused a rejected delivery; `p
 
 1. **The receipt id must be the last token of its line, preceded by a space.** Annotations go on a separate continuation line, never after the id, and never between `共识`/`accepted` and the id without a space.
 2. **The review verdict is a single bare token** — one of `pass` / `passes draft review` / `approved` / `accepted` (lowercase, exact). `pass（附注…）` is parsed as a non-token verdict and reads as rejection. Put commentary on the next line.
-3. **A receipt line is only exempt from the payload digest if it is one physical line** starting with `- dispatch …` / `- accepted …` / `- rejected …` / `- pass …` / `- payload …`. A wrapped continuation line carrying `payload=<hash>` is ordinary prose — it re-introduces the digest's own hash and makes the snapshot never converge. Keep the accepted conclusion (including its `payload=` suffix) on one line.
+3. **A receipt line is exempt from the payload digest only when it starts with `- dispatch …` / `- accepted …` / `- rejected …` / `- pass …` / `- payload …`** in its expected section. Its indented continuation lines are exempt too (the exemption ends at the next blank line, section header or code fence), and any `payload=<hash>` value is normalized wherever it appears, so wrapping cannot break digest convergence. The receipt *grammar* still requires one physical line (`plan-status --check` parses the id/conclusion at end of line): keep the accepted conclusion, including its `payload=` suffix, on one line, and put commentary on its own line.
 4. **Run `node tools/plan-status.mjs --check <plan>` after every receipt edit**, before attempting delivery.
 
 ## Minimum Rules
