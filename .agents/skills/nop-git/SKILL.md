@@ -48,6 +48,7 @@ owner doc is shared by design.
 
 ## Branching
 
+- **主仓库检出目录必须永远停在 main**（硬规则，用户裁定 2026-12-10 重申）：主目录不得检出任何临时/工作分支，也不得处于 detached HEAD。分支工作一律在自己的 worktree 目录里进行（one directory, one branch），主目录只承载 main。
 - The **main branch is the primary workplace**. Work directly on main for small and medium changes; use a short-lived branch only for non-trivial plans that need isolation or review gating.
 - Branches are disposable: delete after merge.
 
