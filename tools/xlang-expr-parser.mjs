@@ -91,6 +91,13 @@ class Parser {
 
   parseStatement() {
     this.skipWs();
+    if (this.peek('return')) {
+      this.bump('return');
+      this.skipWs();
+      const atEnd = this.atEnd() || this.peek(';') || this.peek('\n') || this.peek('}');
+      const value = atEnd ? null : this.parseExpr();
+      return { type: 'return', value, line: this.line };
+    }
     const save = this.i;
     // 赋值探测：ident(.ident)* =（排除 ==）
     const m = /^\s*([A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_\u4e00-\u9fa5]*(\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)/.exec(this.s.slice(this.i));
@@ -267,7 +274,7 @@ export function walk(node, cb) {
     case 'member': walk(node.object, cb); break;
     case 'index': walk(node.object, cb); walk(node.index, cb); break;
     case 'call': walk(node.callee, cb); (node.args ?? []).forEach((a) => walk(a, cb)); break;
-    case 'assign': walk(node.value, cb); break;
+    case 'assign': case 'return': walk(node.value, cb); break;
     default: break; // leaf
   }
 }
