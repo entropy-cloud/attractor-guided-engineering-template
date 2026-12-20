@@ -1,7 +1,8 @@
 /**
  * graph-proofs.mjs — 通用有限状态图穷举完备性检查（与具体 DSL 无关的可复用核心）。
  *
- * 语义：对有限状态空间，以下穷举检查与 TLC 对相同性质的 model checking 等价（完备判定）。
+ * 语义（公开声明口径，来源：nop-app-kms roadmap WI10 / fsm-proof-toolchain §6）：
+ *   control 层五图性质，对图精确；extended 层在变量均为有限域时与显式状态判定一致；其余 unprovable。
  * 输入（由各 DSL 检查器从自己的模型装配）：
  *   { id, states: Set<string>, initial: string, finals: Set<string>,
  *     edges: [{from, event, target}], hasGuard?: (edge)=>boolean }
