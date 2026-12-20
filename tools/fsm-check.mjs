@@ -23,6 +23,7 @@
 
 import { readFile } from 'fs/promises';
 import { parseExpression, parseProgram, walk } from './xlang-expr-parser.mjs';
+import { exhaustiveGraphChecks } from './graph-proofs.mjs';
 import { parseXmlLoose } from './xml-loose.mjs';
 import { loadXdsl } from './xdsl-loader.mjs';
 
@@ -123,77 +124,31 @@ export function verifyModel(data, modelName) {
   }
   check('S 表达式解析+语义（AST 级）', findings.length === 0, findings.slice(0, 6).join('; '));
 
-  // ---- 结构性质（P 组，穷举）----
+  const finals = [...stateIds].filter((s) => states[s].final === true);
   const edges = [];
   for (const [sid, st] of Object.entries(states)) {
     for (const t of Object.values(st.transition ?? {})) {
       edges.push({ from: sid, id: t.id, event: t.event, target: t.target });
     }
   }
-  check('P0 迁移 id 全局唯一', new Set(edges.map((e) => e.id)).size === edges.length);
-
-  const reach = new Set([initial]);
-  const queue = [initial];
-  while (queue.length) {
-    const cur = queue.shift();
-    for (const e of edges) {
-      if (e.from === cur && stateIds.has(e.target) && !reach.has(e.target)) {
-        reach.add(e.target);
-        queue.push(e.target);
-      }
-    }
+  // ---- 结构性质（P 组，穷举）——委托通用 graph-proofs ----
+  const graphFindings = exhaustiveGraphChecks({
+    id: modelName,
+    states: stateIds,
+    initial,
+    finals: new Set(finals),
+    edges: edges.map((e) => ({ ...e, id: e.id })),
+    hasGuard: (e) => {
+      const st = states[e.from];
+      const t = Object.values(st?.transition ?? {}).find((x) => x.id === e.id);
+      return !!(t && t.when !== undefined);
+    },
+  });
+  for (const f of graphFindings) {
+    const ok = false;
+    structural.checks.push({ name: f.check, ok, detail: f.detail, model: modelName });
+    structural.failed++;
   }
-  const unreachable = [...stateIds].filter((s) => !reach.has(s));
-  check('P1 可达性', unreachable.length === 0,
-    unreachable.length ? `unreachable: [${unreachable.join(',')}]` : `${reach.size}/${stateIds.size}`);
-
-  const finals = [...stateIds].filter((s) => states[s].final === true);
-  const deadlocked = [...stateIds].filter((s) => !finals.includes(s) && !edges.some((e) => e.from === s));
-  check('P2 无死锁', deadlocked.length === 0, deadlocked.join(','));
-
-  const leaking = finals.filter((s) => edges.some((e) => e.from === s));
-  check('P3 终态封闭', leaking.length === 0, leaking.join(','));
-
-  const canFinal = new Set(finals);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const e of edges) {
-      if (canFinal.has(e.target) && !canFinal.has(e.from) && stateIds.has(e.from)) {
-        canFinal.add(e.from);
-        changed = true;
-      }
-    }
-  }
-  const trapped = finals.length ? [...stateIds].filter((s) => !canFinal.has(s)) : [];
-  check('P4 无困局（可终结）', trapped.length === 0, trapped.join(','));
-
-  const byKey = new Map();
-  for (const e of edges) {
-    const k = `${e.from}::${e.event}`;
-    byKey.set(k, (byKey.get(k) ?? 0) + 1);
-  }
-  // 同 (state,event) 多条迁移时，有守卫的分支数应 ≥2 且无守卫者至多 1 条——精确规则在 xdef 加载时
-  // 由 unique-attr 拦截同 id；此处检查结构性遮蔽
-  const shadowed = [];
-  const groups = new Map();
-  for (const e of edges) {
-    const k = `${e.from}::${e.event}`;
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(e);
-  }
-  for (const [k, list] of groups) {
-    if (list.length > 1) {
-      const hasGuard = list.filter((e) => {
-        const st = states[e.from];
-        const t = Object.values(st.transition ?? {}).find((x) => x.id === e.id);
-        return t && t.when !== undefined;
-      }).length;
-      if (hasGuard === 0) shadowed.push(k);
-    }
-  }
-  check('P5 确定性（守卫遮蔽）', shadowed.length === 0, shadowed.join(','));
-
   return { findings, structural, stats: { states: stateIds.size, transitions: edges.length } };
 }
 
