@@ -1,6 +1,6 @@
 ---
-name: git
-description: Daily git discipline for this repository — commits, rebase, history search, and the worktree policy. Use when committing, branching, rebasing, searching history, or when a merge conflict or history question comes up.
+name: nop-git
+description: Daily git discipline for this repository. Use for all git operations — commits, branching, rebase, history search, merge conflicts, worktrees, sparse-checkout, partial clone, and related build/verification discipline. Load before running any git command.
 ---
 
 # Git Discipline
@@ -15,8 +15,8 @@ description: Daily git discipline for this repository — commits, rebase, histo
 
 ### Shared files across concurrent plans
 
-Several accepted plans often land hunks in one owner doc (`docs/design/cli-contract-and-capabilities.md`,
-`runtime-conventions.md`, a roadmap, a catalog class). **That is normal, not a defect** — the owner doc is
+Several accepted plans often land hunks in one owner doc (`docs/design/feature-inventory.md`,
+`docs/architecture/module-boundaries.md`, a roadmap). **That is normal, not a defect** — the owner doc is
 one surface by design. What matters is that a reader can tell whose hunk is whose, and that nothing
 *unaccepted* rides along.
 
@@ -125,6 +125,37 @@ still works when the worktrees are on different machines or the source must not 
 - **Run `ib model refresh` in the source worktree before exporting** — it rebuilds the model *and* resets the source-snapshot baseline. Exporting from a stale baseline makes the destination report hundreds of changed files and fall back to Maven; confirm `ib status` shows `model: ok` and `changed files: 0` first.
 - **`--with-target` is what actually avoids Maven.** Restoring only `.nop-ib` still triggers a full Maven delegation, because the cold cost is compiled output rather than the model. `--with-target` carries each module's `target/` minus a small blacklist (`*.jar`, `*.jar.original`, `*.exec`, `surefire-reports/`, `site/`, `__pycache__/`); everything else rides along.
 - Transfer is by **hardlink** on the same filesystem (zero copy) and degrades to a real copy across volumes. A 46-module project measured ~120 MB / ~25 s to export, ~1.7 s to import, after which the first `ib check` runs with no Maven at all.
+
+## Large repos (nop-entropy-class): slim worktrees — verified 2026-12-20, git 2.54
+
+Measured on the local nop-entropy bare checkout (`.bare`, 466 MB pack, ~35k tracked files = **0.49 GiB source**; the 84 GB working copy is `_tmp/` + `target/` build residue, *not* what a worktree pays):
+
+| Setup | On-disk cost | Checkout | `git status` |
+| --- | --- | --- | --- |
+| Full worktree | 585 MB | 6.2 s | 0.49 s |
+| worktree + sparse cone (`nop-core-framework nop-auth docs`) | 61 MB | 0.2 s | 0.19 s |
+| fresh `file://` partial clone (`blob:none`) + same sparse set | 50 MB total | 0.6 s | — |
+
+Rules (all confirmed by the run above):
+
+1. `git worktree add` never duplicates the object store — each worktree only pays for its checkout. Minimize the *checkout*, not the repo.
+2. Sparse recipe (order matters — `--no-checkout` first, then set the cone, then checkout):
+   ```bash
+   git worktree add --no-checkout ../worktrees/<repo>-<topic> -b <branch>
+   cd ../worktrees/<repo>-<topic>
+   git sparse-checkout init --cone
+   git sparse-checkout set <module-a> <module-b>   # cone includes ancestor paths, so root pom.xml stays
+   git checkout
+   ```
+   Sparse index (Git 2.32+) is on by default under cone mode; `index.sparse` stays unset.
+3. Cone mode **silently tolerates nonexistent directory names** — it lists them but materializes nothing. Verify with `find . -type f | wc -l` or `du -sh` after checkout, not by the exit code of `sparse-checkout set`.
+4. Partial clone (`--filter=blob:none`) works for fresh clones of a large repo when a worktree-per-task would otherwise pay full checkout cost. Two traps verified here:
+   - **Local-path clones silently ignore `--filter`** (and `file://` clones fail with "filtering not recognized by server") unless the *source* repo sets `uploadpack.allowFilter=true` (set → clone → unset). GitHub/Gitee already support the filter remotely, so `git clone --filter=blob:none https://gitee.com/canonical-entropy/nop-entropy.git` needs no server config.
+   - After a partial clone, always check the filter took: `git config remote.origin.partialclonefilter` must print `blob:none` (and `remote.origin.promisor` = `true`).
+5. `git clone --filter=tree:0` (treeless) is browse/review-only — never build from it.
+6. Git 2.52+ ships `git backfill` (experimental) to bulk-complete a partial clone after the fact; prefer it over accumulating one-off lazy fetches when a worktree grows permanent duties.
+7. A fresh slim worktree is build-cold: warm it per **Warming a new worktree (nop-ib)** before any build gate claim.
+8. **Module-scope builds are the default in worktree branches** (user ruling 2026-12-20). Unless the task explicitly asks for it, never run full-repo `mvn install` / `mvn test` / `mvn compile` in a worktree — build and test only the modules the task touches (`mvn -pl <module> -am test` for module + its dependencies, or via `ib check` per module). A module gate is the closing gate for module-scoped work; the full-repo run happens once at delivery when the change touches a shared entry point (see **Verification Before Commit**), not as a worktime habit. Sparse-checkout worktrees make this natural: keep only the modules in scope and the full-repo temptation disappears.
 
 ## Rebase & History
 

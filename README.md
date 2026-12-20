@@ -131,7 +131,7 @@ After setup, follow the task-oriented [roadmap/goal workflow](docs/guides/roadma
 
 ```
 
-The default install copies the docs skeleton, all guides, the `common` skills shelf, the operational skills (`.agents/skills/git`, `grillme`), the document-hygiene tools, and a fail-open pre-commit hook with standalone plan/roadmap structural checks. The mission-driver engine is NOT part of the consumer distribution.
+The default install copies the docs skeleton, all guides, the `common` skills shelf, the operational skills (`.agents/skills/nop-git`, `grillme`), the document-hygiene tools, and a fail-open pre-commit hook with standalone plan/roadmap structural checks. The mission-driver engine is NOT part of the consumer distribution.
 
 For a manual fallback flow (no Node) or the full Day-0 checklist, see `START-HERE-after-copy.md` (installed into the target project root).
 
