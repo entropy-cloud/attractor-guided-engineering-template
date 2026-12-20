@@ -21,7 +21,7 @@ Record the current supported implementation baseline for `mission-driver`.
 ## Package Manager
 
 - Engine: package-manager-agnostic at runtime (zero deps). `tools/package.json` declares `"packageManager": "pnpm@10.0.0"` as intent; both `npm --prefix` and `pnpm --prefix` work for engine commands.
-- Frontend: **pnpm-locked** (`$MISSION_DRIVER_HOME/web/pnpm-lock.yaml` is the only committed lockfile in the repo). `$MISSION_DRIVER_HOME/web/package.json` declares `"packageManager": "pnpm@10.27.0"`. CI `.github/workflows/web-dist-check.yml` enforces pnpm.
+- Frontend: **npm-locked** (`$MISSION_DRIVER_HOME/web/package-lock.json` is the only committed lockfile in the repo). CI `.github/workflows/web-dist-check.yml` enforces dist freshness.
 - Recommended project-wide: `pnpm` (consistency with declared intent + frontend lock).
 
 ## Data / State Sources

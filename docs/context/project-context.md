@@ -46,8 +46,8 @@ This file intentionally does **not** track "what is being worked on right now". 
 | Diff whitespace | `git diff --check` |
 
 Notes:
-- Engine has zero npm deps → both `npm --prefix` and `pnpm --prefix` work; `pnpm` preferred (matches `tools/package.json:5` `"packageManager": "pnpm@10.0.0"` and `$MISSION_DRIVER_HOME/web/pnpm-lock.yaml`).
-- Frontend `web/pnpm-lock.yaml` is the only committed lockfile; CI `.github/workflows/web-dist-check.yml` enforces pnpm + dist freshness.
+- Engine has zero npm deps → both `npm --prefix` and `pnpm --prefix` work; `pnpm` preferred (matches `tools/package.json:5` `"packageManager": "pnpm@10.0.0"`); the engine frontend commits `web/package-lock.json` (npm).
+- Frontend `web/package-lock.json` is the only committed lockfile; CI `.github/workflows/web-dist-check.yml` enforces dist freshness.
 
 ## Optional Layers Currently In Use
 

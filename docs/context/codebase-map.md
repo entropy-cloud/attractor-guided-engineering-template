@@ -26,7 +26,7 @@ Keep it current enough to route common work. Do not turn it into a full architec
 | Task Type           | Start Here | Then Check | Verification | Last Verified  | Confidence |
 | ------------------- | ---------- | ---------- | ------------ | -------------- | ---------- |
 | Add flow step type  | `$MISSION_DRIVER_HOME/src/engine.js` `_executeSubflowStep` / step-dispatcher | `$MISSION_DRIVER_HOME/flows/*.json`, `design/mission-design.md` | `pnpm --prefix tools/mission-driver test` | 2026-07-27 | high |
-| Add monitor REST endpoint | `$MISSION_DRIVER_HOME/src/monitor.js` | `$MISSION_DRIVER_HOME/web/src/services/api.ts` | `pnpm --prefix $MISSION_DRIVER_HOME/web run build` | 2026-07-27 | high |
+| Add monitor REST endpoint | `$MISSION_DRIVER_HOME/src/monitor.js` | `$MISSION_DRIVER_HOME/web/src/api/index.ts` | `pnpm --prefix $MISSION_DRIVER_HOME/web run build` | 2026-07-27 | high |
 | Add mission config field | `$MISSION_DRIVER_HOME/src/mission-check.mjs` (`validateMission`) + `config.js` | `missions/base.json`, `$MISSION_DRIVER_HOME/docs/user-manual.zh.md` schema section | `node $MISSION_DRIVER_HOME/src/mission-check.mjs missions/<name>.json .` | 2026-07-27 | high |
 | Add prompt template | `$MISSION_DRIVER_HOME/prompts/<name>.md` + register in flow | `$MISSION_DRIVER_HOME/src/flow-loader.js` | `node $MISSION_DRIVER_HOME/src/prompt-check.mjs` | 2026-07-27 | high |
 | Update frontend component | `$MISSION_DRIVER_HOME/web/src/components/...` | `$MISSION_DRIVER_HOME/CONTEXT.md` "Monitor Dashboard 前端" | `pnpm --prefix $MISSION_DRIVER_HOME/web run build && pnpm run check:dist` | 2026-07-27 | high |
