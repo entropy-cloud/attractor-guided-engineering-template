@@ -19,7 +19,8 @@
     "md:test": "pnpm --filter mission-driver test",
     "md:web:build": "pnpm --filter mission-driver-monitor-web build",
     "md:web:check:dist": "pnpm --filter mission-driver-monitor-web check:dist",
-    "install-age:test": "node --test ./install-age.test.mjs"
+    "install-age:test": "node --test ./install-age.test.mjs",
+    "check:fsm": "node ./fsm-check.test.mjs"
   },
   "devDependencies": {
     "jscpd": "^4.0.9",
