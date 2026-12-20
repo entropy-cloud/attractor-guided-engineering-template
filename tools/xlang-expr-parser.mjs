@@ -1,5 +1,5 @@
 /**
- * xlang-expr-parser.mjs — XLang/JS 表达式子集的递归下降解析器（fsm-check 的语义检查底座）。
+ * xlang-expr-parser.mjs — XLang/JS 表达式子集的递归下降解析器（AGE 工具链的 XLang 表达式语义分析底座）。
  *
  * 支持（覆盖状态机守卫/动作所需的 XLang 子集）：
  *   运算符：|| && ! == != === !== < > <= > + - * / %
