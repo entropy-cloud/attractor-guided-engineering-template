@@ -135,6 +135,9 @@ tools/consumer-ledger.mjs
 tools/commit-plan.mjs
 tools/commit-plan.test.mjs
 tools/age-drift.mjs
+tools/dev-port.mjs
+# dev-port.test.mjs stays repo-side (node:test dev dependency)
+
 tools/vendor/js-yaml.mjs
 
 # --- githooks (consumer version: doc hygiene, fail-open) ---
