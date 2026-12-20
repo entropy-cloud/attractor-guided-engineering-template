@@ -118,6 +118,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const options = { allowLineRefs: /^(1|true)$/.test(process.env.AGE_ALLOW_LINE_REFS || '') };
   if (process.env.AGE_ACTIVE_DOC_ROOTS) options.roots = split(process.env.AGE_ACTIVE_DOC_ROOTS);
   if (process.env.AGE_ACTIVE_DOC_FILES) options.files = split(process.env.AGE_ACTIVE_DOC_FILES);
+  // Fail-closed repo scan: with the default DOC_ROOTS and outside the overlay
+  // shape, a missing doc root is an error, not a silent skip — a silent skip
+  // yields a smaller scan that still prints a clean-looking total. Explicit
+  // narrowing (AGE_ACTIVE_DOC_ROOTS) is the only sanctioned exemption. Library
+  // callers building synthetic trees pass their own options and are not gated.
+  if (!options.roots && !options.files && !(await exists(path.join(process.env.AGE_REPO_ROOT || home, 'template/AGENTS.md')))) {
+    for (const target of DOC_ROOTS) {
+      if (!(await exists(path.join(process.env.AGE_REPO_ROOT || home, target)))) {
+        console.error(`[check-doc-references] missing doc root: ${target}`);
+        process.exit(1);
+      }
+    }
+  }
   checkReferences(process.env.AGE_REPO_ROOT || home, options).then((result) => {
     console.log(`[check-doc-references] ${result.files} active docs; classifications ${JSON.stringify(result.classified)}`);
     for (const failure of result.failures) console.error(failure);

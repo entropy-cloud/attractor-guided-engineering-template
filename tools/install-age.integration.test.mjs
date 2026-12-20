@@ -20,10 +20,10 @@ function put(root, path, text) {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), text);
 }
-function node(args, cwd = root) {
+function node(args, cwd = root, extraEnv = {}) {
   return spawnSync(process.execPath, args, { cwd, encoding: "utf8", timeout: 120000,
     env: { ...process.env, MISSION_DRIVER_HOME: "", NODE_OPTIONS: "", AGE_REPO_ROOT: "",
-      AGE_ACTIVE_DOC_ROOTS: "", AGE_ACTIVE_DOC_FILES: "", AGE_DOC_REFS_IGNORE_FILES: "" } });
+      AGE_ACTIVE_DOC_ROOTS: "", AGE_ACTIVE_DOC_FILES: "", AGE_DOC_REFS_IGNORE_FILES: "", ...extraEnv } });
 }
 function install(target, flags = [], source = root, name = "Consumer 中文") {
   return node([join(source, "tools/install-age.mjs"), target, name, ...flags]);
@@ -219,7 +219,17 @@ test("installed guards resolve consumer files rather than borrowing template sib
   // This installer-only path exists in the source but is not shipped. The
   // installed guard must reject it even when launched from the source cwd.
   put(target, "docs/architecture/consumer-install-probe.md", "# Probe\n`tools/install-age.mjs`\n");
-  const references = node([join(target, "tools/check-doc-references.mjs")], root);
+  // Fail-closed roots: a missing default DOC_ROOT must not shrink the scan
+  // silently (a smaller scan must not print a clean-looking total). The
+  // installer creates docs/references from the start, so delete it to exercise
+  // the red path; AGE_ACTIVE_DOC_ROOTS narrowing is the sanctioned exemption.
+  rmSync(join(target, "docs/references"), { recursive: true, force: true });
+  const missingRoot = node([join(target, "tools/check-doc-references.mjs")], root);
+  assert.equal(missingRoot.status, 1);
+  assert.match(missingRoot.stderr, /missing doc root: docs\/references/);
+  const references = node([join(target, "tools/check-doc-references.mjs")], root, {
+    AGE_ACTIVE_DOC_ROOTS: "docs/context,docs/architecture",
+  });
   assert.equal(references.status, 1);
   assert.match(references.stdout + references.stderr, /consumer-install-probe.md/);
   assert.match(references.stdout + references.stderr, /tools\/install-age.mjs/);

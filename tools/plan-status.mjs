@@ -104,6 +104,17 @@ function cmdSet(planPath, newStatus, hold, force) {
     console.error("DENY: activation requires latest paired accepted draft review.");
     process.exit(1);
   }
+  // Write-side and read-side must share one frontmatter contract — refuse to
+  // write a file whose frontmatter the consumer ledger cannot read back
+  // (frontmatter-class errors only; held/cancelled writes to half-finished
+  // plans with other structural errors remain a legal workflow).
+  const writeBackDoc = interpretPlan(content).doc;
+  const fmErrors = writeBackDoc.errors.filter((e) => e === "missing frontmatter" || e.startsWith("invalid frontmatter:"));
+  if (fmErrors.length) {
+    console.error("DENY: frontmatter not readable by consumer ledger semantics.");
+    for (const e of fmErrors) console.error(`  ${e}`);
+    process.exit(1);
+  }
   // Surgical line-level write-back (diff-minimal; the rest of the block is untouched).
   let nextFm = /^status:/m.test(fmText)
     ? fmText.replace(/^status:.*$/m, `status: ${newStatus}`)
@@ -141,13 +152,24 @@ function cmdList(rootArg, unfinished = false) {
   const rows = [];
   for (const p of plans) {
     let content;
-    try { content = readFileSync(p, "utf8"); } catch { continue; }
+    try { content = readFileSync(p, "utf8"); }
+    catch {
+      // Unreadable plans must not silently vanish from the inventory; WARN on
+      // stderr, no row, rc and summary counts unchanged.
+      console.error(`WARN: cannot read plan (skipped): ${relative(REPO_ROOT, p).split("\\").join("/")}`);
+      continue;
+    }
     const { data, error } = parseFrontmatter(content);
     if (error) {
       rows.push({ status: "(invalid-yaml)", mission: "—", workItem: "—", path: relative(REPO_ROOT, p).split("\\").join("/") });
       continue;
     }
-    if (!data) continue;
+    if (!data) {
+      // Missing/unclosed frontmatter gets the same visibility as invalid YAML
+      // (row only; not counted in byStatus).
+      rows.push({ status: "(invalid-yaml)", mission: "—", workItem: "—", path: relative(REPO_ROOT, p).split("\\").join("/") });
+      continue;
+    }
     const status = typeof data.status === "string" ? data.status : "(legacy/none)";
     const mission = typeof data.mission === "string" ? data.mission : "—";
     const workItem = typeof data["work-item"] === "string" ? data["work-item"] : "—";

@@ -291,6 +291,11 @@ export async function installAge(opts) {
     // and by roadmap-goal-execution.md (roadmap-free tasks).
     "docs/plans/onboarding",
     "docs/plans/standalone",
+    // check-doc-references fail-closed scans the default DOC_ROOTS and refuses
+    // to skip a missing root silently — references is on-demand content-wise,
+    // but the directory must exist from install so the guard's scan face is
+    // total from day one.
+    "docs/references",
   ];
   for (const path of [".gitignore", ...dirs]) {
     const full = safePath(target, path);

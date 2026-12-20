@@ -69,7 +69,7 @@ git worktree add ../worktrees/<repo>-<topic>   # sibling of the main checkout, n
 ### Concurrent plan execution: batch review, single execution, batch audit
 
 **Default is one shared worktree.** Worktree-per-plan multiplies the cold-build cost (each pays a full
-`.nop-ib`/`target` warm-up) and multiplies merge-back work, for very little gain — the real parallelism is in
+`target/` warm-up) and multiplies merge-back work, for very little gain — the real parallelism is in
 *review* and *audit*, which are read-only.
 
 The shape that pays off:
@@ -96,23 +96,25 @@ whenever their edits will merge cleanly and neither is mid-way through breaking 
 
 **Split a worktree off only when it actually pays**: a long-running experiment that would keep the shared
 tree red, a diff that must be revertable independently, or a dependency bump that needs a clean baseline.
-Then follow the rules above and warm it (see **Warming a new worktree (nop-ib)**). Note a plan that edits
+Then follow the rules above and warm it (see **Warming a new worktree**). Note a plan that edits
 `pom.xml` changes the baseline for everyone in the shared tree — that is the clearest reason to isolate.
 
 Delivery from a shared worktree is the normal path: snapshot at the moment of commit, and declare (rather
 than split out) hunks another agent landed in the same file — see **Shared files across concurrent plans**.
 
-### Warming a new worktree (nop-ib)
+### Warming a new worktree (incremental build service)
 
-A fresh worktree starts cold: no `target/`, no `.nop-ib/`, so the first `ib check` pays a full Maven
+A fresh worktree starts cold: no `target/`, no local build-service state, so the first build check pays a full Maven
 delegation. Warm it from a worktree on the **same commit** before doing build work:
 
 ```bash
 # in the new worktree: import straight from the worktree that already has a fresh model
-~/nop-ib/bin/ib state import --from /path/to/source-worktree --with-target
-~/nop-ib/bin/ib status                               # expect "model: ok"; STALE → ib model refresh
+# `ib` = the machine's local incremental build service; resolve its CLI the same way
+# `mvn`/`git` are resolved (install path varies per machine, e.g. ~/.<service>/bin/ib)
+ib state import --from /path/to/source-worktree --with-target
+ib status                               # expect "model: ok"; STALE → ib model refresh
 
-~/nop-ib/bin/ib state worktrees                      # which sibling worktrees have state?
+ib state worktrees                      # which sibling worktrees have state?
 ```
 
 The two-step form (`state export <dir> --with-target` then `state import <dir> --with-target`)
@@ -123,12 +125,12 @@ still works when the worktrees are on different machines or the source must not 
   honest fix is `ib model refresh`.
 - `state` rides the same per-project lane as compile/test, so it cannot capture a half-written state.
 - **Run `ib model refresh` in the source worktree before exporting** — it rebuilds the model *and* resets the source-snapshot baseline. Exporting from a stale baseline makes the destination report hundreds of changed files and fall back to Maven; confirm `ib status` shows `model: ok` and `changed files: 0` first.
-- **`--with-target` is what actually avoids Maven.** Restoring only `.nop-ib` still triggers a full Maven delegation, because the cold cost is compiled output rather than the model. `--with-target` carries each module's `target/` minus a small blacklist (`*.jar`, `*.jar.original`, `*.exec`, `surefire-reports/`, `site/`, `__pycache__/`); everything else rides along.
+- **`--with-target` is what actually avoids Maven.** Restoring only the service's state directory still triggers a full Maven delegation, because the cold cost is compiled output rather than the model. `--with-target` carries each module's `target/` minus a small blacklist (`*.jar`, `*.jar.original`, `*.exec`, `surefire-reports/`, `site/`, `__pycache__/`); everything else rides along.
 - Transfer is by **hardlink** on the same filesystem (zero copy) and degrades to a real copy across volumes. A 46-module project measured ~120 MB / ~25 s to export, ~1.7 s to import, after which the first `ib check` runs with no Maven at all.
 
-## Large repos (nop-entropy-class): slim worktrees
+## Large repos: slim worktrees
 
-Measured on a nop-entropy bare checkout (`.bare`, 466 MB pack, ~35k tracked files = **0.49 GiB source**; the 84 GB working copy is `_tmp/` + `target/` build residue, *not* what a worktree pays):
+Measured on a bare checkout of a very large repo (`.bare`, 466 MB pack, ~35k tracked files = **0.49 GiB source**; the 84 GB working copy is `_tmp/` + `target/` build residue, *not* what a worktree pays):
 
 | Setup | On-disk cost | Checkout | `git status` |
 | --- | --- | --- | --- |
@@ -150,11 +152,11 @@ Rules:
    Sparse index (Git 2.32+) is on by default under cone mode; `index.sparse` stays unset.
 3. Cone mode **silently tolerates nonexistent directory names** — it lists them but materializes nothing. Verify with `find . -type f | wc -l` or `du -sh` after checkout, not by the exit code of `sparse-checkout set`.
 4. Partial clone (`--filter=blob:none`) works for fresh clones of a large repo when a worktree-per-task would otherwise pay full checkout cost. Two traps:
-   - **Local-path clones silently ignore `--filter`** (and `file://` clones fail with "filtering not recognized by server") unless the *source* repo sets `uploadpack.allowFilter=true` (set → clone → unset). GitHub/Gitee already support the filter remotely, so `git clone --filter=blob:none https://gitee.com/canonical-entropy/nop-entropy.git` needs no server config.
+   - **Local-path clones silently ignore `--filter`** (and `file://` clones fail with "filtering not recognized by server") unless the *source* repo sets `uploadpack.allowFilter=true` (set → clone → unset). GitHub/Gitee already support the filter remotely, so a filtered clone from a hosted remote needs no server config.
    - After a partial clone, always check the filter took: `git config remote.origin.partialclonefilter` must print `blob:none` (and `remote.origin.promisor` = `true`).
 5. `git clone --filter=tree:0` (treeless) is browse/review-only — never build from it.
 6. Git 2.52+ ships `git backfill` (experimental) to bulk-complete a partial clone after the fact; prefer it over accumulating one-off lazy fetches when a worktree grows permanent duties.
-7. A fresh slim worktree is build-cold: warm it per **Warming a new worktree (nop-ib)** before any build gate claim.
+7. A fresh slim worktree is build-cold: warm it per **Warming a new worktree** before any build gate claim.
 8. **Module-scope builds are the default in worktree branches.** Unless the task explicitly asks for it, never run full-repo `mvn install` / `mvn test` / `mvn compile` in a worktree — build and test only the modules the task touches (`mvn -pl <module> -am test` for module + its dependencies, or via `ib check` per module). A module gate is the closing gate for module-scoped work; the full-repo run happens once at delivery when the change touches a shared entry point (see **Verification Before Commit**), not as a worktime habit. Sparse-checkout worktrees make this natural: keep only the modules in scope and the full-repo temptation disappears.
 
 ## Rebase & History
