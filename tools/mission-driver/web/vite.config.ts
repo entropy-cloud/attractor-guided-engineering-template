@@ -4,8 +4,17 @@ import Components from 'unplugin-vue-components/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import { fileURLToPath, URL } from 'node:url'
 
+// Per-worktree dev port (docs/guides/parallel-roadmap-execution.md,
+// "Per-worktree dev-server port"): every agent-session worktree owns a
+// stable, distinct dev port instead of fighting over the fixed 5173.
+// AGE_DEV_PORT env still wins for one-off overrides.
+async function resolveServerPort() {
+  const { allocateDevServerPort } = await import('../../dev-port.mjs')
+  return allocateDevServerPort(fileURLToPath(new URL('../../', import.meta.url)))
+}
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(async () => ({
   // naive-ui on-demand: NaiveUiResolver auto-imports only the components each
   // template actually uses (incl. App.vue's providers/layout that previously
   // relied on the global `app.use(naive)` registration). Removing the global
@@ -19,7 +28,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: await resolveServerPort(),
     proxy: {
       '/api': {
         target: 'http://localhost:9300',
@@ -44,4 +53,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))
