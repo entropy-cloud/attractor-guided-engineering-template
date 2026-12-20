@@ -92,7 +92,9 @@ export function verifyModel(data, modelName) {
   const stateIds = new Set(Object.keys(states));
   const initial = data.initial;
   const scopeVars = new Set(['ctx', 'this', 'entity', 'msg', 'err']);
-  for (const v of data.vars ?? []) scopeVars.add(v.name);
+  const rawVars = data.var ?? data.vars ?? {};
+  if (Array.isArray(rawVars)) rawVars.forEach((v) => scopeVars.add(v.name));
+  else for (const [name, v] of Object.entries(rawVars)) scopeVars.add(v?.name ?? name);
 
   check('C0 initial 指向已声明状态', stateIds.has(initial), `initial=${initial}`);
   check('C0s stateValueType 已声明', !!data.stateValueType, data.stateValueType ?? '');
