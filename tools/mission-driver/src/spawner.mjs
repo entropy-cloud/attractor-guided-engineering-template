@@ -12,7 +12,7 @@
  * a test-installed stub takes effect for both modules.
  */
 
-import { spawn as _realSpawn } from "node:child_process";
+import { spawn as _realSpawn } from 'node:child_process';
 
 let spawnEngineProcess = _realSpawn;
 

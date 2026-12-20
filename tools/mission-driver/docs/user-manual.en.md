@@ -11,21 +11,22 @@
 **In one sentence**: mission-driver is an AI development-loop engine. Give it a mission config file plus a requirements/roadmap document, and it will autonomously drive AI agent subprocesses through the full closed loop of **state-check → review plans → execute plans → draft new plans → deep audit**, repeating until the task is complete or the audit budget is exhausted.
 
 What it is **not**:
+
 - Not a chatbot framework (it doesn't converse with you — it runs fully autonomously).
 - Not a general-purpose agent runner (it's purpose-built for "long task, has plans, needs audit").
 - Not an IDE plugin (it's a standalone CLI + web dashboard).
 
 ### 1.1 When to use / when not to use
 
-| Scenario | Use it? | Why |
-|----------|---------|-----|
-| Refactor a module; expect 5-10 plans + audits | ✅ Yes | This is the sweet spot |
-| Fix a single clear bug (under 10 minutes of work) | ❌ No | Just ask the AI directly — overhead not worth it |
-| Turn an FSD (functional spec) into code | ✅ Yes | FSD → Roadmap → multiple plans → auto-execute |
-| Rename a file | ❌ No | One command, done |
-| Clean up a tech-debt list (20+ items) at once | ✅ Yes | Mission batches them, each with audit closure |
-| Run a quick one-off script | ❌ No | Use bash directly |
-| Add a feature to an existing module where docs + code + tests must stay in sync | ✅ Yes | Mission audits repeatedly to ensure no drift |
+| Scenario                                                                        | Use it? | Why                                              |
+| ------------------------------------------------------------------------------- | ------- | ------------------------------------------------ |
+| Refactor a module; expect 5-10 plans + audits                                   | ✅ Yes  | This is the sweet spot                           |
+| Fix a single clear bug (under 10 minutes of work)                               | ❌ No   | Just ask the AI directly — overhead not worth it |
+| Turn an FSD (functional spec) into code                                         | ✅ Yes  | FSD → Roadmap → multiple plans → auto-execute    |
+| Rename a file                                                                   | ❌ No   | One command, done                                |
+| Clean up a tech-debt list (20+ items) at once                                   | ✅ Yes  | Mission batches them, each with audit closure    |
+| Run a quick one-off script                                                      | ❌ No   | Use bash directly                                |
+| Add a feature to an existing module where docs + code + tests must stay in sync | ✅ Yes  | Mission audits repeatedly to ensure no drift     |
 
 **Rule of thumb**: if the task takes **more than 1 hour** and has **clear acceptance criteria** (not "tweak until it looks right"), use mission-driver. For sub-hour tweaks, conversational development is faster.
 
@@ -71,17 +72,17 @@ By default each AI step invokes `opencode run`. If you prefer [`pi`](https://git
 
 You don't need to memorize this section — come back when you hit a term.
 
-| Term | Meaning |
-|------|---------|
-| **Mission** | One task. Defined by `missions/<name>.json`: which flow to use, where the roadmap is, what the test command is, etc. |
-| **Flow** | A state-machine definition describing how steps transition. Stored as `flows/*.json`. The default flow is `mission-driver`. |
-| **Step** | A node in the state machine. Types: `agent` (AI subprocess), `tool` (shell command), `script` (inline JS), `subflow` (nested state machine), `group` (container). |
-| **Plan** | An independent execution unit (a markdown file in `docs/plans/<mission>/`). Lifecycle: `draft` → `active` → `completed`. |
-| **Roadmap** | A markdown doc listing all the work items the mission will deliver. DRAFT_PLANS reads this to draft plans. |
-| **Marker** | An agent step's output tag (wrapped in `<AI_STEP_RESULT>...</AI_STEP_RESULT>`), deciding the next transition. E.g. `pass` / `fail` / `created` / `nothing` / `issues` / `complete`. |
-| **Subflow** | A nested state machine run inside a step. E.g. `EXEC_PLANS` is a subflow that runs the `plan-execution` flow once per active plan. |
-| **Audit** | Deep audit. Two flavors: multi-dimensional (checklist across dimensions), open-ended (find hidden risks without a checklist). |
-| **Run** | One execution instance of a mission. Each run creates a directory `_tmp/<timestamp>-mission-driver/` holding all logs and state. |
+| Term        | Meaning                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mission** | One task. Defined by `missions/<name>.json`: which flow to use, where the roadmap is, what the test command is, etc.                                                                |
+| **Flow**    | A state-machine definition describing how steps transition. Stored as `flows/*.json`. The default flow is `mission-driver`.                                                         |
+| **Step**    | A node in the state machine. Types: `agent` (AI subprocess), `tool` (shell command), `script` (inline JS), `subflow` (nested state machine), `group` (container).                   |
+| **Plan**    | An independent execution unit (a markdown file in `docs/plans/<mission>/`). Lifecycle: `draft` → `active` → `completed`.                                                            |
+| **Roadmap** | A markdown doc listing all the work items the mission will deliver. DRAFT_PLANS reads this to draft plans.                                                                          |
+| **Marker**  | An agent step's output tag (wrapped in `<AI_STEP_RESULT>...</AI_STEP_RESULT>`), deciding the next transition. E.g. `pass` / `fail` / `created` / `nothing` / `issues` / `complete`. |
+| **Subflow** | A nested state machine run inside a step. E.g. `EXEC_PLANS` is a subflow that runs the `plan-execution` flow once per active plan.                                                  |
+| **Audit**   | Deep audit. Two flavors: multi-dimensional (checklist across dimensions), open-ended (find hidden risks without a checklist).                                                       |
+| **Run**     | One execution instance of a mission. Each run creates a directory `_tmp/<timestamp>-mission-driver/` holding all logs and state.                                                    |
 
 ---
 
@@ -110,6 +111,7 @@ With a requirements doc in hand, generate the mission's two core configs.
 ```
 
 The `draft` command:
+
 1. Runs a brief agent that asks scope questions and emits a short brief (`docs/roadmaps/<slug>-brief.md`).
 2. Runs a draft agent that generates mission.json + a Roadmap doc.
 
@@ -154,11 +156,11 @@ The Roadmap doc is markdown, roughly:
 ```markdown
 # My Mission Roadmap
 
-| WI | Status | Description |
-|----|--------|-------------|
-| 1  | todo   | Implement OAuth2 client |
-| 2  | todo   | Integrate into login flow |
-| 3  | todo   | Add unit tests and e2e tests |
+| WI  | Status | Description                  |
+| --- | ------ | ---------------------------- |
+| 1   | todo   | Implement OAuth2 client      |
+| 2   | todo   | Integrate into login flow    |
+| 3   | todo   | Add unit tests and e2e tests |
 ```
 
 ### Stage C: Run the mission
@@ -170,6 +172,7 @@ The Roadmap doc is markdown, roughly:
 ```
 
 On launch the engine will:
+
 1. Create a run directory at `_tmp/<timestamp>-mission-driver/`.
 2. Start the monitor dashboard (default `http://localhost:9300`).
 3. Begin executing the flow from the CHECK step.
@@ -206,6 +209,7 @@ Open `http://localhost:9300` in a browser:
 ```
 
 `analyze` will:
+
 1. Scan all events/logs in the run directory.
 2. Run a postmortem agent that produces a structured report (highlights, problems, root causes, reusable lessons).
 3. Write the report to `$MISSION_DRIVER_HOME/memory/` as long-term memory that future missions of the same kind will read.
@@ -223,20 +227,20 @@ Open `http://localhost:9300` in a browser:
 
 **Common flags**:
 
-| Flag | Effect | Example |
-|------|--------|---------|
-| `--dry-run` | Use mock agent — no real model calls. Verifies flow orchestration. | `--dry-run` |
-| `--step <STEP>` | Single-step mode: run only the specified step then stop (`maxSteps=1`, debug). | `--step CHECK` |
-| `--from-step <STEP>` | Start at the specified step, then continue looping normally (no transition rewrites). | `--from-step DEEP_AUDIT` |
-| `--no-monitor` | Don't start the monitor dashboard (CI / background). | `--no-monitor` |
-| `--fast` | Fast mode: skip `fastSkipSteps` (default skips DEEP_AUDIT). | `--fast` |
-| `--skip-steps <list>` | Explicitly skip step names (comma-separated; unioned with `--fast`). | `--skip-steps DEEP_AUDIT,CHECK` |
-| `--model <id>` | Override the model ID. | `--model zhipuai-coding-plan/glm-4.7-flash` |
-| `--parse-model <id>` | Override the model used for parse/correction paths (use a cheaper one). | `--parse-model gpt-4o-mini` |
-| `--max-cycles <n>` | Max main-loop cycles. | `--max-cycles 5` |
-| `--max-total-steps <n>` | Hard cap on total step count. | `--max-total-steps 100` |
-| `--agent <name>` | Specify the sub-agent (default `build`). | `--agent refactor` |
-| `--monitor-port <port>` | Specify the monitor port. | `--monitor-port 9400` |
+| Flag                    | Effect                                                                                | Example                                     |
+| ----------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `--dry-run`             | Use mock agent — no real model calls. Verifies flow orchestration.                    | `--dry-run`                                 |
+| `--step <STEP>`         | Single-step mode: run only the specified step then stop (`maxSteps=1`, debug).        | `--step CHECK`                              |
+| `--from-step <STEP>`    | Start at the specified step, then continue looping normally (no transition rewrites). | `--from-step DEEP_AUDIT`                    |
+| `--no-monitor`          | Don't start the monitor dashboard (CI / background).                                  | `--no-monitor`                              |
+| `--fast`                | Fast mode: skip `fastSkipSteps` (default skips DEEP_AUDIT).                           | `--fast`                                    |
+| `--skip-steps <list>`   | Explicitly skip step names (comma-separated; unioned with `--fast`).                  | `--skip-steps DEEP_AUDIT,CHECK`             |
+| `--model <id>`          | Override the model ID.                                                                | `--model zhipuai-coding-plan/glm-4.7-flash` |
+| `--parse-model <id>`    | Override the model used for parse/correction paths (use a cheaper one).               | `--parse-model gpt-4o-mini`                 |
+| `--max-cycles <n>`      | Max main-loop cycles.                                                                 | `--max-cycles 5`                            |
+| `--max-total-steps <n>` | Hard cap on total step count.                                                         | `--max-total-steps 100`                     |
+| `--agent <name>`        | Specify the sub-agent (default `build`).                                              | `--agent refactor`                          |
+| `--monitor-port <port>` | Specify the monitor port.                                                             | `--monitor-port 9400`                       |
 
 **`--step` vs `--from-step` (important)**:
 
@@ -272,6 +276,7 @@ OPENCODE_PURE=1                 # run opencode with --pure (skip external plugin
 ```
 
 Two stages:
+
 1. **Brief stage**: produces a scope-gate brief (written to `docs/roadmaps/<slug>-brief.md`) — a brief agent judges whether the scope is clear.
 2. **Draft stage**: based on the brief, generates mission.json + a Roadmap.
 
@@ -309,13 +314,13 @@ This section explains mission-driver's core loop. **Read this and you'll be able
 
 `flows/mission-driver.json` defines the main flow with 5 core steps:
 
-| Step | Type | What it does | Input | Output markers |
-|------|------|--------------|-------|----------------|
-| **CHECK** | agent | Deterministic-state gate: runs `commands.check` when configured (diagnose + fix + rerun if auto-fixable), else falls back to git conflict-marker detection. Does NOT run `commands.test` (that's BUILD_VERIFY's job). | mission.commands | `pass` / `needs_fix` / `fail` |
-| **REVIEW_PLANS** | agent (forEach) | Review all `draft`-status plans. | `draftPlans()` | `all_complete` / `some_failed` / `all_failed` |
-| **EXEC_PLANS** | subflow (forEach) | Execute all `active`-status plans. | `activePlans()` | `all_complete` / `some_failed` / `all_failed` |
-| **DRAFT_PLANS** | agent | Draft new plans from the roadmap. | roadmap doc | `created` / `nothing` |
-| **DEEP_AUDIT** | subflow | Run deep audit (multi-audit + open-audit). | the whole project | `complete` / `failed` |
+| Step             | Type              | What it does                                                                                                                                                                                                          | Input             | Output markers                                |
+| ---------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------- |
+| **CHECK**        | agent             | Deterministic-state gate: runs `commands.check` when configured (diagnose + fix + rerun if auto-fixable), else falls back to git conflict-marker detection. Does NOT run `commands.test` (that's BUILD_VERIFY's job). | mission.commands  | `pass` / `needs_fix` / `fail`                 |
+| **REVIEW_PLANS** | agent (forEach)   | Review all `draft`-status plans.                                                                                                                                                                                      | `draftPlans()`    | `all_complete` / `some_failed` / `all_failed` |
+| **EXEC_PLANS**   | subflow (forEach) | Execute all `active`-status plans.                                                                                                                                                                                    | `activePlans()`   | `all_complete` / `some_failed` / `all_failed` |
+| **DRAFT_PLANS**  | agent             | Draft new plans from the roadmap.                                                                                                                                                                                     | roadmap doc       | `created` / `nothing`                         |
+| **DEEP_AUDIT**   | subflow           | Run deep audit (multi-audit + open-audit).                                                                                                                                                                            | the whole project | `complete` / `failed`                         |
 
 ### 5.2 State-transition diagram
 
@@ -350,17 +355,20 @@ This section explains mission-driver's core loop. **Read this and you'll be able
 ```
 
 **First loop** (CHECK → REVIEW_PLANS → EXEC_PLANS → DRAFT_PLANS):
+
 - CHECK runs the deterministic-state gate (commands.check, else git-clean check).
 - REVIEW_PLANS has nothing to review (no draft plans yet) — forEach is empty → `all_complete`.
 - EXEC_PLANS has nothing to execute (no active plans yet) — forEach is empty → `all_complete`.
 - DRAFT_PLANS drafts the first batch of plans from the roadmap → `created`.
 
 **Second loop** (DRAFT_PLANS created → REVIEW_PLANS → EXEC_PLANS → DRAFT_PLANS):
+
 - REVIEW_PLANS reviews the freshly drafted plans, promotes them to `active`.
 - EXEC_PLANS executes the active plans (one plan-execution subflow per plan).
 - DRAFT_PLANS re-checks the roadmap → `created` if more, else `nothing`.
 
 **Entering the audit loop** (DRAFT_PLANS nothing → DEEP_AUDIT):
+
 - The DEEP_AUDIT subflow runs multi-audit + open-audit, finding gaps that weren't in the roadmap.
 - Inside the subflow it drafts remediation plans, marks them `planned`.
 - DEEP_AUDIT returns `complete` → back to REVIEW_PLANS (executes the remediation plans).
@@ -372,18 +380,22 @@ This section explains mission-driver's core loop. **Read this and you'll be able
 Some step types are `subflow` — a complete state machine nested inside a step of the main flow.
 
 **EXEC_PLANS's subflow** (`plan-execution.json`): runs once per active plan:
+
 ```
 EXECUTE → CLOSURE_SCRIPT_CHECK → CLOSURE_AUDIT → BUILD_VERIFY
 ```
+
 - EXECUTE: the agent modifies code per the plan.
 - CLOSURE_SCRIPT_CHECK: any scripts named in the plan actually run.
 - CLOSURE_AUDIT: audit whether the plan's acceptance criteria are truly met.
 - BUILD_VERIFY: run tests/build to confirm baseline isn't broken.
 
 **DEEP_AUDIT's subflow** (`deep-audit-loop.json`):
+
 ```
 CHECK_OPEN_AUDITS → MULTI_AUDIT → OPEN_AUDIT → SCAN_NEW_RESULTS
 ```
+
 - CHECK_OPEN_AUDITS: are there leftover open audits from prior runs?
 - MULTI_AUDIT: checklist-based audit across dimensions (design, tests, architecture, routing, security, …).
 - OPEN_AUDIT: open-ended search for hidden risks (not bound by a checklist).
@@ -406,6 +418,7 @@ CHECK_OPEN_AUDITS → MULTI_AUDIT → OPEN_AUDIT → SCAN_NEW_RESULTS
 ### 5.5 maxAuditRounds: the audit budget
 
 The audit loop is not infinite. `flows/mission-driver.json` has `maxAuditRounds: 3`, meaning:
+
 - DEEP_AUDIT runs up to 3 rounds.
 - If a round finds new issues → creates remediation plans → next round's DRAFT_PLANS → EXEC_PLANS executes them.
 - If 3 consecutive rounds find nothing new, or all plans are done → mission completes.
@@ -420,28 +433,30 @@ You can tune this. Audit-heavy work: raise it (5-10). Fast iteration: lower it (
 
 ```json
 {
-  "extends": "base",                        // inherit base.json
-  "name": "my-mission",                     // mission name (unique)
-  "description": "One sentence.",           // shown to the agent as the mission's purpose
-  "flowName": "mission-driver",             // which flow to use (default: mission-driver)
+  "extends": "base", // inherit base.json
+  "name": "my-mission", // mission name (unique)
+  "description": "One sentence.", // shown to the agent as the mission's purpose
+  "flowName": "mission-driver", // which flow to use (default: mission-driver)
   "roadmapPath": "docs/roadmaps/roadmap.md", // roadmap doc path
-  "plansDir": "docs/plans/my-mission",      // where plan files live
-  "planGuide": "docs/plans/00-plan-...md",  // plan-authoring guide (agent consults this when drafting)
-  "auditsDir": "docs/audits/my-mission",    // where audit reports go
-  "contextDir": "docs/context",             // project context dir (agent reads on startup)
-  "moduleDir": "tools/my-module",           // target module root (scope of code changes)
-  "commands": {                             // verification commands
+  "plansDir": "docs/plans/my-mission", // where plan files live
+  "planGuide": "docs/plans/00-plan-...md", // plan-authoring guide (agent consults this when drafting)
+  "auditsDir": "docs/audits/my-mission", // where audit reports go
+  "contextDir": "docs/context", // project context dir (agent reads on startup)
+  "moduleDir": "tools/my-module", // target module root (scope of code changes)
+  "commands": {
+    // verification commands
     "test": "pnpm test",
     "build": "pnpm build",
     "lint": "pnpm lint",
     "typecheck": "pnpm typecheck",
-    "check": ""                             // optional deterministic-state gate for CHECK; empty/omitted = git conflict-marker fallback
+    "check": "" // optional deterministic-state gate for CHECK; empty/omitted = git conflict-marker fallback
   },
-  "prompts": {                              // audit prompt templates
+  "prompts": {
+    // audit prompt templates
     "multiAudit": "docs/skills/common/multi-dimensional-audit-prompt.md",
     "openAudit": "docs/skills/common/open-ended-audit-prompt.md"
   },
-  "commitFormat": "feat(<scope>): <desc>"   // commit message format
+  "commitFormat": "feat(<scope>): <desc>" // commit message format
 }
 ```
 
@@ -482,7 +497,11 @@ If the default 5-stage flow doesn't fit, write your own `flows/my-flow.json`:
         "retry": { "retry": "START", "maxRetries": 3 }
       }
     },
-    "END": { "type": "agent", "promptPath": "prompts/end.md", "transitions": { "ok": { "done": "completed" } } }
+    "END": {
+      "type": "agent",
+      "promptPath": "prompts/end.md",
+      "transitions": { "ok": { "done": "completed" } }
+    }
   }
 }
 ```
@@ -547,6 +566,7 @@ Note: mission-driver doesn't support checkpoint-resume (each `--from-step` is a 
 ### The mission seems stuck?
 
 See [`TROUBLESHOOTING.md`](../TROUBLESHOOTING.md). Quick triage:
+
 1. Is the step process still alive? (`ps aux | grep opencode`)
 2. Is the step log still growing? (`tail -f _tmp/<runId>/oc-<STEP>-*.log`)
 3. Is there a live network socket? (the model API may be rate-limiting)
@@ -558,6 +578,7 @@ Yes, but ports auto-increment (9300 → 9301). For different missions, use `--mo
 ### How do I see what the agent is doing?
 
 Three ways:
+
 1. The monitor dashboard's log viewer (most intuitive).
 2. `tail -f _tmp/<runId>/<mission-name>.log` (step transitions / heartbeats).
 3. `tail -f _tmp/<runId>/oc-<STEP>-*.log` (specific step's agent output).

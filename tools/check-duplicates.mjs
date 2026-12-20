@@ -44,10 +44,14 @@ async function main() {
     'exec',
     'jscpd',
     ...existingScanRoots,
-    '--config', configFile,
-    '--reporters', 'json',
-    '--output', reportDir,
-    '--threshold', '0',
+    '--config',
+    configFile,
+    '--reporters',
+    'json',
+    '--output',
+    reportDir,
+    '--threshold',
+    '0',
     '--silent',
   ];
 
@@ -67,7 +71,9 @@ async function main() {
     report = JSON.parse(raw);
   } catch {
     console.error('[check:duplicates] Failed to read jscpd JSON report');
-    console.error('[check:duplicates] Make sure dependencies are installed in tools/: pnpm install');
+    console.error(
+      '[check:duplicates] Make sure dependencies are installed in tools/: pnpm install',
+    );
     process.exit(1);
   } finally {
     try {

@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join, resolve } from 'node:path';
 
 /**
  * Stable per-worktree dev-server port derivation for AGE workspaces.
@@ -20,7 +20,7 @@ import { isAbsolute, join, resolve } from "node:path";
 export const PORT_BASE = 5173;
 export const PORT_RANGE = 200;
 
-const WORKTREE_MARKERS = [".git", "pnpm-workspace.yaml"];
+const WORKTREE_MARKERS = ['.git', 'pnpm-workspace.yaml'];
 
 /** Walk up from startDir to the first ancestor holding a worktree marker. */
 export function resolveWorktreeRoot(startDir = process.cwd()) {
@@ -30,7 +30,7 @@ export function resolveWorktreeRoot(startDir = process.cwd()) {
       const candidate = join(current, marker);
       if (existsSync(candidate)) return current;
     }
-    const parent = resolve(current, "..");
+    const parent = resolve(current, '..');
     if (parent === current) return current; // filesystem root fallback
     current = parent;
   }
@@ -44,13 +44,13 @@ export function resolveWorktreeRoot(startDir = process.cwd()) {
  * port; rename nothing, keep the port.
  */
 export function deriveDevServerPort(rootPath, options = {}) {
-  const base = typeof options.base === "number" ? options.base : PORT_BASE;
-  const range = typeof options.range === "number" ? options.range : PORT_RANGE;
+  const base = typeof options.base === 'number' ? options.base : PORT_BASE;
+  const range = typeof options.range === 'number' ? options.range : PORT_RANGE;
   const root = resolve(rootPath ?? process.cwd());
   if (!isAbsolute(root) || !existsSync(root) || !statSync(root).isDirectory()) {
     throw new Error(`dev-port: root is not an existing directory: ${root}`);
   }
-  const digest = createHash("sha256").update(root).digest("hex");
+  const digest = createHash('sha256').update(root).digest('hex');
   return base + (parseInt(digest.slice(0, 16), 16) % range);
 }
 
@@ -68,17 +68,20 @@ function optionsFromEnv(env) {
   return out;
 }
 
-const REGISTRY_FILENAME = "dev-port-registry.json";
+const REGISTRY_FILENAME = 'dev-port-registry.json';
 
 function registryPath(env = process.env) {
-  return env.AGE_DEV_PORT_REGISTRY ?? join(env.HOME ?? env.USERPROFILE ?? process.cwd(), ".age", REGISTRY_FILENAME);
+  return (
+    env.AGE_DEV_PORT_REGISTRY ??
+    join(env.HOME ?? env.USERPROFILE ?? process.cwd(), '.age', REGISTRY_FILENAME)
+  );
 }
 
 function readRegistry(env = process.env) {
   try {
-    const raw = readFileSync(registryPath(env), "utf8");
+    const raw = readFileSync(registryPath(env), 'utf8');
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
     return {};
   }
@@ -86,18 +89,23 @@ function readRegistry(env = process.env) {
 
 function writeRegistry(map, env = process.env) {
   const target = registryPath(env);
-  const parent = resolve(target, "..");
+  const parent = resolve(target, '..');
   mkdirSync(parent, { recursive: true });
-  writeFileSync(target + ".tmp", JSON.stringify(map, null, 2) + "\n");
-  renameSync(target + ".tmp", target);
+  writeFileSync(target + '.tmp', JSON.stringify(map, null, 2) + '\n');
+  renameSync(target + '.tmp', target);
 }
 
-function isPortBound(port, host = "127.0.0.1") {
+function isPortBound(port, host = '127.0.0.1') {
   return new Promise((resolveProbe) => {
-    const net = import("node:net").then(({ createServer }) => {
+    const net = import('node:net').then(({ createServer }) => {
       const server = createServer();
-      server.once("error", () => { server.close(() => resolveProbe(true)); resolveProbe(true); });
-      server.listen(port, host, () => { server.close(() => resolveProbe(false)); });
+      server.once('error', () => {
+        server.close(() => resolveProbe(true));
+        resolveProbe(true);
+      });
+      server.listen(port, host, () => {
+        server.close(() => resolveProbe(false));
+      });
     });
   });
 }
@@ -115,9 +123,14 @@ export async function allocateDevServerPort(startDir = process.cwd(), env = proc
   const preferred = deriveDevServerPort(root, optionsFromEnv(env));
   const registry = readRegistry(env);
   if (registry[root] && !(await isPortBound(registry[root]))) return registry[root];
-  const taken = new Set(Object.entries(registry).filter(([key]) => key !== root).map(([, port]) => port));
+  const taken = new Set(
+    Object.entries(registry)
+      .filter(([key]) => key !== root)
+      .map(([, port]) => port),
+  );
   let port = preferred;
-  while (taken.has(port) || (await isPortBound(port))) port = ((port - PORT_BASE + 1) % PORT_RANGE) + PORT_BASE;
+  while (taken.has(port) || (await isPortBound(port)))
+    port = ((port - PORT_BASE + 1) % PORT_RANGE) + PORT_BASE;
   registry[root] = port;
   writeRegistry(registry, env);
   return port;
@@ -126,7 +139,7 @@ export async function allocateDevServerPort(startDir = process.cwd(), env = proc
 const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
 if (isMain) {
   const startDir = process.argv[2] ?? process.cwd();
-  const asJson = process.argv.includes("--json");
+  const asJson = process.argv.includes('--json');
   try {
     const port = await allocateDevServerPort(startDir);
     const root = resolveWorktreeRoot(startDir);

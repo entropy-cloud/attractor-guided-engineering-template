@@ -13,11 +13,11 @@
 
 用户在使用 mission-driver 时遇到三个相互关联的问题：
 
-| # | 问题 | 现象 |
-|---|------|------|
-| 1 | `--step` 单步执行不可靠 | 指定 `--step DEEP_AUDIT` 后仍会进入固定循环，没有真正"只跑这一步" |
-| 2 | 缺少"从某步开始向后跑"的开关 | 是一个 loop，希望能从 DEEP_AUDIT 开始继续往后执行 |
-| 3 | deep audit 是否已做过由 AI 自判，不稳定 | AI 混淆 plan 的 closure-audit 与 DEEP_AUDIT，无法稳定进入 deep audit |
+| #   | 问题                                    | 现象                                                                 |
+| --- | --------------------------------------- | -------------------------------------------------------------------- |
+| 1   | `--step` 单步执行不可靠                 | 指定 `--step DEEP_AUDIT` 后仍会进入固定循环，没有真正"只跑这一步"    |
+| 2   | 缺少"从某步开始向后跑"的开关            | 是一个 loop，希望能从 DEEP_AUDIT 开始继续往后执行                    |
+| 3   | deep audit 是否已做过由 AI 自判，不稳定 | AI 混淆 plan 的 closure-audit 与 DEEP_AUDIT，无法稳定进入 deep audit |
 
 三者共同的症状是**"无法可靠地触发并观测 DEEP_AUDIT"**。本文档分析根因并给出方案。
 
@@ -51,17 +51,19 @@ CHECK ──pass──▶ REVIEW_PLANS ──▶ EXEC_PLANS ──▶ DRAFT_PLAN
 ```js
 if (config.entryStep) {
   const step = flow.steps[config.entryStep];
-  if (!step) { /* 报错退出 */ }
+  if (!step) {
+    /* 报错退出 */
+  }
   console.log(`Step:       ${config.entryStep} (single-step mode)`);
   for (const [, t] of Object.entries(step.transitions || {})) {
     if (t.goto && !t.retry) {
-      t.done = "completed";   // 把 goto 改写成 done
+      t.done = 'completed'; // 把 goto 改写成 done
       delete t.goto;
     }
   }
 }
 // ...
-const result = await engine.run(config.entryStep);  // 以该步为 entry
+const result = await engine.run(config.entryStep); // 以该步为 entry
 ```
 
 机制：把指定步的 `transitions` 里所有非 retry 的 `goto` **就地改写**成 `done: "completed"`，然后以该步为入口跑一次。
@@ -72,7 +74,7 @@ const result = await engine.run(config.entryStep);  // 以该步为 entry
 
 ```js
 let currentStep = entryOverride || this.flow.entry;
-const maxAuditRounds = this.flow.maxAuditRounds ?? 0;     // 3
+const maxAuditRounds = this.flow.maxAuditRounds ?? 0; // 3
 const auditEntry = this.flow.auditEntry || this.flow.entry; // "DEEP_AUDIT"
 // ...
 while (totalSteps < maxTotalSteps) {
@@ -80,7 +82,7 @@ while (totalSteps < maxTotalSteps) {
   this.visitCounts.set(currentStep, visits);
   // ...
   if (maxAuditRounds > 0 && currentStep === auditEntry && visits > maxAuditRounds) {
-    return await this._result("completed", totalSteps);   // 达到上限 → 整个 run 结束
+    return await this._result('completed', totalSteps); // 达到上限 → 整个 run 结束
   }
   // ...
 }
@@ -94,12 +96,17 @@ while (totalSteps < maxTotalSteps) {
 
 ```js
 this.workflow = {
-  missionName, flowName, runId, runDir,
+  missionName,
+  flowName,
+  runId,
+  runDir,
   pid: process.pid,
-  status: "running",
-  startedAt, updatedAt, endedAt: null,
+  status: 'running',
+  startedAt,
+  updatedAt,
+  endedAt: null,
   currentStep: null,
-  steps: [],   // 每步 open/close 时追加/替换一条记录
+  steps: [], // 每步 open/close 时追加/替换一条记录
 };
 ```
 
@@ -113,12 +120,12 @@ this.workflow = {
 
 `main.js:591-596` 的改写循环只遍历 `step.transitions`。但一个步骤的**出口**实际有四类：
 
-| 出口字段 | 含义 | 是否被改写 |
-|----------|------|-----------|
-| `transitions[*]` | 正常 marker 驱动的跳转 | ✅ 改写 |
-| `onError` | 步骤抛错时的兜底 | ❌ **不改写** |
-| `onUnknown` | marker 无法识别且纠正失败的兜底 | ❌ **不改写** |
-| `onMaxRetries` | retry 达到上限的兜底 | ❌ **不改写** |
+| 出口字段         | 含义                            | 是否被改写    |
+| ---------------- | ------------------------------- | ------------- |
+| `transitions[*]` | 正常 marker 驱动的跳转          | ✅ 改写       |
+| `onError`        | 步骤抛错时的兜底                | ❌ **不改写** |
+| `onUnknown`      | marker 无法识别且纠正失败的兜底 | ❌ **不改写** |
+| `onMaxRetries`   | retry 达到上限的兜底            | ❌ **不改写** |
 
 以 `DEEP_AUDIT` 为例（`mission-driver.json:86-94`）：
 
@@ -139,12 +146,14 @@ this.workflow = {
 **这就是"指定单步却还是固定步骤执行"的直接原因**：改写只覆盖了 happy path，任何异常出口都会让控制流逃出"单步"边界。
 
 附带问题：
+
 - 改写是**对共享 flow 对象的就地 mutation**，靠"每次 run 都是新进程"侥幸避免污染，语义不干净。
 - 子流程（subflow）类型的步骤，其内部 `when` 条件（如 `deep-audit-loop` 的 `openAudits().length > 0`）在孤立单步时可能不满足，导致内部步骤被 skip，但这是子流程自己的事，不算 bug。
 
 ### 2.2 问题 2：缺少 `--from-step`
 
 `engine.run(entryOverride)` 已经支持任意入口（`engine.js:1278`），但 CLI 层只有两种模式：
+
 - 不传 `--step`：从 `flow.entry`（CHECK）开始，正常循环。
 - 传 `--step`：单步（且因 2.1 不可靠）。
 
@@ -165,6 +174,7 @@ this.workflow = {
 - `created`：起草了新 plan
 
 问题在于 prompt 把"DEEP_AUDIT 是否已经跑过且无可执行结论"这个**事实判断**交给了 AI。AI 没有 run state，只能去翻 `docs/audits/` 里的文件去猜。而 `docs/audits/` 里同时存在：
+
 - `plan-execution` 子流程产生的 closure audit（plan 级审计）
 - DEEP_AUDIT 产生的 multi / open audit（mission 级审计）
 
@@ -173,6 +183,7 @@ this.workflow = {
 **第二层：`maxAuditRounds` 的退出**
 
 `engine.js:1344` 用内存 `visitCounts` 控制第 N 次进入 DEEP_AUDIT 后 completed。但：
+
 - 计数**不落盘**到 run-state.json，monitor 看不到、事后复盘看不到、AI 也读不到。
 - 这个上限只防止"无限 audit"，并不告诉 DRAFT_PLANS"还剩几轮 audit 额度"。
 
@@ -229,12 +240,13 @@ this.workflow = {
 ```js
 this.workflow = {
   // ...现有字段...
-  auditRound: 0,                 // 本 run 内 DEEP_AUDIT 已开始执行的次数（从 0 起）
-  maxAuditRounds: this.flow.maxAuditRounds ?? 0,   // 上限，便于消费方直接读
+  auditRound: 0, // 本 run 内 DEEP_AUDIT 已开始执行的次数（从 0 起）
+  maxAuditRounds: this.flow.maxAuditRounds ?? 0, // 上限，便于消费方直接读
 };
 ```
 
 字段语义：
+
 - `auditRound`：每次**进入** `DEEP_AUDIT` 步骤（`_wfOpen` 时且 `name === auditEntry`）就 `+1`。表示"这是第 N 轮 audit（1-based）"。
 - 子流程内部步骤（`CHECK_OPEN_AUDITS` 等）的执行**不**额外计数，一轮 audit = 一次 `DEEP_AUDIT` 顶层步骤访问。
 
@@ -263,9 +275,9 @@ _wfOpen(name, visits) {
 ```js
 // 进入循环前 / 进入 DEEP_AUDIT 时
 if (maxAuditRounds > 0 && currentStep === auditEntry) {
-  const round = this.workflow.auditRound || 0;   // 已在 _wfOpen 里递增过
+  const round = this.workflow.auditRound || 0; // 已在 _wfOpen 里递增过
   if (round > maxAuditRounds) {
-    return await this._result("completed", totalSteps);
+    return await this._result('completed', totalSteps);
   }
 }
 ```
@@ -334,6 +346,7 @@ vars: {
 ```
 
 变化：
+
 - 删掉 `"done": { "done": "completed" }` 这条**正常**出口（AI 不再能单方面宣布完成）。
 - `onMaxRetries` 改为 `done: failed`（重试耗尽 = 失败，而不是逃进 audit）。
 
@@ -350,21 +363,21 @@ else:
 
 这个 gate 的实现位置有两种选择：
 
-| 选项 | 做法 | 评价 |
-|------|------|------|
-| **B-1 flow JSON 内联条件** | 在 `DRAFT_PLANS.transitions.nothing` 里写 `"when": "auditRound >= maxAuditRounds && openAudits().length === 0"`，命中则 `done`，否则 `goto DEEP_AUDIT` | 需要给 flow JSON 的 transition 加 `when` 支持（目前只有 step 级 `when`）。改动面大但通用。 |
-| **B-2 引擎硬编码 gate（推荐）** | 在 `engine.js` 的 transition 解析处，对 `flow.auditEntry` 配对的主流程步骤，加一段"audit 配额耗尽 → completed"的短路 | 改动集中在 engine 一处；语义由 `maxAuditRounds` + `auditEntry` 两个已有字段驱动，无新 flow 语法。 |
+| 选项                            | 做法                                                                                                                                                   | 评价                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **B-1 flow JSON 内联条件**      | 在 `DRAFT_PLANS.transitions.nothing` 里写 `"when": "auditRound >= maxAuditRounds && openAudits().length === 0"`，命中则 `done`，否则 `goto DEEP_AUDIT` | 需要给 flow JSON 的 transition 加 `when` 支持（目前只有 step 级 `when`）。改动面大但通用。        |
+| **B-2 引擎硬编码 gate（推荐）** | 在 `engine.js` 的 transition 解析处，对 `flow.auditEntry` 配对的主流程步骤，加一段"audit 配额耗尽 → completed"的短路                                   | 改动集中在 engine 一处；语义由 `maxAuditRounds` + `auditEntry` 两个已有字段驱动，无新 flow 语法。 |
 
 **推荐 B-2**：保持 flow JSON 纯声明、零新语法。gate 的判定函数复用 `flow-loader.js` 已有的 `openAudits()` / `activePlans()` 表达式函数（`flow-loader.js:81-94`），不引入新依赖。
 
 #### 4.2.4 决策真值表（实施后）
 
-| activePlans | openAudits | auditRound vs max | DRAFT_PLANS 输出 | 引擎动作 |
-|-------------|------------|-------------------|------------------|----------|
-| 有 | * | * | `created` | goto REVIEW_PLANS |
-| 无 | * | < max | `nothing` | goto DEEP_AUDIT（跑一轮 audit） |
-| 无 | 无 | ≥ max | `nothing` | **run completed**（额度用完且干净） |
-| 无 | 有（audit 留了 issue） | ≥ max | `nothing` | 仍 goto DEEP_AUDIT（有 open issue 没消化，不能停） |
+| activePlans | openAudits             | auditRound vs max | DRAFT_PLANS 输出 | 引擎动作                                           |
+| ----------- | ---------------------- | ----------------- | ---------------- | -------------------------------------------------- |
+| 有          | *                      | *                 | `created`        | goto REVIEW_PLANS                                  |
+| 无          | *                      | < max             | `nothing`        | goto DEEP_AUDIT（跑一轮 audit）                    |
+| 无          | 无                     | ≥ max             | `nothing`        | **run completed**（额度用完且干净）                |
+| 无          | 有（audit 留了 issue） | ≥ max             | `nothing`        | 仍 goto DEEP_AUDIT（有 open issue 没消化，不能停） |
 
 最后一行很关键：哪怕 audit 轮次用完，只要还有 `open` 状态的 audit 文件没转化成 plan，就不允许 completed。这防止"audit 发现问题但额度用光导致问题被丢弃"。这种情况应让 DEEP_AUDIT 子流程把 open audit 转成 plan 草稿（`draft-from-audit.md` 已有此能力），下一轮 DRAFT_PLANS 自然 `created`。
 
@@ -399,8 +412,10 @@ while (totalSteps < maxTotalSteps && totalSteps < maxSteps) { ... }
 ```js
 if (opts.fromStep) {
   const step = flow.steps[opts.fromStep];
-  if (!step) { /* 报错 + 列出可用 step，复用 list-steps 逻辑 */ }
-  config.entryStep = opts.fromStep;   // 只设入口，不动 transitions
+  if (!step) {
+    /* 报错 + 列出可用 step，复用 list-steps 逻辑 */
+  }
+  config.entryStep = opts.fromStep; // 只设入口，不动 transitions
   config.singleStep = false;
 }
 ```
@@ -411,13 +426,13 @@ if (opts.fromStep) {
 
 设计结论 #8（`mission-driver-flow-design.md`）已声明顶部步骤间不传参、各自从磁盘读数据，因此理论上任何顶部步骤都能作为入口。但仍建议在 CLI 层做**白名单提示**（不强制拦截）：
 
-| Step | 作为 `--from-step` 起点 | 说明 |
-|------|------------------------|------|
-| `CHECK` | 等价默认入口 | 无意义但无害 |
-| `REVIEW_PLANS` | ✅ 安全 | `draftPlans()` 为空时 forEach 短路，自然往下走 |
-| `EXEC_PLANS` | ✅ 安全 | `activePlans()` 为空时短路 |
-| `DRAFT_PLANS` | ✅ 安全 | 进入审计循环的典型起点 |
-| `DEEP_AUDIT` | ✅ 安全 | 子流程自包含；audit 计数会正确 `+1` |
+| Step           | 作为 `--from-step` 起点 | 说明                                           |
+| -------------- | ----------------------- | ---------------------------------------------- |
+| `CHECK`        | 等价默认入口            | 无意义但无害                                   |
+| `REVIEW_PLANS` | ✅ 安全                 | `draftPlans()` 为空时 forEach 短路，自然往下走 |
+| `EXEC_PLANS`   | ✅ 安全                 | `activePlans()` 为空时短路                     |
+| `DRAFT_PLANS`  | ✅ 安全                 | 进入审计循环的典型起点                         |
+| `DEEP_AUDIT`   | ✅ 安全                 | 子流程自包含；audit 计数会正确 `+1`            |
 
 配合方案 A，`--from-step DEEP_AUDIT` 时 `auditRound` 从 0 开始计（新 run），第一轮就是 audit——正好满足用户"今天就跑一次 deep audit 然后接着循环"的诉求。
 
@@ -441,20 +456,20 @@ if (opts.fromStep) {
 
 ### 5.1 代码改动清单（仅评估，不实施）
 
-| 文件 | 改动 | 风险 |
-|------|------|------|
-| `src/engine.js` `_initWorkflow` (:303) | 新增 `auditRound` / `maxAuditRounds` 字段 | 低；纯加字段，旧 reader 不受影响 |
-| `src/engine.js` `_wfOpen` (:325) | 进入 auditEntry 时 `auditRound++`（仅主流程） | 中；需正确区分主/子流程，靠 `cfg.isSubflow` |
-| `src/engine.js` `run()` (:1344) | maxAuditRounds 闸门改读 `workflow.auditRound`；调整与 `_wfOpen` 的先后 | 中；顺序错误会导致 off-by-one（见 §5.2） |
-| `src/engine.js` transition 解析处 | 新增 DRAFT_PLANS `nothing` → audit-gate（§4.2.3 B-2） | 中；新增一段特判，需测试覆盖真值表四行 |
-| `src/engine.js` `run()` (:1288) | 新增 `singleStep` / `maxSteps` 闸门 | 低；加一个循环上界 |
-| `src/main.js` (:583-597) | 删 transition mutation；改设 `singleStep` flag | 低；删代码 + 一行赋值 |
-| `src/main.js` (:706+) | 新增 `--from-step` option + 互斥校验 | 低 |
-| `src/main.js` delegates.vars (:540) | 新增 `maxAuditRounds`（提示用） | 低 |
-| `flows/mission-driver.json` (:59-71) | DRAFT_PLANS 删 `done` 出口、调 `onMaxRetries` | 中；改变了 mission 的退出条件，需回归测试 |
-| `prompts/draft-from-roadmap.md` | 删 `done` 分支、加"不要判断 audit"提示 | 中；prompt 改动需人工跑一遍验证 AI 不再输出 `done` |
-| `test/skip-steps.test.js` 等现有测试 | 确认 `singleStep` 新机制不破坏 `--fast` 语义 | 低 |
-| 新增测试 | `audit-count.test.js`（计数落盘）、`single-step.test.js`（四类出口都只跑一步）、`from-step.test.js`（入口覆盖不动 transitions） | — |
+| 文件                                   | 改动                                                                                                                            | 风险                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `src/engine.js` `_initWorkflow` (:303) | 新增 `auditRound` / `maxAuditRounds` 字段                                                                                       | 低；纯加字段，旧 reader 不受影响                   |
+| `src/engine.js` `_wfOpen` (:325)       | 进入 auditEntry 时 `auditRound++`（仅主流程）                                                                                   | 中；需正确区分主/子流程，靠 `cfg.isSubflow`        |
+| `src/engine.js` `run()` (:1344)        | maxAuditRounds 闸门改读 `workflow.auditRound`；调整与 `_wfOpen` 的先后                                                          | 中；顺序错误会导致 off-by-one（见 §5.2）           |
+| `src/engine.js` transition 解析处      | 新增 DRAFT_PLANS `nothing` → audit-gate（§4.2.3 B-2）                                                                           | 中；新增一段特判，需测试覆盖真值表四行             |
+| `src/engine.js` `run()` (:1288)        | 新增 `singleStep` / `maxSteps` 闸门                                                                                             | 低；加一个循环上界                                 |
+| `src/main.js` (:583-597)               | 删 transition mutation；改设 `singleStep` flag                                                                                  | 低；删代码 + 一行赋值                              |
+| `src/main.js` (:706+)                  | 新增 `--from-step` option + 互斥校验                                                                                            | 低                                                 |
+| `src/main.js` delegates.vars (:540)    | 新增 `maxAuditRounds`（提示用）                                                                                                 | 低                                                 |
+| `flows/mission-driver.json` (:59-71)   | DRAFT_PLANS 删 `done` 出口、调 `onMaxRetries`                                                                                   | 中；改变了 mission 的退出条件，需回归测试          |
+| `prompts/draft-from-roadmap.md`        | 删 `done` 分支、加"不要判断 audit"提示                                                                                          | 中；prompt 改动需人工跑一遍验证 AI 不再输出 `done` |
+| `test/skip-steps.test.js` 等现有测试   | 确认 `singleStep` 新机制不破坏 `--fast` 语义                                                                                    | 低                                                 |
+| 新增测试                               | `audit-count.test.js`（计数落盘）、`single-step.test.js`（四类出口都只跑一步）、`from-step.test.js`（入口覆盖不动 transitions） | —                                                  |
 
 ### 5.2 关键时序陷阱：`_wfOpen` vs maxAuditRounds 闸门
 
@@ -475,11 +490,11 @@ if (opts.fromStep) {
 
 ### 5.4 残留风险与对策
 
-| 风险 | 对策 |
-|------|------|
-| AI 在新 prompt 下仍偶尔输出 `done`（旧习惯） | DRAFT_PLANS 的 `markerAliases` 里**移除** `"done": "complete"` 别名（`mission-driver.json:23`），并在 `transitions` 里不定义 `done` → 触发 `onUnknown` → 纠正 agent → 仍不行则 `onMaxRetries: failed`。硬性逼 AI 只用 `created`/`nothing`。 |
-| audit-gate 的 B-2 硬编码特判污染引擎通用性 | 把判定收敛到一个命名函数 `_shouldCompleteOnAuditQuota(currentStep, marker)`，仅当 `flow.auditEntry` 存在时生效；无 `auditEntry` 的 flow 完全不经过这段。保持引擎对"无 audit 概念的 flow"零侵入。 |
-| `--from-step DEEP_AUDIT` 在没有任何 open audit 文件时跑空 | 子流程 `deep-audit-loop` 已有 `otherwise` 兜底（`MULTI_AUDIT` / `OPEN_AUDIT`），且会执行 multi/open audit prompt（若配置了）。若用户没配 `prompts.multiAudit`，子流程可能秒退——属预期，提示用户配置即可。 |
+| 风险                                                                                                 | 对策                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AI 在新 prompt 下仍偶尔输出 `done`（旧习惯）                                                         | DRAFT_PLANS 的 `markerAliases` 里**移除** `"done": "complete"` 别名（`mission-driver.json:23`），并在 `transitions` 里不定义 `done` → 触发 `onUnknown` → 纠正 agent → 仍不行则 `onMaxRetries: failed`。硬性逼 AI 只用 `created`/`nothing`。                                                                              |
+| audit-gate 的 B-2 硬编码特判污染引擎通用性                                                           | 把判定收敛到一个命名函数 `_shouldCompleteOnAuditQuota(currentStep, marker)`，仅当 `flow.auditEntry` 存在时生效；无 `auditEntry` 的 flow 完全不经过这段。保持引擎对"无 audit 概念的 flow"零侵入。                                                                                                                         |
+| `--from-step DEEP_AUDIT` 在没有任何 open audit 文件时跑空                                            | 子流程 `deep-audit-loop` 已有 `otherwise` 兜底（`MULTI_AUDIT` / `OPEN_AUDIT`），且会执行 multi/open audit prompt（若配置了）。若用户没配 `prompts.multiAudit`，子流程可能秒退——属预期，提示用户配置即可。                                                                                                                |
 | 子流程 `deep-audit-loop` 内部的 `CHECK_OPEN_AUDITS` 会把 plan 级 closure audit 也算进 `openAudits()` | 这是 §2.3 混淆问题的**另一侧**。建议顺带细化 `flow-loader.js:81-94` 的 `_scanOpenAuditsList`：只扫描文件名匹配 `*multi-audit*` / `*open-audit*` 的文件，或读取 `> Audit Type:` 头区分类型。**本方案不强制做这一步**（方案 B 已把决策权从 AI 拿走，即使扫描宽泛，引擎也能据 `auditRound` 正确退出），但列为推荐后续改进。 |
 
 ---

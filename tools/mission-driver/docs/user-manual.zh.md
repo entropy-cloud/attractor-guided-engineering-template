@@ -11,21 +11,22 @@
 **一句话**：mission-driver 是一个 AI 开发循环引擎。你给它一个 mission 配置文件和一份需求/路线图文档，它就会循环驱动 AI agent 子进程，自动完成"状态检查 → 评审计划 → 执行计划 → 起草新计划 → 深度审计"的完整闭环，直到任务完成或审计配额耗尽。
 
 它**不是**：
+
 - 不是一个 chatbot 框架（不和人对话，全自动跑）
 - 不是一个通用 agent runner（专为"长任务、有计划、要审计"的场景设计）
 - 不是一个 IDE 插件（独立 CLI + Web 监控面板）
 
 ### 1.1 什么时候用 / 什么时候不用
 
-| 场景 | 用不用 | 理由 |
-|------|--------|------|
-| 重构一个模块、预计要写 5-10 个 plan、需要审计 | ✅ 用 | 这就是 mission-driver 的甜区 |
-| 修一个明确的小 bug（10 分钟内能搞定） | ❌ 不用 | 直接让 AI 改就行，overhead 不值 |
-| 把一份 FSD（功能规格文档）落成代码 | ✅ 用 | FSD → Roadmap → 多个 plan → 自动执行 |
-| 给一个文件改个名字 | ❌ 不用 | 一条命令的事 |
-| 一次性清理 tech debt 清单（20+ 项） | ✅ 用 | mission 能批量处理、每项都有审计闭环 |
-| 临时跑个脚本 | ❌ 不用 | 直接 bash |
-| 给一个已有模块加新功能、需要文档+代码+测试同步 | ✅ 用 | mission 会反复审计确保文档/代码/测试不脱节 |
+| 场景                                           | 用不用  | 理由                                       |
+| ---------------------------------------------- | ------- | ------------------------------------------ |
+| 重构一个模块、预计要写 5-10 个 plan、需要审计  | ✅ 用   | 这就是 mission-driver 的甜区               |
+| 修一个明确的小 bug（10 分钟内能搞定）          | ❌ 不用 | 直接让 AI 改就行，overhead 不值            |
+| 把一份 FSD（功能规格文档）落成代码             | ✅ 用   | FSD → Roadmap → 多个 plan → 自动执行       |
+| 给一个文件改个名字                             | ❌ 不用 | 一条命令的事                               |
+| 一次性清理 tech debt 清单（20+ 项）            | ✅ 用   | mission 能批量处理、每项都有审计闭环       |
+| 临时跑个脚本                                   | ❌ 不用 | 直接 bash                                  |
+| 给一个已有模块加新功能、需要文档+代码+测试同步 | ✅ 用   | mission 会反复审计确保文档/代码/测试不脱节 |
 
 **判断准则**：如果你估这个任务要花 **超过 1 小时**、且**有明确的验收标准**（不是"看着改"），就用 mission-driver。几十分钟的小改动直接对话式开发更高效。
 
@@ -95,15 +96,15 @@ cd attractor-guided-engineering-template       # 进入模板仓库
 
 脚本自动完成（~10 秒）：
 
-| 步骤 | 内容 |
-|------|------|
-| ① 拷脚手架 | 77 个 docs/ 文件（manifest 精确控制，排除 template-internal 产物） |
-| ② 建 shim | `tools/mission-driver.sh`（引擎不复制，经 `MISSION_DRIVER_HOME` 引用） |
-| ③ 配环境 | `.env` + `.env.example`（自动算相对路径） |
-| ④ 建 mission | `missions/base.json`（commands 占位待填）+ `onboarding.json` + `onboarding-roadmap.md` |
-| ⑤ 建日志目录 | `docs/logs/{year}/` |
-| ⑥ 补 .gitignore | `.env`、`_tmp/` |
-| ⑦ 报告 | 打印 COPIED / SKIPPED 清单 |
+| 步骤            | 内容                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------- |
+| ① 拷脚手架      | 77 个 docs/ 文件（manifest 精确控制，排除 template-internal 产物）                     |
+| ② 建 shim       | `tools/mission-driver.sh`（引擎不复制，经 `MISSION_DRIVER_HOME` 引用）                 |
+| ③ 配环境        | `.env` + `.env.example`（自动算相对路径）                                              |
+| ④ 建 mission    | `missions/base.json`（commands 占位待填）+ `onboarding.json` + `onboarding-roadmap.md` |
+| ⑤ 建日志目录    | `docs/logs/{year}/`                                                                    |
+| ⑥ 补 .gitignore | `.env`、`_tmp/`                                                                        |
+| ⑦ 报告          | 打印 COPIED / SKIPPED 清单                                                             |
 
 安装后验证：
 
@@ -279,17 +280,17 @@ echo ".env" >> .gitignore   # 若尚未忽略
 
 读这一节不用全记住，遇到术语回来查就行。
 
-| 术语 | 含义 |
-|------|------|
-| **Mission** | 一次任务。由 `missions/<name>.json` 配置文件定义：用哪个 flow、roadmap 在哪、测试命令是什么等。 |
-| **Flow** | 状态机定义，描述 step 之间怎么跳转。存为 `flows/*.json`。默认 flow 是 `mission-driver`。 |
-| **Step** | 状态机里的一个节点。可以是 `agent`（AI 子进程）、`tool`（shell 命令）、`script`（内联 JS）、`subflow`（子状态机）、`group`（容器）。 |
-| **Plan** | 一个独立的执行单元（一份 markdown 文档，存在 `docs/plans/<mission>/`）。状态机：`draft` → `active` → `completed`。 |
-| **Roadmap** | 一份 markdown 文档，列出 mission 要落地的所有工作项（Work Items）。DRAFT_PLANS 从这里起草 plan。 |
-| **Marker** | agent 步骤的输出标签（包在 `<AI_STEP_RESULT>...</AI_STEP_RESULT>` 里），决定下一步走哪。例如 `pass` / `fail` / `created` / `nothing` / `issues` / `complete`。 |
-| **Subflow** | 一个 step 内嵌套跑的子状态机。例如 `EXEC_PLANS` 是 subflow，对每个 active plan 跑一遍 `plan-execution` 子流程。 |
-| **Audit** | 深度审计。两种：multi-dimensional（多维度检查清单）、open-ended（开放式找隐藏风险）。 |
-| **Run** | 一次 mission 的运行实例。每次跑会在 `_tmp/<时间戳>-mission-driver/` 下生成一个 run 目录，存所有日志和状态。 |
+| 术语        | 含义                                                                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mission** | 一次任务。由 `missions/<name>.json` 配置文件定义：用哪个 flow、roadmap 在哪、测试命令是什么等。                                                                |
+| **Flow**    | 状态机定义，描述 step 之间怎么跳转。存为 `flows/*.json`。默认 flow 是 `mission-driver`。                                                                       |
+| **Step**    | 状态机里的一个节点。可以是 `agent`（AI 子进程）、`tool`（shell 命令）、`script`（内联 JS）、`subflow`（子状态机）、`group`（容器）。                           |
+| **Plan**    | 一个独立的执行单元（一份 markdown 文档，存在 `docs/plans/<mission>/`）。状态机：`draft` → `active` → `completed`。                                             |
+| **Roadmap** | 一份 markdown 文档，列出 mission 要落地的所有工作项（Work Items）。DRAFT_PLANS 从这里起草 plan。                                                               |
+| **Marker**  | agent 步骤的输出标签（包在 `<AI_STEP_RESULT>...</AI_STEP_RESULT>` 里），决定下一步走哪。例如 `pass` / `fail` / `created` / `nothing` / `issues` / `complete`。 |
+| **Subflow** | 一个 step 内嵌套跑的子状态机。例如 `EXEC_PLANS` 是 subflow，对每个 active plan 跑一遍 `plan-execution` 子流程。                                                |
+| **Audit**   | 深度审计。两种：multi-dimensional（多维度检查清单）、open-ended（开放式找隐藏风险）。                                                                          |
+| **Run**     | 一次 mission 的运行实例。每次跑会在 `_tmp/<时间戳>-mission-driver/` 下生成一个 run 目录，存所有日志和状态。                                                    |
 
 ---
 
@@ -318,6 +319,7 @@ mission-driver 不接受口头需求。你必须先有一份**结构化的需求
 ```
 
 `draft` 命令会：
+
 1. 跑一个 brief agent，问清范围、生成简短的 brief 文档（`docs/roadmaps/<slug>-brief.md`）
 2. 跑一个 draft agent，生成 mission.json + Roadmap 文档
 
@@ -362,11 +364,11 @@ Roadmap 文档是 markdown，格式大致：
 ```markdown
 # My Mission Roadmap
 
-| WI | Status | Description |
-|----|--------|-------------|
-| 1  | todo   | 实现 OAuth2 客户端 |
-| 2  | todo   | 集成到登录流程 |
-| 3  | todo   | 添加单元测试和 e2e 测试 |
+| WI  | Status | Description             |
+| --- | ------ | ----------------------- |
+| 1   | todo   | 实现 OAuth2 客户端      |
+| 2   | todo   | 集成到登录流程          |
+| 3   | todo   | 添加单元测试和 e2e 测试 |
 ```
 
 ### Stage C：执行 mission
@@ -378,6 +380,7 @@ Roadmap 文档是 markdown，格式大致：
 ```
 
 启动后引擎会：
+
 1. 在 `_tmp/<时间戳>-mission-driver/` 创建 run 目录
 2. 启动 monitor dashboard（默认 `http://localhost:9300`）
 3. 从 CHECK 步骤开始跑 flow
@@ -414,6 +417,7 @@ Roadmap 文档是 markdown，格式大致：
 ```
 
 `analyze` 会：
+
 1. 扫描 run 目录的所有事件/日志
 2. 跑一个 postmortem agent，生成结构化复盘报告（亮点、问题、根因、可复用经验）
 3. 报告写到 `$MISSION_DRIVER_HOME/memory/` 形成长期记忆，下次跑同类 mission 时 agent 会读到
@@ -431,20 +435,20 @@ Roadmap 文档是 markdown，格式大致：
 
 **常用 flag**：
 
-| Flag | 作用 | 示例 |
-|------|------|------|
-| `--dry-run` | 用 mock agent，不调真实模型。验证 flow 编排用 | `--dry-run` |
-| `--step <STEP>` | 单步模式：只跑指定 step 然后停（`maxSteps=1`，调试用） | `--step CHECK` |
-| `--from-step <STEP>` | 从指定 step 开始，之后照常循环（不改 transitions） | `--from-step DEEP_AUDIT` |
-| `--no-monitor` | 不启动 monitor dashboard（CI / 后台跑用） | `--no-monitor` |
-| `--fast` | 快速模式：跳过 `fastSkipSteps`（默认跳 DEEP_AUDIT） | `--fast` |
-| `--skip-steps <list>` | 显式跳过某些 step（逗号分隔，与 `--fast` 取并集） | `--skip-steps DEEP_AUDIT,CHECK` |
-| `--model <id>` | 覆盖模型 ID | `--model zhipuai-coding-plan/glm-4.7-flash` |
-| `--parse-model <id>` | 覆盖解析/纠错路径用的模型（可用更便宜的） | `--parse-model gpt-4o-mini` |
-| `--max-cycles <n>` | 主循环最大次数 | `--max-cycles 5` |
-| `--max-total-steps <n>` | 总 step 数硬上限 | `--max-total-steps 100` |
-| `--agent <name>` | 指定子 agent（默认 `build`） | `--agent refactor` |
-| `--monitor-port <port>` | 指定 monitor 端口 | `--monitor-port 9400` |
+| Flag                    | 作用                                                   | 示例                                        |
+| ----------------------- | ------------------------------------------------------ | ------------------------------------------- |
+| `--dry-run`             | 用 mock agent，不调真实模型。验证 flow 编排用          | `--dry-run`                                 |
+| `--step <STEP>`         | 单步模式：只跑指定 step 然后停（`maxSteps=1`，调试用） | `--step CHECK`                              |
+| `--from-step <STEP>`    | 从指定 step 开始，之后照常循环（不改 transitions）     | `--from-step DEEP_AUDIT`                    |
+| `--no-monitor`          | 不启动 monitor dashboard（CI / 后台跑用）              | `--no-monitor`                              |
+| `--fast`                | 快速模式：跳过 `fastSkipSteps`（默认跳 DEEP_AUDIT）    | `--fast`                                    |
+| `--skip-steps <list>`   | 显式跳过某些 step（逗号分隔，与 `--fast` 取并集）      | `--skip-steps DEEP_AUDIT,CHECK`             |
+| `--model <id>`          | 覆盖模型 ID                                            | `--model zhipuai-coding-plan/glm-4.7-flash` |
+| `--parse-model <id>`    | 覆盖解析/纠错路径用的模型（可用更便宜的）              | `--parse-model gpt-4o-mini`                 |
+| `--max-cycles <n>`      | 主循环最大次数                                         | `--max-cycles 5`                            |
+| `--max-total-steps <n>` | 总 step 数硬上限                                       | `--max-total-steps 100`                     |
+| `--agent <name>`        | 指定子 agent（默认 `build`）                           | `--agent refactor`                          |
+| `--monitor-port <port>` | 指定 monitor 端口                                      | `--monitor-port 9400`                       |
 
 **`--step` vs `--from-step` 区别**（重要）：
 
@@ -480,6 +484,7 @@ OPENCODE_PURE=1                 # opencode 以 --pure 模式运行（跳过外�
 ```
 
 两阶段：
+
 1. **brief 阶段**：生成 scope-gate brief（写到 `docs/roadmaps/<slug>-brief.md`），让 brief agent 判断范围是否清晰
 2. **draft 阶段**：基于 brief 生成 mission.json + Roadmap
 
@@ -517,13 +522,13 @@ flag：`--target-file <path>`（可选输入辅助——指向目标文件/目�
 
 `flows/mission-driver.json` 定义了主流程，5 个核心 step：
 
-| Step | 类型 | 干什么 | 输入 | 输出 marker |
-|------|------|--------|------|-------------|
-| **CHECK** | agent | 确定性状态门：配置了 `commands.check` 就跑它（可自动修复则诊断 + 修复 + 重跑），没配置则回退 git 冲突标记检测。**不**跑 `commands.test`（那是 BUILD_VERIFY 的职责）。 | mission.commands | `pass` / `needs_fix` / `fail` |
-| **REVIEW_PLANS** | agent (forEach) | 评审所有 `draft` 状态的 plan | `draftPlans()` | `all_complete` / `some_failed` / `all_failed` |
-| **EXEC_PLANS** | subflow (forEach) | 执行所有 `active` 状态的 plan | `activePlans()` | `all_complete` / `some_failed` / `all_failed` |
-| **DRAFT_PLANS** | agent | 从 roadmap 起草新 plan | roadmap 文档 | `created` / `nothing` |
-| **DEEP_AUDIT** | subflow | 跑深度审计（multi-audit + open-audit） | 整个项目 | `complete` / `failed` |
+| Step             | 类型              | 干什么                                                                                                                                                                | 输入             | 输出 marker                                   |
+| ---------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------- |
+| **CHECK**        | agent             | 确定性状态门：配置了 `commands.check` 就跑它（可自动修复则诊断 + 修复 + 重跑），没配置则回退 git 冲突标记检测。**不**跑 `commands.test`（那是 BUILD_VERIFY 的职责）。 | mission.commands | `pass` / `needs_fix` / `fail`                 |
+| **REVIEW_PLANS** | agent (forEach)   | 评审所有 `draft` 状态的 plan                                                                                                                                          | `draftPlans()`   | `all_complete` / `some_failed` / `all_failed` |
+| **EXEC_PLANS**   | subflow (forEach) | 执行所有 `active` 状态的 plan                                                                                                                                         | `activePlans()`  | `all_complete` / `some_failed` / `all_failed` |
+| **DRAFT_PLANS**  | agent             | 从 roadmap 起草新 plan                                                                                                                                                | roadmap 文档     | `created` / `nothing`                         |
+| **DEEP_AUDIT**   | subflow           | 跑深度审计（multi-audit + open-audit）                                                                                                                                | 整个项目         | `complete` / `failed`                         |
 
 ### 5.2 状态流转图
 
@@ -558,17 +563,20 @@ flag：`--target-file <path>`（可选输入辅助——指向目标文件/目�
 ```
 
 **第一次循环**（CHECK → REVIEW_PLANS → EXEC_PLANS → DRAFT_PLANS）：
+
 - CHECK 跑确定性状态门（配置了 commands.check 就跑它，否则 git 冲突标记检测）
 - REVIEW_PLANS 没东西可评审（还没 draft plan），forEach 为空 → `all_complete`
 - EXEC_PLANS 没东西可执行（还没 active plan），forEach 为空 → `all_complete`
 - DRAFT_PLANS 从 roadmap 起草第一批 plan → `created`
 
 **第二次循环**（DRAFT_PLANS created → REVIEW_PLANS → EXEC_PLANS → DRAFT_PLANS）：
+
 - REVIEW_PLANS 评审刚起草的 plan，把它们推到 `active`
 - EXEC_PLANS 执行 active plan（每个 plan 跑一个 plan-execution 子流程）
 - DRAFT_PLANS 再看 roadmap → 还有就 `created`，没有就 `nothing`
 
 **进入审计循环**（DRAFT_PLANS nothing → DEEP_AUDIT）：
+
 - DEEP_AUDIT 子流程跑 multi-audit + open-audit，发现遗漏的问题
 - 在子流程里起草补救 plan，标记 `planned`
 - DEEP_AUDIT 返回 `complete` → 回 REVIEW_PLANS（执行补救 plan）
@@ -580,18 +588,22 @@ flag：`--target-file <path>`（可选输入辅助——指向目标文件/目�
 某些 step 类型是 `subflow`——在主 flow 内嵌套跑一个完整的状态机。
 
 **EXEC_PLANS 的 subflow**（`plan-execution.json`）：对每个 active plan 跑一遍：
+
 ```
 EXECUTE → CLOSURE_SCRIPT_CHECK → CLOSURE_AUDIT → BUILD_VERIFY
 ```
+
 - EXECUTE：让 agent 按 plan 内容改代码
 - CLOSURE_SCRIPT_CHECK：检查 plan 里规定的脚本是否能跑
 - CLOSURE_AUDIT：审计 plan 是否真的完成（验收标准是否满足）
 - BUILD_VERIFY：跑测试/构建确认没破坏 baseline
 
 **DEEP_AUDIT 的 subflow**（`deep-audit-loop.json`）：
+
 ```
 CHECK_OPEN_AUDITS → MULTI_AUDIT → OPEN_AUDIT → SCAN_NEW_RESULTS
 ```
+
 - CHECK_OPEN_AUDITS：先看有没有遗留的 open audit（之前审计过但没解决的）
 - MULTI_AUDIT：按多维度检查清单审计（设计/测试/架构/路由/安全等）
 - OPEN_AUDIT：开放式找隐藏风险（不被清单限制）
@@ -614,6 +626,7 @@ CHECK_OPEN_AUDITS → MULTI_AUDIT → OPEN_AUDIT → SCAN_NEW_RESULTS
 ### 5.5 maxAuditRounds：审计配额
 
 审计循环不是无限的。`flows/mission-driver.json` 里 `maxAuditRounds: 3` 意思是：
+
 - DEEP_AUDIT 最多跑 3 轮
 - 每轮审计如果发现新问题 → 创建 plan → 下一轮 DRAFT_PLANS → EXEC_PLANS 执行
 - 如果连续 3 轮审计都没新发现，或者所有 plan 都执行完了 → mission 完成
@@ -628,28 +641,30 @@ CHECK_OPEN_AUDITS → MULTI_AUDIT → OPEN_AUDIT → SCAN_NEW_RESULTS
 
 ```json
 {
-  "extends": "base",                       // 继承 base.json
-  "name": "my-mission",                    // mission 名称（唯一）
-  "description": "一段话描述",              // 给 agent 看的使命说明
-  "flowName": "mission-driver",            // 用哪个 flow（默认 mission-driver）
-  "roadmapPath": "docs/roadmaps/roadmap.md",// roadmap 文档路径
-  "plansDir": "docs/plans/my-mission",     // plan 文件存放目录
+  "extends": "base", // 继承 base.json
+  "name": "my-mission", // mission 名称（唯一）
+  "description": "一段话描述", // 给 agent 看的使命说明
+  "flowName": "mission-driver", // 用哪个 flow（默认 mission-driver）
+  "roadmapPath": "docs/roadmaps/roadmap.md", // roadmap 文档路径
+  "plansDir": "docs/plans/my-mission", // plan 文件存放目录
   "planGuide": "docs/plans/00-plan-...md", // plan 编写指南（agent 起草 plan 时参考）
-  "auditsDir": "docs/audits/my-mission",   // 审计报告存放目录
-  "contextDir": "docs/context",            // 项目上下文目录（agent 启动时读）
-  "moduleDir": "tools/my-module",          // 目标模块根目录（agent 改代码的范围）
-  "commands": {                            // 验证命令
+  "auditsDir": "docs/audits/my-mission", // 审计报告存放目录
+  "contextDir": "docs/context", // 项目上下文目录（agent 启动时读）
+  "moduleDir": "tools/my-module", // 目标模块根目录（agent 改代码的范围）
+  "commands": {
+    // 验证命令
     "test": "pnpm test",
     "build": "pnpm build",
     "lint": "pnpm lint",
     "typecheck": "pnpm typecheck",
-    "check": ""                             // 可选：CHECK 的确定性状态门；留空/省略 = git 冲突标记兜底
+    "check": "" // 可选：CHECK 的确定性状态门；留空/省略 = git 冲突标记兜底
   },
-  "prompts": {                             // 审计 prompt 模板路径
+  "prompts": {
+    // 审计 prompt 模板路径
     "multiAudit": "docs/skills/common/multi-dimensional-audit-prompt.md",
     "openAudit": "docs/skills/common/open-ended-audit-prompt.md"
   },
-  "commitFormat": "feat(<scope>): <desc>"  // commit message 格式
+  "commitFormat": "feat(<scope>): <desc>" // commit message 格式
 }
 ```
 
@@ -690,7 +705,11 @@ mission 通过 `"extends": "base"` 继承（浅合并：嵌套对象整体替换
         "retry": { "retry": "START", "maxRetries": 3 }
       }
     },
-    "END": { "type": "agent", "promptPath": "prompts/end.md", "transitions": { "ok": { "done": "completed" } } }
+    "END": {
+      "type": "agent",
+      "promptPath": "prompts/end.md",
+      "transitions": { "ok": { "done": "completed" } }
+    }
   }
 }
 ```
@@ -755,10 +774,10 @@ cat _tmp/<runId>/run-state.json | grep currentStep
 ### 任务跑着跑着卡住了？
 
 看 [`TROUBLESHOOTING.md`](../TROUBLESHOOTING.md)。先快速判断：
+
 1. step 进程还活着吗？（`ps aux | grep opencode`）
 2. step 日志还在长吗？（`tail -f _tmp/<runId>/oc-<STEP>-*.log`）
 3. 网络请求还挂着吗？（模型 API 可能限流）
-
 
 ### 两个 mission 能同时跑吗？
 
@@ -767,6 +786,7 @@ cat _tmp/<runId>/run-state.json | grep currentStep
 ### 怎么看 agent 在干什么？
 
 三种方式：
+
 1. Monitor dashboard 的 log viewer（最直观）
 2. `tail -f _tmp/<runId>/<mission-name>.log`（看 step 转换/心跳）
 3. `tail -f _tmp/<runId>/oc-<STEP>-*.log`（看具体 step 的 agent 输出）

@@ -32,12 +32,12 @@
  * @throws {Error} when a referenced environment variable is not set
  */
 export function resolveEnvSecrets(config) {
-  if (!config || typeof config !== "object") return config;
+  if (!config || typeof config !== 'object') return config;
 
   for (const key of Object.keys(config)) {
     const val = config[key];
 
-    if (key.endsWith("Env") && typeof val === "string" && val.length > 0) {
+    if (key.endsWith('Env') && typeof val === 'string' && val.length > 0) {
       const baseKey = key.slice(0, -3); // strip "Env" suffix
       const secret = process.env[val];
       if (secret === undefined) {
@@ -47,7 +47,7 @@ export function resolveEnvSecrets(config) {
         );
       }
       config[baseKey] = secret;
-    } else if (val && typeof val === "object" && !Array.isArray(val)) {
+    } else if (val && typeof val === 'object' && !Array.isArray(val)) {
       resolveEnvSecrets(val);
     }
   }

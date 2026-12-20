@@ -1,16 +1,16 @@
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import Components from 'unplugin-vue-components/vite'
-import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
-import { fileURLToPath, URL } from 'node:url'
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import Components from 'unplugin-vue-components/vite';
+import { NaiveUiResolver } from 'unplugin-vue-components/resolvers';
+import { fileURLToPath, URL } from 'node:url';
 
 // Per-worktree dev port (docs/guides/parallel-roadmap-execution.md,
 // "Per-worktree dev-server port"): every agent-session worktree owns a
 // stable, distinct dev port instead of fighting over the fixed 5173.
 // AGE_DEV_PORT env still wins for one-off overrides.
 async function resolveServerPort() {
-  const { allocateDevServerPort } = await import('../../dev-port.mjs')
-  return allocateDevServerPort(fileURLToPath(new URL('../../', import.meta.url)))
+  const { allocateDevServerPort } = await import('../../dev-port.mjs');
+  return allocateDevServerPort(fileURLToPath(new URL('../../', import.meta.url)));
 }
 
 // https://vite.dev/config/
@@ -47,10 +47,10 @@ export default defineConfig(async () => ({
         // (ECharts was removed — the resource view is now a plain table.)
         // Matchers are scoped to node_modules paths so app code is unaffected.
         manualChunks(id) {
-          if (!id.includes('node_modules/')) return
-          if (/node_modules\/@xterm\//.test(id)) return 'xterm'
+          if (!id.includes('node_modules/')) return;
+          if (/node_modules\/@xterm\//.test(id)) return 'xterm';
         },
       },
     },
   },
-}))
+}));

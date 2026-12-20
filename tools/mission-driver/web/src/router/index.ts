@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router';
 
 // FSD §4.1 — history mode. Both views are lazy-loaded so the initial bundle
 // stays small (NFR-3 / NFR-6): RunDetail pulls the xterm chunk, and its
@@ -25,6 +25,6 @@ const router = createRouter({
       component: () => import('@/views/ContextExplorer.vue'),
     },
   ],
-})
+});
 
-export default router
+export default router;

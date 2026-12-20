@@ -153,7 +153,7 @@ export function scanTopLevelLets({ rule, relativePath, content }) {
         continue;
       }
 
-      if (char === '\'' || char === '"' || char === '`') {
+      if (char === "'" || char === '"' || char === '`') {
         inString = true;
         stringQuote = char;
         continue;

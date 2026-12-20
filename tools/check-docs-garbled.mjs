@@ -7,7 +7,9 @@ import { fileURLToPath } from 'url';
 const execFileAsync = promisify(execFile);
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
-const rootDir = process.env.AGE_REPO_ROOT ? path.resolve(process.env.AGE_REPO_ROOT) : path.join(__dirname, '..');
+const rootDir = process.env.AGE_REPO_ROOT
+  ? path.resolve(process.env.AGE_REPO_ROOT)
+  : path.join(__dirname, '..');
 const outputDir = path.join(rootDir, '_tmp', 'docs-garbled-check');
 
 const textExtensions = new Set([
@@ -167,7 +169,11 @@ function scoreOccurrence(type, context) {
     return 5;
   }
 
-  if (type === 'zero-width-space' || type === 'zero-width-non-joiner' || type === 'zero-width-joiner') {
+  if (
+    type === 'zero-width-space' ||
+    type === 'zero-width-non-joiner' ||
+    type === 'zero-width-joiner'
+  ) {
     return 4;
   }
 
@@ -236,7 +242,7 @@ async function scanFile(relativePath) {
   const content = await readFile(absolutePath, 'utf8');
   const occurrences = [];
 
-  for (let index = 0; index < content.length; ) {
+  for (let index = 0; index < content.length;) {
     const codePoint = content.codePointAt(index);
     const character = String.fromCodePoint(codePoint);
     const width = codePoint > 0xffff ? 2 : 1;
@@ -296,13 +302,20 @@ function buildSummary(scannedFileCount, candidates, verdicts) {
     }
   }
 
-  lines.push('', '## Output Files', '', '- `_tmp/docs-garbled-check/candidates.json`', '- `_tmp/docs-garbled-check/verdicts.json`');
+  lines.push(
+    '',
+    '## Output Files',
+    '',
+    '- `_tmp/docs-garbled-check/candidates.json`',
+    '- `_tmp/docs-garbled-check/verdicts.json`',
+  );
 
   return `${lines.join('\n')}\n`;
 }
 
 async function main() {
-  if (process.argv.slice(2).some((arg) => arg !== '--blocking')) throw Error('Usage: check-docs-garbled.mjs [--blocking]');
+  if (process.argv.slice(2).some((arg) => arg !== '--blocking'))
+    throw Error('Usage: check-docs-garbled.mjs [--blocking]');
   await mkdir(outputDir, { recursive: true });
 
   const trackedFiles = await getTrackedDocFiles();
@@ -336,7 +349,10 @@ async function main() {
     };
   });
 
-  await writeFile(path.join(outputDir, 'candidates.json'), `${JSON.stringify(candidates, null, 2)}\n`);
+  await writeFile(
+    path.join(outputDir, 'candidates.json'),
+    `${JSON.stringify(candidates, null, 2)}\n`,
+  );
   await writeFile(path.join(outputDir, 'verdicts.json'), `${JSON.stringify(verdicts, null, 2)}\n`);
   await writeFile(
     path.join(outputDir, 'summary.md'),
@@ -348,7 +364,9 @@ async function main() {
   console.log(`[check-docs-garbled] Candidate files: ${candidates.length}`);
   console.log(`[check-docs-garbled] Likely garbled: ${likelyCount}`);
   console.log(`[check-docs-garbled] Reports written to ${toRelativePath(outputDir)}`);
-  console.log('[check-docs-garbled] Heuristic diagnostic, not proof of clean encoding. Blocking only with --blocking.');
+  console.log(
+    '[check-docs-garbled] Heuristic diagnostic, not proof of clean encoding. Blocking only with --blocking.',
+  );
   if (process.argv.includes('--blocking') && likelyCount) process.exitCode = 1;
 }
 

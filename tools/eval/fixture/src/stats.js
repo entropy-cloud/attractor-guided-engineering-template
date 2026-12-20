@@ -3,12 +3,12 @@ export function sum(values) {
 }
 
 export function average(values) {
-  if (values.length === 0) throw new Error("average of empty list");
+  if (values.length === 0) throw new Error('average of empty list');
   return sum(values) / values.length;
 }
 
 export function median(values) {
-  if (values.length === 0) throw new Error("median of empty list");
+  if (values.length === 0) throw new Error('median of empty list');
   const sorted = [...values].sort();
   const mid = Math.floor(sorted.length / 2);
   if (sorted.length % 2 === 1) return sorted[mid];

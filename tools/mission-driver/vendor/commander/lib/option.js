@@ -182,9 +182,7 @@ export class Option {
     this.argChoices = values.slice();
     this.parseArg = (arg, previous) => {
       if (!this.argChoices.includes(arg)) {
-        throw new InvalidArgumentError(
-          `Allowed choices are ${this.argChoices.join(', ')}.`,
-        );
+        throw new InvalidArgumentError(`Allowed choices are ${this.argChoices.join(', ')}.`);
       }
       if (this.variadic) {
         return this._collectValue(arg, previous);
@@ -338,8 +336,7 @@ function splitOptionFlags(flags) {
   if (shortFlagExp.test(flagParts[0])) shortFlag = flagParts.shift();
   if (longFlagExp.test(flagParts[0])) longFlag = flagParts.shift();
   // Long then short. Rarely used but fine.
-  if (!shortFlag && shortFlagExp.test(flagParts[0]))
-    shortFlag = flagParts.shift();
+  if (!shortFlag && shortFlagExp.test(flagParts[0])) shortFlag = flagParts.shift();
   // Allow two long flags, like '--ws, --workspace'
   // This is the supported way to have a shortish option flag.
   if (!shortFlag && longFlagExp.test(flagParts[0])) {
@@ -369,9 +366,7 @@ function splitOptionFlags(flags) {
 - unrecognised flag format`);
   }
   if (shortFlag === undefined && longFlag === undefined)
-    throw new Error(
-      `option creation failed due to no flags found in '${flags}'.`,
-    );
+    throw new Error(`option creation failed due to no flags found in '${flags}'.`);
 
   return { shortFlag, longFlag };
 }

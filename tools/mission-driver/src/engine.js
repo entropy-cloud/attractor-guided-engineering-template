@@ -1,11 +1,19 @@
-import { appendFileSync, existsSync, readFileSync, writeFileSync, renameSync, readdirSync, mkdirSync } from "node:fs";
-import { resolve, basename, isAbsolute, dirname, win32 } from "node:path";
-import { snapshot as sysSnapshot } from "./sys-snapshot.mjs";
-import { reapStartupOrphans } from "./reap-orphans.mjs";
-import { registerActiveRun } from "./active-run-registry.mjs";
-import { getAllProcesses } from "./platform.mjs";
-import { evaluateExpression, isExpression, resolveTemplateVars } from "./expression.mjs";
-import { roadmapAllDone } from "./roadmap-check.mjs";
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  renameSync,
+  readdirSync,
+  mkdirSync,
+} from 'node:fs';
+import { resolve, basename, isAbsolute, dirname, win32 } from 'node:path';
+import { snapshot as sysSnapshot } from './sys-snapshot.mjs';
+import { reapStartupOrphans } from './reap-orphans.mjs';
+import { registerActiveRun } from './active-run-registry.mjs';
+import { getAllProcesses } from './platform.mjs';
+import { evaluateExpression, isExpression, resolveTemplateVars } from './expression.mjs';
+import { roadmapAllDone } from './roadmap-check.mjs';
 /** Backoff helper for retry after short-duration failures (likely rate-limited). */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -16,7 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const basenameXp = (p) => win32.basename(p);
 
 function localTimeStr(d = new Date()) {
-  const pad = (n) => String(n).padStart(2, "0");
+  const pad = (n) => String(n).padStart(2, '0');
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
@@ -31,7 +39,7 @@ function durationStr(ms) {
 }
 
 export function extractTag(text, tagName) {
-  const re = new RegExp(`<${tagName}>([^<]+)</${tagName}>`, "g");
+  const re = new RegExp(`<${tagName}>([^<]+)</${tagName}>`, 'g');
   const matches = [...text.matchAll(re)];
   if (matches.length === 0) return null;
   return matches[matches.length - 1][1].toLowerCase().trim();
@@ -44,8 +52,8 @@ export function extractTag(text, tagName) {
 // by backtick fences). Value still takes the last match and is lowercased/trimmed,
 // matching extractTag semantics. Does NOT replace extractTag (strict path kept).
 export function extractTagTolerant(text, tagName) {
-  const escaped = String(tagName).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`<\\s*${escaped}\\s*>([^<]+)<\\s*/\\s*${escaped}\\s*>`, "gi");
+  const escaped = String(tagName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`<\\s*${escaped}\\s*>([^<]+)<\\s*/\\s*${escaped}\\s*>`, 'gi');
   const matches = [...text.matchAll(re)];
   if (matches.length === 0) return null;
   return matches[matches.length - 1][1].toLowerCase().trim();
@@ -66,12 +74,13 @@ export function extractTagTolerant(text, tagName) {
 // extraction both fail, as a last-resort before the LLM fallback.
 export function extractTagFuzzy(text, validValues) {
   if (!validValues || validValues.length === 0) return null;
-  const valuePattern = validValues
-    .map(v => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|");
+  const valuePattern = validValues.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   // Independent open/close tag names (no backreference) so a mismatched-but-
   // clearly-a-result-tag pair is still recovered. Value ∈ whitelist keeps it safe.
-  const re = new RegExp(`<[A-Za-z][A-Za-z_]{4,}>\\s*(${valuePattern})\\s*</[A-Za-z][A-Za-z_]{4,}>`, "g");
+  const re = new RegExp(
+    `<[A-Za-z][A-Za-z_]{4,}>\\s*(${valuePattern})\\s*</[A-Za-z][A-Za-z_]{4,}>`,
+    'g',
+  );
   const matches = [...text.matchAll(re)];
   if (matches.length === 0) return null;
   return matches[matches.length - 1][1].toLowerCase().trim();
@@ -87,16 +96,18 @@ export function extractTagFuzzy(text, validValues) {
 // \t \n \r which are meaningful whitespace). Idempotent: stripping an already-
 // clean string is a no-op.
 export function stripAnsiControl(text) {
-  if (!text) return "";
-  return String(text)
-    // CSI: ESC [ <params> <intermediate>* <final letter>
-    .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "")
-    // OSC: ESC ] ... terminated by BEL (\x07) or ST (ESC \)
-    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")
-    // Other two-char ESC sequences (ESC X) not caught above
-    .replace(/\x1b[@-_]/g, "")
-    // Stray C0 control chars except HT(\t=0x09) LF(\n=0x0a) CR(\r=0x0d)
-    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "");
+  if (!text) return '';
+  return (
+    String(text)
+      // CSI: ESC [ <params> <intermediate>* <final letter>
+      .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
+      // OSC: ESC ] ... terminated by BEL (\x07) or ST (ESC \)
+      .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+      // Other two-char ESC sequences (ESC X) not caught above
+      .replace(/\x1b[@-_]/g, '')
+      // Stray C0 control chars except HT(\t=0x09) LF(\n=0x0a) CR(\r=0x0d)
+      .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
+  );
 }
 
 function extractXmlBlock(text, tagName) {
@@ -125,15 +136,21 @@ export function boundPromptSize(prompt, opts = {}) {
   if (!prompt) return prompt;
   const max = opts.maxBytes != null ? opts.maxBytes : PROMPT_MAX_BYTES;
   const keep = opts.keepBytes != null ? opts.keepBytes : PROMPT_KEEP_BYTES;
-  const len = Buffer.byteLength(prompt, "utf8");
+  const len = Buffer.byteLength(prompt, 'utf8');
   if (len <= max) return prompt;
-  const head = Buffer.from(prompt, "utf8").slice(0, keep).toString("utf8");
-  const tail = Buffer.from(prompt, "utf8").slice(-keep).toString("utf8");
-  const dropped = len - Buffer.byteLength(head, "utf8") - Buffer.byteLength(tail, "utf8");
+  const head = Buffer.from(prompt, 'utf8').slice(0, keep).toString('utf8');
+  const tail = Buffer.from(prompt, 'utf8').slice(-keep).toString('utf8');
+  const dropped = len - Buffer.byteLength(head, 'utf8') - Buffer.byteLength(tail, 'utf8');
   const marker = `\n\n[... PROMPT TRUNCATED: dropped ~${dropped} middle bytes to stay under the ${max}-byte budget. Head and tail retained; the AI_STEP_RESULT contract at the end is intact. ...]\n\n`;
   const bounded = head + marker + tail;
-  if (typeof opts.onTruncate === "function") {
-    try { opts.onTruncate({ originalBytes: len, boundedBytes: Buffer.byteLength(bounded, "utf8"), droppedBytes: dropped }); } catch {}
+  if (typeof opts.onTruncate === 'function') {
+    try {
+      opts.onTruncate({
+        originalBytes: len,
+        boundedBytes: Buffer.byteLength(bounded, 'utf8'),
+        droppedBytes: dropped,
+      });
+    } catch {}
   }
   return bounded;
 }
@@ -195,7 +212,7 @@ const QUOTA_EXHAUSTION_SIGS = [
  * @returns {string|null} the matched signature source (truthy = transient), or null.
  */
 export function isTransientProviderError({ exitCode, stderrTail, stepDurMs, logLen } = {}) {
-  const stderr = stderrTail ? String(stderrTail) : "";
+  const stderr = stderrTail ? String(stderrTail) : '';
   if (!stderr) return null;
   for (const re of TRANSIENT_PROVIDER_SIGS) {
     if (re.test(stderr)) return re.source;
@@ -211,7 +228,7 @@ export function isTransientProviderError({ exitCode, stderrTail, stepDurMs, logL
  * (truthy = quota exhaustion), or null.
  */
 export function isQuotaExhaustion(stderrTail) {
-  const stderr = stderrTail ? String(stderrTail) : "";
+  const stderr = stderrTail ? String(stderrTail) : '';
   if (!stderr) return null;
   for (const re of QUOTA_EXHAUSTION_SIGS) {
     if (re.test(stderr)) return re.source;
@@ -236,7 +253,7 @@ const QUOTA_RESET_ISO_RE = /20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|
  * returns null too (stale message — fall back to the fixed wait).
  */
 export function extractQuotaResetTime(stderrTail) {
-  const stderr = stderrTail ? String(stderrTail) : "";
+  const stderr = stderrTail ? String(stderrTail) : '';
   if (!stderr || !QUOTA_RESET_PROXIMITY_RE.test(stderr)) return null;
   const now = Date.now();
   const iso = stderr.match(QUOTA_RESET_ISO_RE);
@@ -246,7 +263,9 @@ export function extractQuotaResetTime(stderrTail) {
   }
   const local = stderr.match(QUOTA_RESET_LOCAL_RE);
   if (local) {
-    const t = Date.parse(`${local[1]} ${local[2]}` + (local[2].split(":").length === 2 ? ":00" : ""));
+    const t = Date.parse(
+      `${local[1]} ${local[2]}` + (local[2].split(':').length === 2 ? ':00' : ''),
+    );
     if (Number.isFinite(t) && t > now) return t;
   }
   return null;
@@ -267,11 +286,11 @@ export function quotaWaitMs(stderrTail, cfg = {}, now = Date.now()) {
 
 /** Strip the executor-written "# ..." header lines; return the real body text. */
 function bodyAfterHeader(text) {
-  if (!text) return "";
+  if (!text) return '';
   return String(text)
     .split(/\r?\n/)
     .filter((l) => l.trim().length > 0 && !/^#/.test(l))
-    .join("\n")
+    .join('\n')
     .trim();
 }
 
@@ -306,7 +325,7 @@ function firstNonRetryTarget(stepDef) {
     if (o.goto && !o.retry) return { goto: o.goto };
     if (o.done) return { done: o.done };
   }
-  return { done: "completed" };
+  return { done: 'completed' };
 }
 
 export class FlowEngine {
@@ -339,7 +358,9 @@ export class FlowEngine {
     console.log(line);
     const logFile = this.delegates.logFile;
     if (logFile) {
-      try { appendFileSync(logFile, line + "\n"); } catch {}
+      try {
+        appendFileSync(logFile, line + '\n');
+      } catch {}
     }
   }
 
@@ -379,7 +400,7 @@ export class FlowEngine {
     try {
       mkdirSync(dirname(filePath), { recursive: true });
       const header = `[${localTimeStr()}] Script step: ${stepName}\n[${localTimeStr()}] Result: ${marker}\n\n`;
-      writeFileSync(filePath, header + text + "\n");
+      writeFileSync(filePath, header + text + '\n');
     } catch {}
     return filePath;
   }
@@ -391,16 +412,23 @@ export class FlowEngine {
     if (cfg.subflowId) {
       return resolve(cfg.runDir, `run-state-${cfg.subflowId}.json`);
     }
-    return resolve(cfg.runDir, "run-state.json");
+    return resolve(cfg.runDir, 'run-state.json');
   }
 
   _listPlans() {
     const cfg = this.delegates.config || {};
-    const plansDir = cfg.mission && cfg.mission.plansDir && cfg.projectRoot
-      ? resolve(cfg.projectRoot, cfg.mission.plansDir) : null;
+    const plansDir =
+      cfg.mission && cfg.mission.plansDir && cfg.projectRoot
+        ? resolve(cfg.projectRoot, cfg.mission.plansDir)
+        : null;
     if (!plansDir) return [];
-    try { return readdirSync(plansDir).filter((f) => f.endsWith(".md")).sort(); }
-    catch { return []; }
+    try {
+      return readdirSync(plansDir)
+        .filter((f) => f.endsWith('.md'))
+        .sort();
+    } catch {
+      return [];
+    }
   }
 
   _initWorkflow() {
@@ -414,7 +442,7 @@ export class FlowEngine {
       // run-state.json without this field fall back to a conservative time
       // threshold in reconcileStaleRuns (backward compatible).
       pid: process.pid,
-      status: "running",
+      status: 'running',
       startedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       endedAt: null,
@@ -442,7 +470,7 @@ export class FlowEngine {
   }
 
   _wfOpen(name, visits) {
-    this._wfClose(null, this._wfCurrent ? "continued" : null);
+    this._wfClose(null, this._wfCurrent ? 'continued' : null);
     this._wfCurrent = { name, visits, startedAt: Date.now(), plansBefore: this._listPlans() };
     if (this.workflow) {
       this.workflow.currentStep = name;
@@ -455,14 +483,16 @@ export class FlowEngine {
       // a mid-audit crash leaves run-state reflecting "round N in progress".
       // The maxAuditRounds gate (run()) reads the PRE-increment value with
       // `>=`, see design §5.2 写法 2.
-      if ((this.delegates.config || {}).isSubflow !== true
-        && name === (this.flow.auditEntry || this.flow.entry)) {
+      if (
+        (this.delegates.config || {}).isSubflow !== true &&
+        name === (this.flow.auditEntry || this.flow.entry)
+      ) {
         this.workflow.auditRound = (this.workflow.auditRound || 0) + 1;
       }
       const stepDef = (this.flow.steps && this.flow.steps[name]) || {};
       const entry = {
         name,
-        status: "running",
+        status: 'running',
         visits,
         startedAt: new Date(this._wfCurrent.startedAt).toISOString(),
         endedAt: null,
@@ -471,8 +501,8 @@ export class FlowEngine {
         produced: [],
         sessionId: null,
       };
-      if (stepDef.type === "subflow") {
-        entry.type = "subflow";
+      if (stepDef.type === 'subflow') {
+        entry.type = 'subflow';
         entry.subflowRuns = [];
       }
       this.workflow.steps.push(entry);
@@ -494,7 +524,11 @@ export class FlowEngine {
     // that would otherwise overwrite the live values with null.
     let replaceIdx = -1;
     for (let i = steps.length - 1; i >= 0; i--) {
-      if (steps[i].name === c.name && steps[i].visits === c.visits && steps[i].status === "running") {
+      if (
+        steps[i].name === c.name &&
+        steps[i].visits === c.visits &&
+        steps[i].status === 'running'
+      ) {
         replaceIdx = i;
         break;
       }
@@ -502,7 +536,7 @@ export class FlowEngine {
     const live = replaceIdx >= 0 ? steps[replaceIdx] : null;
     const record = {
       name: c.name,
-      status: status || "completed",
+      status: status || 'completed',
       visits: c.visits,
       startedAt: new Date(c.startedAt).toISOString(),
       endedAt: new Date(now).toISOString(),
@@ -545,7 +579,11 @@ export class FlowEngine {
     // single_step_done → exit code 0, i.e. success). The top-level workflow
     // status below stays as the original `status` value, preserving the
     // single_step_done vs completed distinction for monitor / consumers.
-    if (this._wfCurrent) this._wfClose(null, (status === "completed" || status === "single_step_done") ? "completed" : "failed");
+    if (this._wfCurrent)
+      this._wfClose(
+        null,
+        status === 'completed' || status === 'single_step_done' ? 'completed' : 'failed',
+      );
     this.workflow.status = status;
     this.workflow.endedAt = new Date().toISOString();
     this.workflow.updatedAt = new Date().toISOString();
@@ -557,8 +595,8 @@ export class FlowEngine {
     const file = this._workflowFile();
     if (!file) return;
     try {
-      const tmp = file + ".tmp";
-      writeFileSync(tmp, JSON.stringify(this.workflow, null, 2) + "\n", "utf8");
+      const tmp = file + '.tmp';
+      writeFileSync(tmp, JSON.stringify(this.workflow, null, 2) + '\n', 'utf8');
       renameSync(tmp, file);
     } catch {}
   }
@@ -582,7 +620,7 @@ export class FlowEngine {
     if (!this.workflow) return;
     const steps = this.workflow.steps;
     for (let i = steps.length - 1; i >= 0; i--) {
-      if (steps[i].name === stepName && steps[i].status === "running") {
+      if (steps[i].name === stepName && steps[i].status === 'running') {
         if (logFile) steps[i].logFile = basenameXp(logFile);
         if (promptFile) steps[i].promptFile = basenameXp(promptFile);
         if (sessionId) steps[i].sessionId = sessionId;
@@ -605,7 +643,11 @@ export class FlowEngine {
     if (!this.workflow) return;
     const steps = this.workflow.steps;
     for (let i = steps.length - 1; i >= 0; i--) {
-      if (steps[i].name === stepName && steps[i].visits === visits && steps[i].status === "running") {
+      if (
+        steps[i].name === stepName &&
+        steps[i].visits === visits &&
+        steps[i].status === 'running'
+      ) {
         if (!Array.isArray(steps[i].subflowRuns)) steps[i].subflowRuns = [];
         steps[i].subflowRuns.push(run);
         this.workflow.updatedAt = new Date().toISOString();
@@ -626,7 +668,7 @@ export class FlowEngine {
         flowName: this.flow?.name || null,
         ...data,
       };
-      appendFileSync(this.eventsFile, JSON.stringify(event) + "\n");
+      appendFileSync(this.eventsFile, JSON.stringify(event) + '\n');
     } catch {}
   }
 
@@ -638,38 +680,40 @@ export class FlowEngine {
     const file = resolve(cfg.missionsDir, `${cfg.missionName}.json`);
     try {
       if (!existsSync(file)) return;
-      const obj = JSON.parse(readFileSync(file, "utf8"));
+      const obj = JSON.parse(readFileSync(file, 'utf8'));
       if (obj && obj.workflow) {
         delete obj.workflow;
-        const tmp = file + ".tmp";
-        writeFileSync(tmp, JSON.stringify(obj, null, 2) + "\n", "utf8");
+        const tmp = file + '.tmp';
+        writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n', 'utf8');
         renameSync(tmp, file);
       }
     } catch {}
   }
 
-   // mdo-3 Phase 3: terminal-state postmortem hook removed — postmortem is
-   // now manual-only via `node src/main.js analyze [runId]`.
-   async _result(status, stepCount, marker) {
-      const finalStatus = this._reconcileTerminal(status);
-      try { this._finalizeWorkflow(finalStatus); } catch {}
-      try {
-        this._emitEvent("run_completed", {
-          status: finalStatus,
-          stepCount,
-          elapsed: this.startTime ? durationStr(Date.now() - this.startTime) : "N/A",
-          marker: marker || null,
-        });
-      } catch {}
-
-      return {
+  // mdo-3 Phase 3: terminal-state postmortem hook removed — postmortem is
+  // now manual-only via `node src/main.js analyze [runId]`.
+  async _result(status, stepCount, marker) {
+    const finalStatus = this._reconcileTerminal(status);
+    try {
+      this._finalizeWorkflow(finalStatus);
+    } catch {}
+    try {
+      this._emitEvent('run_completed', {
         status: finalStatus,
         stepCount,
+        elapsed: this.startTime ? durationStr(Date.now() - this.startTime) : 'N/A',
         marker: marker || null,
-        elapsed: this.startTime ? durationStr(Date.now() - this.startTime) : "N/A",
-        history: this.logEntries,
-      };
-    }
+      });
+    } catch {}
+
+    return {
+      status: finalStatus,
+      stepCount,
+      marker: marker || null,
+      elapsed: this.startTime ? durationStr(Date.now() - this.startTime) : 'N/A',
+      history: this.logEntries,
+    };
+  }
 
   // Terminal reconciliation (§1.4-4): a fully-completed mission must not be
   // reported as failed just because a single terminal-step marker was lost (e.g.
@@ -679,7 +723,13 @@ export class FlowEngine {
   // `reconcileOnTerminal: true` so SUBflows (plan-execution / deep-audit-loop)
   // — which legitimately fail — are never masked.
   _reconcileTerminal(status) {
-    const FAILISH = new Set(["failed", "max_cycles", "max_retries", "max_total_steps", "ping_pong"]);
+    const FAILISH = new Set([
+      'failed',
+      'max_cycles',
+      'max_retries',
+      'max_total_steps',
+      'ping_pong',
+    ]);
     if (!this.flow?.reconcileOnTerminal || !FAILISH.has(status)) return status;
     try {
       const ap = this.expressionFuncs?.activePlans?.() || [];
@@ -690,23 +740,23 @@ export class FlowEngine {
       const vars = this.delegates?.vars || {};
       const roadmapPath = vars.roadmapPath;
       if (!roadmapPath) return status;
-      const projectRoot = vars.projectRoot || this.delegates?.config?.projectRoot || ".";
+      const projectRoot = vars.projectRoot || this.delegates?.config?.projectRoot || '.';
       const abs = isAbsolute(roadmapPath) ? roadmapPath : resolve(projectRoot, roadmapPath);
       if (!existsSync(abs)) return status;
-      if (!roadmapAllDone(readFileSync(abs, "utf8"))) return status;
+      if (!roadmapAllDone(readFileSync(abs, 'utf8'))) return status;
 
       this._log(
         `  reconciliation: engine terminal "${status}" but roadmap is 100% done, ` +
-        `no active/draft plans, no open audits → downgrading to "completed"`,
+          `no active/draft plans, no open audits → downgrading to "completed"`,
       );
       try {
-        this._emitEvent("reconciled", {
+        this._emitEvent('reconciled', {
           from: status,
-          to: "completed",
-          reason: "roadmap complete, no pending plans or open audits",
+          to: 'completed',
+          reason: 'roadmap complete, no pending plans or open audits',
         });
       } catch {}
-      return "completed";
+      return 'completed';
     } catch (e) {
       this._log(`  reconciliation check failed (${e.message}) — keeping "${status}"`);
       return status;
@@ -729,7 +779,7 @@ export class FlowEngine {
     const auditEntry = this.flow?.auditEntry;
     if (!auditEntry) return false;
     if (!transition || transition.goto !== auditEntry) return false;
-    if (marker !== "nothing") return false;
+    if (marker !== 'nothing') return false;
     const ap = this.expressionFuncs?.activePlans?.() || [];
     const oa = this.expressionFuncs?.openAudits?.() || [];
     const round = (this.workflow && this.workflow.auditRound) || 0;
@@ -749,7 +799,7 @@ export class FlowEngine {
   }
 
   _templateVar(str, vars) {
-    if (typeof str !== "string") return str;
+    if (typeof str !== 'string') return str;
     const resolved = resolveTemplateVars(str, vars);
     if (/\{\{(\w+)\}\}/.test(resolved)) {
       const m = resolved.match(/\{\{(\w+)\}\}/);
@@ -759,13 +809,13 @@ export class FlowEngine {
   }
 
   _buildPrompt(stepName, stepDef) {
-    let prompt = stepDef.prompt || "";
+    let prompt = stepDef.prompt || '';
     const allVars = { ...(this.delegates.vars || {}), ...Object.fromEntries(this.flowVars) };
     prompt = this._templateVar(prompt, allVars);
 
     const buf = this.appendBuffers.get(stepName);
     if (buf) {
-      prompt += "\n" + buf;
+      prompt += '\n' + buf;
     }
     // mdr-3 Phase 3: enforce the prompt size guard AFTER all appends are folded
     // in, so an unbounded closure-audit feedback block (full npm-test stdout)
@@ -773,9 +823,16 @@ export class FlowEngine {
     // boundPromptSize for the threshold rationale.
     return boundPromptSize(prompt, {
       onTruncate: (info) => {
-        this._log(`  [PROMPT_GUARD] ${stepName} prompt ${info.originalBytes}B → ${info.boundedBytes}B (dropped ~${info.droppedBytes}B middle)`);
+        this._log(
+          `  [PROMPT_GUARD] ${stepName} prompt ${info.originalBytes}B → ${info.boundedBytes}B (dropped ~${info.droppedBytes}B middle)`,
+        );
         try {
-          this._emitEvent("prompt_truncated", { step: stepName, originalBytes: info.originalBytes, boundedBytes: info.boundedBytes, droppedBytes: info.droppedBytes });
+          this._emitEvent('prompt_truncated', {
+            step: stepName,
+            originalBytes: info.originalBytes,
+            boundedBytes: info.boundedBytes,
+            droppedBytes: info.droppedBytes,
+          });
         } catch {}
       },
     });
@@ -795,23 +852,27 @@ export class FlowEngine {
   }
 
   _fileExists(path) {
-    try { return existsSync(path); } catch { return false; }
+    try {
+      return existsSync(path);
+    } catch {
+      return false;
+    }
   }
 
   _evaluateCondition(condition, vars) {
     if (condition === undefined || condition === null) return true;
-    if (typeof condition === "boolean") return condition;
-    if (typeof condition === "string") {
+    if (typeof condition === 'boolean') return condition;
+    if (typeof condition === 'string') {
       return !!evaluateExpression(condition, vars, this.expressionFuncs);
     }
-    if (typeof condition === "object") {
-      const val = vars[condition.var] !== undefined ? vars[condition.var] : "";
+    if (typeof condition === 'object') {
+      const val = vars[condition.var] !== undefined ? vars[condition.var] : '';
       const strVal = String(val);
-      if (condition.present) return strVal !== "";
-      if (condition.empty) return strVal === "";
+      if (condition.present) return strVal !== '';
+      if (condition.empty) return strVal === '';
       if (condition.eq !== undefined) return strVal === String(condition.eq);
       if (condition.ne !== undefined) return strVal !== String(condition.ne);
-      return strVal !== "";
+      return strVal !== '';
     }
     return true;
   }
@@ -830,7 +891,7 @@ export class FlowEngine {
     if (transitions[marker]) return marker;
     const alias = this._markerAliases()[marker];
     if (alias && transitions[alias]) return alias;
-    if (marker && typeof marker === "string") {
+    if (marker && typeof marker === 'string') {
       const lower = marker.toLowerCase();
       for (const key of Object.keys(transitions)) {
         if (key.toLowerCase() === lower) return key;
@@ -849,14 +910,31 @@ export class FlowEngine {
     // dsh-plugin M1-WI1: agent steps run through the named StepExecutor seam
     // (delegates.executor.executeAgent — signature identical to the legacy
     // delegates.runAgent; ProcessExecutor forwards 1:1 to the runner).
-    const result = await this.delegates.executor.executeAgent(stepName, prompt, stepDef.system || "", sessionId, undefined, agentOpts);
+    const result = await this.delegates.executor.executeAgent(
+      stepName,
+      prompt,
+      stepDef.system || '',
+      sessionId,
+      undefined,
+      agentOpts,
+    );
     if (result && result.sessionId) this.lastSessionId = result.sessionId;
 
     if (!result || !result.text) {
       // mdr-1: propagate exit code / errorTail / stderrTail so the main-loop
       // failure diagnosis (and Phase 2/3 classification) can read them even on
       // the empty-output short-circuit path (previously dropped here).
-      return { marker: null, vars: {}, ok: !!result?.ok, text: result?.text || "", sessionId: result?.sessionId || null, exitCode: result?.exitCode, errorTail: result?.errorTail, stderrTail: result?.stderrTail, logFile: result?.logFile || null };
+      return {
+        marker: null,
+        vars: {},
+        ok: !!result?.ok,
+        text: result?.text || '',
+        sessionId: result?.sessionId || null,
+        exitCode: result?.exitCode,
+        errorTail: result?.errorTail,
+        stderrTail: result?.stderrTail,
+        logFile: result?.logFile || null,
+      };
     }
 
     // mdr-2 Phase 1: strip ANSI escape sequences + stray control chars from the
@@ -871,7 +949,7 @@ export class FlowEngine {
     const vars = this._extractFlowVars(cleanText);
 
     let marker = null;
-    const rTag = stepDef.resultTag || "AI_STEP_RESULT";
+    const rTag = stepDef.resultTag || 'AI_STEP_RESULT';
     marker = extractTag(cleanText, rTag);
     // OPT-2: strict extract missed — try tolerant regex (case/whitespace/fence)
     // before resorting to the expensive runParseAgent LLM fallback.
@@ -901,8 +979,20 @@ export class FlowEngine {
     if (!marker) {
       const body = bodyAfterHeader(cleanText);
       if (body.length < PARSE_MIN_BODY_CHARS) {
-        this._log(`  output is header-only/empty (${body.length} chars body) — skipping parse fallback`);
-        return { marker: null, vars, ok: result.ok, text: result.text, sessionId: result.sessionId || null, exitCode: result.exitCode, errorTail: result.errorTail, stderrTail: result.stderrTail, logFile: result.logFile || null };
+        this._log(
+          `  output is header-only/empty (${body.length} chars body) — skipping parse fallback`,
+        );
+        return {
+          marker: null,
+          vars,
+          ok: result.ok,
+          text: result.text,
+          sessionId: result.sessionId || null,
+          exitCode: result.exitCode,
+          errorTail: result.errorTail,
+          stderrTail: result.stderrTail,
+          logFile: result.logFile || null,
+        };
       }
     }
 
@@ -913,20 +1003,22 @@ export class FlowEngine {
     if (!marker && this.delegates.executor) {
       const parsePrompt = [
         `No <${rTag}> tag found in output. Read the AI output below and infer the result.`,
-        `Expected values: ${Object.keys(stepDef.transitions || {}).join(", ")}`,
+        `Expected values: ${Object.keys(stepDef.transitions || {}).join(', ')}`,
         `Output only <${rTag}>value</${rTag}> format, nothing else.`,
         ``,
         `AI output:`,
         cleanText,
-      ].join("\n");
+      ].join('\n');
       const retry = await this.delegates.executor.executeParseAgent(
-        `parse-${rTag}`, parsePrompt, stepDef.system || "",
+        `parse-${rTag}`,
+        parsePrompt,
+        stepDef.system || '',
       );
       // The parse agent can itself emit a typo'd / mismatched tag, and its output
       // may carry ANSI coloring. Strip + reuse the full strict → tolerant → fuzzy
       // chain instead of a bare strict extract, so the fallback is not defeated by
       // the same class of tag typo / ANSI noise it is meant to cure (mdr-2 Phase 1).
-      const retryClean = stripAnsiControl(retry?.text || "");
+      const retryClean = stripAnsiControl(retry?.text || '');
       marker = extractTag(retryClean, rTag) || extractTagTolerant(retryClean, rTag);
       if (!marker) {
         const transitions = stepDef.transitions || {};
@@ -946,7 +1038,12 @@ export class FlowEngine {
     if (marker) {
       if (!transitions[marker]) {
         marker = await this._runCorrectionAgent(
-          marker, result.text, rTag, transitions, stepDef, this.lastSessionId,
+          marker,
+          result.text,
+          rTag,
+          transitions,
+          stepDef,
+          this.lastSessionId,
         );
       }
     }
@@ -962,9 +1059,19 @@ export class FlowEngine {
     // "transition-valid marker": a null or invalid marker keeps the original ok
     // so real failures still route to onError (memory L003). Recovering
     // arbitrary noise never sets ok=true (Decision: 否决"恢复出任意 marker 即 ok")。
-    const resolvedOk = (marker && transitions[marker]) ? true : result.ok;
+    const resolvedOk = marker && transitions[marker] ? true : result.ok;
 
-    return { marker, vars, ok: resolvedOk, text: result.text, sessionId: result.sessionId || null, logFile: result.logFile || null, exitCode: result.exitCode, errorTail: result.errorTail, stderrTail: result.stderrTail };
+    return {
+      marker,
+      vars,
+      ok: resolvedOk,
+      text: result.text,
+      sessionId: result.sessionId || null,
+      logFile: result.logFile || null,
+      exitCode: result.exitCode,
+      errorTail: result.errorTail,
+      stderrTail: result.stderrTail,
+    };
   }
 
   async _runCorrectionAgent(marker, resultText, resultTag, transitions, stepDef, sessionId) {
@@ -972,20 +1079,25 @@ export class FlowEngine {
     let currentMarker = marker;
 
     for (let i = 0; i < maxRetries; i++) {
-      const validValues = Object.keys(transitions).join(", ");
-      this._log(`  marker "${currentMarker}" not in transitions, correction retry ${i + 1}/${maxRetries} (session=${sessionId ? sessionId.slice(0, 20) + "..." : "none"})`);
+      const validValues = Object.keys(transitions).join(', ');
+      this._log(
+        `  marker "${currentMarker}" not in transitions, correction retry ${i + 1}/${maxRetries} (session=${sessionId ? sessionId.slice(0, 20) + '...' : 'none'})`,
+      );
 
       const correctionPrompt = [
         `The value "${currentMarker}" in the <${resultTag}> tag from your last output is not valid.`,
         `Valid values are: ${validValues}`,
         `Output only <${resultTag}>valid_value</${resultTag}>, nothing else.`,
-      ].join("\n");
+      ].join('\n');
 
       try {
         // OPT-3: correction is a lightweight classification task — route it
         // through runParseAgent (cheap parseModel) instead of the main runAgent.
         const corrected = await this.delegates.executor.executeParseAgent(
-          `correct-${i + 1}`, correctionPrompt, stepDef.system || "", sessionId,
+          `correct-${i + 1}`,
+          correctionPrompt,
+          stepDef.system || '',
+          sessionId,
         );
         if (corrected && corrected.text) {
           const newMarker = extractTag(corrected.text, resultTag);
@@ -1006,14 +1118,16 @@ export class FlowEngine {
   }
 
   async _executeToolStep(stepName, stepDef) {
-    const command = this._templateVar(stepDef.command || "", this.delegates.vars || {});
+    const command = this._templateVar(stepDef.command || '', this.delegates.vars || {});
     const timeout = stepDef.timeout || 0;
-    const delegateResult = await this.delegates.executor.executeTool(stepName, command, { timeout });
+    const delegateResult = await this.delegates.executor.executeTool(stepName, command, {
+      timeout,
+    });
     return {
-      marker: delegateResult.ok ? "pass" : "fail",
+      marker: delegateResult.ok ? 'pass' : 'fail',
       ok: true,
       vars: {},
-      text: delegateResult.logFile || "",
+      text: delegateResult.logFile || '',
     };
   }
 
@@ -1032,12 +1146,12 @@ export class FlowEngine {
     const timeoutMs = stepDef.timeoutMs;
     let ret;
     if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
-      const TIMEOUT_SENTINEL = Symbol("script_step_timeout");
+      const TIMEOUT_SENTINEL = Symbol('script_step_timeout');
       const runP = Promise.resolve().then(() => stepDef.run(this.delegates, this.flowVars));
       runP.catch(() => {}); // NB4: swallow late rejection if timeout wins
       const raced = await Promise.race([runP, sleep(timeoutMs).then(() => TIMEOUT_SENTINEL)]);
       if (raced === TIMEOUT_SENTINEL) {
-        const failMarker = "fail";
+        const failMarker = 'fail';
         const failText = `script step ${stepName} exceeded timeoutMs=${timeoutMs} (in-process wall-clock envelope)`;
         const logFile = this._writeScriptLog(stepName, failText, failMarker);
         return { marker: failMarker, ok: true, vars: {}, text: failText, logFile };
@@ -1047,7 +1161,7 @@ export class FlowEngine {
       ret = await stepDef.run(this.delegates, this.flowVars);
     }
     let marker, vars, text;
-    if (ret && typeof ret === "object" && ret.marker !== undefined) {
+    if (ret && typeof ret === 'object' && ret.marker !== undefined) {
       marker = ret.marker;
       vars = ret.vars || {};
       text = ret.text || String(ret.marker);
@@ -1067,10 +1181,10 @@ export class FlowEngine {
     if (this.delegates.runScript) {
       const result = await this.delegates.runScript(stepName, stepDef);
       if (result !== undefined) {
-        if (typeof result === "string") {
+        if (typeof result === 'string') {
           return { marker: result, ok: true, vars: {}, text: String(result) };
         }
-        if (typeof result === "object") {
+        if (typeof result === 'object') {
           return {
             marker: result.marker,
             ok: true,
@@ -1092,8 +1206,15 @@ export class FlowEngine {
     }
     const listRaw = this._allVars()[forEachExpr];
     if (Array.isArray(listRaw)) return listRaw;
-    if (typeof listRaw === "string") {
-      try { return JSON.parse(listRaw); } catch { return listRaw.split(",").map(s => s.trim()).filter(Boolean); }
+    if (typeof listRaw === 'string') {
+      try {
+        return JSON.parse(listRaw);
+      } catch {
+        return listRaw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
     }
     return [];
   }
@@ -1101,34 +1222,37 @@ export class FlowEngine {
   async _executeForEach(stepName, stepDef) {
     const items = this._resolveForEachItems(stepDef.forEach, stepName);
     if (items.length === 0) {
-      this._log(`  ${stepName}: forEach "${stepDef.forEach}" resolved to empty list → all_complete`);
-      return { ok: true, marker: "all_complete", vars: {}, text: "all_complete" };
+      this._log(
+        `  ${stepName}: forEach "${stepDef.forEach}" resolved to empty list → all_complete`,
+      );
+      return { ok: true, marker: 'all_complete', vars: {}, text: 'all_complete' };
     }
 
-    let completed = 0, failed = 0;
+    let completed = 0,
+      failed = 0;
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       this._log(`  ${stepName}: forEach item ${i + 1}/${items.length}`);
-      this.flowVars.set("forEachItem", item);
-      this.flowVars.set("forEachIndex", i);
-      this.flowVars.set("forEachTotal", items.length);
+      this.flowVars.set('forEachItem', item);
+      this.flowVars.set('forEachIndex', i);
+      this.flowVars.set('forEachTotal', items.length);
 
       let iterResult;
       try {
-        if (stepDef.type === "agent") {
+        if (stepDef.type === 'agent') {
           iterResult = await this._executeAgentStep(stepName, stepDef, null);
-        } else if (stepDef.type === "tool") {
+        } else if (stepDef.type === 'tool') {
           iterResult = await this._executeToolStep(stepName, stepDef);
-        } else if (stepDef.type === "script") {
+        } else if (stepDef.type === 'script') {
           iterResult = await this._executeScriptStepWithOverride(stepName, stepDef);
-        } else if (stepDef.type === "group") {
+        } else if (stepDef.type === 'group') {
           iterResult = await this._executeGroupStep(stepName, stepDef);
         } else {
-          iterResult = { ok: false, marker: "error", vars: {} };
+          iterResult = { ok: false, marker: 'error', vars: {} };
         }
       } catch (err) {
         this._log(`  ${stepName}: forEach item ${i + 1} error: ${err.message}`);
-        iterResult = { ok: false, marker: "error", vars: {} };
+        iterResult = { ok: false, marker: 'error', vars: {} };
       }
 
       if (iterResult.ok) {
@@ -1139,20 +1263,20 @@ export class FlowEngine {
       }
     }
 
-    this.flowVars.delete("forEachItem");
-    this.flowVars.delete("forEachIndex");
-    this.flowVars.delete("forEachTotal");
+    this.flowVars.delete('forEachItem');
+    this.flowVars.delete('forEachIndex');
+    this.flowVars.delete('forEachTotal');
 
     let marker;
-    if (failed === 0) marker = "all_complete";
-    else if (completed === 0) marker = "all_failed";
-    else marker = "some_failed";
+    if (failed === 0) marker = 'all_complete';
+    else if (completed === 0) marker = 'all_failed';
+    else marker = 'some_failed';
     this._log(`  ${stepName}: forEach done (${completed} completed, ${failed} failed) → ${marker}`);
     return { ok: true, marker, vars: {}, text: marker };
   }
 
   async _executeSubflowStep(stepName, stepDef) {
-    const flowName = this._templateVar(stepDef.flow || "", this._allVars());
+    const flowName = this._templateVar(stepDef.flow || '', this._allVars());
     const flowDef = await this.delegates.loadSubFlow(flowName);
     if (!flowDef) throw new Error(`Subflow not found: ${flowName}`);
 
@@ -1167,12 +1291,16 @@ export class FlowEngine {
     if (stepDef.forEach) {
       const items = this._resolveForEachItems(stepDef.forEach, stepName);
       if (items.length === 0) {
-        this._log(`  subflow ${stepName}: forEach "${stepDef.forEach}" resolved to empty list → all_complete`);
-        return { ok: true, marker: "all_complete", vars: {}, text: "all_complete" };
+        this._log(
+          `  subflow ${stepName}: forEach "${stepDef.forEach}" resolved to empty list → all_complete`,
+        );
+        return { ok: true, marker: 'all_complete', vars: {}, text: 'all_complete' };
       }
 
       const visit = this.visitCounts.get(stepName) || 1;
-      let completed = 0, failed = 0, blocked = 0;
+      let completed = 0,
+        failed = 0,
+        blocked = 0;
       const aggregatedVars = {};
       const subflowRuns = [];
 
@@ -1185,20 +1313,39 @@ export class FlowEngine {
           // Re-resolve flowArgs per iteration so forEachItem/forEachIndex/forEachTotal template vars work
           const iterArgs = {};
           if (stepDef.flowArgs) {
-            const iterVars = { ...this._allVars(), forEachItem: item, forEachIndex: i, forEachTotal: items.length };
+            const iterVars = {
+              ...this._allVars(),
+              forEachItem: item,
+              forEachIndex: i,
+              forEachTotal: items.length,
+            };
             for (const [k, v] of Object.entries(stepDef.flowArgs)) {
               iterArgs[k] = this._templateVar(String(v), iterVars);
             }
           }
-          const childVars = { ...iterArgs, forEachItem: item, forEachIndex: i, forEachTotal: items.length, _subflowId: `${stepName}-${visit}-${i}` };
-          const { childResult, childFlowVars, subflowFile } = await this._runChildSubflow(flowDef, childVars);
+          const childVars = {
+            ...iterArgs,
+            forEachItem: item,
+            forEachIndex: i,
+            forEachTotal: items.length,
+            _subflowId: `${stepName}-${visit}-${i}`,
+          };
+          const { childResult, childFlowVars, subflowFile } = await this._runChildSubflow(
+            flowDef,
+            childVars,
+          );
           Object.assign(aggregatedVars, childFlowVars);
-          subflowRuns.push({ forEachIndex: i, forEachItem: item, file: subflowFile ? basenameXp(subflowFile) : null, status: childResult.status });
+          subflowRuns.push({
+            forEachIndex: i,
+            forEachItem: item,
+            file: subflowFile ? basenameXp(subflowFile) : null,
+            status: childResult.status,
+          });
           this._wfAppendSubflowRun(stepName, visit, subflowRuns[subflowRuns.length - 1]);
           this._log(`  subflow ${stepName}: forEach item ${i + 1} → ${childResult.status}`);
-          if (childResult.status === "completed") {
+          if (childResult.status === 'completed') {
             completed++;
-          } else if (childResult.status === "blocked") {
+          } else if (childResult.status === 'blocked') {
             // F1 (postmortem 2026-09-01): a held plan exiting `blocked` is a
             // legitimate wait-for-human outcome, not an error — count it
             // separately, never trigger stopOnError, and fold it into the
@@ -1218,24 +1365,43 @@ export class FlowEngine {
           this._log(`  subflow ${stepName}: forEach item ${i + 1}/${items.length} dispatch`);
           const iterArgs = {};
           if (stepDef.flowArgs) {
-            const iterVars = { ...this._allVars(), forEachItem: item, forEachIndex: i, forEachTotal: items.length };
+            const iterVars = {
+              ...this._allVars(),
+              forEachItem: item,
+              forEachIndex: i,
+              forEachTotal: items.length,
+            };
             for (const [k, v] of Object.entries(stepDef.flowArgs)) {
               iterArgs[k] = this._templateVar(String(v), iterVars);
             }
           }
-          const childVars = { ...iterArgs, forEachItem: item, forEachIndex: i, forEachTotal: items.length, _subflowId: `${stepName}-${visit}-${i}` };
-          const { childResult, childFlowVars, subflowFile } = await this._runChildSubflow(flowDef, childVars);
+          const childVars = {
+            ...iterArgs,
+            forEachItem: item,
+            forEachIndex: i,
+            forEachTotal: items.length,
+            _subflowId: `${stepName}-${visit}-${i}`,
+          };
+          const { childResult, childFlowVars, subflowFile } = await this._runChildSubflow(
+            flowDef,
+            childVars,
+          );
           return { i, item, childResult, childFlowVars, subflowFile };
         };
 
         const recordResult = (r) => {
           Object.assign(aggregatedVars, r.childFlowVars);
-          subflowRuns.push({ forEachIndex: r.i, forEachItem: r.item, file: r.subflowFile ? basenameXp(r.subflowFile) : null, status: r.childResult.status });
+          subflowRuns.push({
+            forEachIndex: r.i,
+            forEachItem: r.item,
+            file: r.subflowFile ? basenameXp(r.subflowFile) : null,
+            status: r.childResult.status,
+          });
           this._wfAppendSubflowRun(stepName, visit, subflowRuns[subflowRuns.length - 1]);
           this._log(`  subflow ${stepName}: forEach item ${r.i + 1} → ${r.childResult.status}`);
-          if (r.childResult.status === "completed") {
+          if (r.childResult.status === 'completed') {
             completed++;
-          } else if (r.childResult.status === "blocked") {
+          } else if (r.childResult.status === 'blocked') {
             blocked++; // F1: held-for-human outcome — see sequential branch note
           } else {
             failed++;
@@ -1261,7 +1427,9 @@ export class FlowEngine {
           }
         };
 
-        this._log(`  subflow ${stepName}: forEach sliding-window concurrency=${concurrency} (items=${items.length})`);
+        this._log(
+          `  subflow ${stepName}: forEach sliding-window concurrency=${concurrency} (items=${items.length})`,
+        );
         dispatch();
         // Drain: wait for in-flight items; dispatch() recurses on each resolve,
         // refilling freed slots until stopRequested or every item has started.
@@ -1275,10 +1443,12 @@ export class FlowEngine {
 
       let marker;
       const notComplete = failed + blocked;
-      if (notComplete === 0) marker = "all_complete";
-      else if (completed === 0) marker = "all_failed";
-      else marker = "some_failed";
-      this._log(`  subflow ${stepName}: forEach done (${completed} completed, ${failed} failed, ${blocked} blocked) → ${marker}`);
+      if (notComplete === 0) marker = 'all_complete';
+      else if (completed === 0) marker = 'all_failed';
+      else marker = 'some_failed';
+      this._log(
+        `  subflow ${stepName}: forEach done (${completed} completed, ${failed} failed, ${blocked} blocked) → ${marker}`,
+      );
       return { ok: true, marker, vars: aggregatedVars, text: marker, subflowRuns };
     }
 
@@ -1291,11 +1461,32 @@ export class FlowEngine {
     // After the child returns, run()'s caller (~:1799) builds completedMeta
     // from result.subflowRuns and _wfClose replaces this placeholder record
     // with the terminal-state record (no duplicate, no stale running entry).
-    this._wfAppendSubflowRun(stepName, visit, { forEachIndex: 0, forEachItem: null, file: null, status: "running" });
-    const { childResult, childFlowVars, subflowFile } = await this._runChildSubflow(flowDef, childArgs);
-    const marker = childResult.status === "completed" ? "complete" : "failed";
+    this._wfAppendSubflowRun(stepName, visit, {
+      forEachIndex: 0,
+      forEachItem: null,
+      file: null,
+      status: 'running',
+    });
+    const { childResult, childFlowVars, subflowFile } = await this._runChildSubflow(
+      flowDef,
+      childArgs,
+    );
+    const marker = childResult.status === 'completed' ? 'complete' : 'failed';
     this._log(`  subflow ${stepName}: child ${childResult.status} → ${marker}`);
-    return { ok: true, marker, vars: childFlowVars, text: marker, subflowRuns: [{ forEachIndex: 0, forEachItem: null, file: subflowFile ? basenameXp(subflowFile) : null, status: childResult.status }] };
+    return {
+      ok: true,
+      marker,
+      vars: childFlowVars,
+      text: marker,
+      subflowRuns: [
+        {
+          forEachIndex: 0,
+          forEachItem: null,
+          file: subflowFile ? basenameXp(subflowFile) : null,
+          status: childResult.status,
+        },
+      ],
+    };
   }
 
   _allVars() {
@@ -1307,7 +1498,9 @@ export class FlowEngine {
     const subflowId = extraVars._subflowId || null;
     const childVars = { ...(parentDelegates.vars || {}), ...extraVars };
     const parentConfig = parentDelegates.config || {};
-    const childConfig = subflowId ? { ...parentConfig, subflowId, isSubflow: true } : { ...parentConfig, isSubflow: true };
+    const childConfig = subflowId
+      ? { ...parentConfig, subflowId, isSubflow: true }
+      : { ...parentConfig, isSubflow: true };
     const childDelegates = {
       ...parentDelegates,
       vars: childVars,
@@ -1332,7 +1525,7 @@ export class FlowEngine {
     // wrapped (the only entry whose opts carry onStepUpdate); executeParseAgent
     // and executeTool forward to the parent executor unchanged.
     const parentExecutor = parentDelegates.executor || null;
-    if (parentExecutor && typeof parentExecutor.executeAgent === "function") {
+    if (parentExecutor && typeof parentExecutor.executeAgent === 'function') {
       childDelegates.executor = {
         executeAgent: (stepName, prompt, system, sessionId, modelOverride, opts) =>
           parentExecutor.executeAgent(stepName, prompt, system, sessionId, modelOverride, {
@@ -1361,16 +1554,16 @@ export class FlowEngine {
   }
 
   async _executeSubStep(stepName, stepDef) {
-    if (stepDef.type === "agent") {
+    if (stepDef.type === 'agent') {
       return await this._executeAgentStep(stepName, stepDef, null);
     }
-    if (stepDef.type === "tool") {
+    if (stepDef.type === 'tool') {
       return await this._executeToolStep(stepName, stepDef);
     }
-    if (stepDef.type === "script") {
+    if (stepDef.type === 'script') {
       return await this._executeScriptStepWithOverride(stepName, stepDef);
     }
-    if (stepDef.type === "subflow") {
+    if (stepDef.type === 'subflow') {
       return await this._executeSubflowStep(stepName, stepDef);
     }
     throw new Error(`Unknown sub-step type: ${stepDef.type}`);
@@ -1378,7 +1571,7 @@ export class FlowEngine {
 
   async _executeGroupStep(groupName, groupDef) {
     const maxRounds = groupDef.maxRounds || 3;
-    const onExhausted = groupDef.onExhausted || "fail";
+    const onExhausted = groupDef.onExhausted || 'fail';
     const subSteps = groupDef.steps;
     const firstStepName = Object.keys(subSteps)[0];
     const accumulatedVars = {};
@@ -1410,9 +1603,14 @@ export class FlowEngine {
           this._log(`  group ${groupName}.${currentSub} subprocess failed`);
           const onError = subDef.onError;
           if (onError && onError.exit) {
-            return { ok: true, marker: onError.exit, vars: accumulatedVars, text: result.text || onError.exit };
+            return {
+              ok: true,
+              marker: onError.exit,
+              vars: accumulatedVars,
+              text: result.text || onError.exit,
+            };
           }
-          if (onError && onError.goto === "_retry") {
+          if (onError && onError.goto === '_retry') {
             break;
           }
           return { ok: true, marker: onExhausted, vars: accumulatedVars, text: onExhausted };
@@ -1450,7 +1648,7 @@ export class FlowEngine {
           return { ok: true, marker: transition.exit, vars: accumulatedVars, text: exitText };
         }
 
-        if (transition.goto === "_retry") {
+        if (transition.goto === '_retry') {
           break;
         }
 
@@ -1459,7 +1657,9 @@ export class FlowEngine {
           continue;
         }
 
-        this._log(`  group ${groupName}.${currentSub}: invalid sub-transition ${JSON.stringify(transition)}`);
+        this._log(
+          `  group ${groupName}.${currentSub}: invalid sub-transition ${JSON.stringify(transition)}`,
+        );
         return { ok: true, marker: onExhausted, vars: accumulatedVars, text: onExhausted };
       }
     }
@@ -1469,27 +1669,30 @@ export class FlowEngine {
   }
 
   _formatAppend(append, fromStep, result) {
-    if (!append) return "";
+    if (!append) return '';
     if (append === true) {
-      return "\n\n" + (result.text || "");
+      return '\n\n' + (result.text || '');
     }
-    if (typeof append === "string") {
-      return "\n\n" + append;
+    if (typeof append === 'string') {
+      return '\n\n' + append;
     }
-    if (typeof append === "object") {
-      let content = "";
+    if (typeof append === 'object') {
+      let content = '';
       if (append.extract) {
-        content = extractXmlBlock(result.text || "", append.extract) || result.text || "";
+        content = extractXmlBlock(result.text || '', append.extract) || result.text || '';
       } else {
-        content = result.text || "";
+        content = result.text || '';
       }
-      const template = append.template || "${output}";
-      let text = "\n\n" + template.replace(/\$\{output\}/g, content)
-        .replace(/\$\{logFile\}/g, result.logFile || "N/A");
+      const template = append.template || '${output}';
+      let text =
+        '\n\n' +
+        template
+          .replace(/\$\{output\}/g, content)
+          .replace(/\$\{logFile\}/g, result.logFile || 'N/A');
       text = this._templateVar(text, this._allVars());
       return text;
     }
-    return "";
+    return '';
   }
 
   _handleRetry(fromStep, transition, stepDef, result) {
@@ -1502,10 +1705,10 @@ export class FlowEngine {
     this._log(`  retry ${retryKey} (${count}/${maxRetries})`);
 
     if (count > maxRetries) {
-      const onMax = stepDef.onMaxRetries || transition.onMaxRetries || { done: "max_retries" };
+      const onMax = stepDef.onMaxRetries || transition.onMaxRetries || { done: 'max_retries' };
       this._log(`  maxRetries exceeded for ${retryKey} → ${JSON.stringify(onMax)}`);
-      this._emitEvent("limit_hit", {
-        limitType: "max_retries",
+      this._emitEvent('limit_hit', {
+        limitType: 'max_retries',
         step: fromStep,
         count,
         max: maxRetries,
@@ -1515,9 +1718,9 @@ export class FlowEngine {
 
     const appendText = this._formatAppend(transition.append, fromStep, result);
     if (appendText) {
-      const existing = this.appendBuffers.get(targetStep) || "";
+      const existing = this.appendBuffers.get(targetStep) || '';
       if (count > 1) {
-        this.appendBuffers.set(targetStep, existing + "\n───────────────\n" + appendText);
+        this.appendBuffers.set(targetStep, existing + '\n───────────────\n' + appendText);
       } else {
         this.appendBuffers.set(targetStep, appendText);
       }
@@ -1529,7 +1732,7 @@ export class FlowEngine {
   async run(entryOverride) {
     this.startTime = Date.now();
     const cfg = this.delegates.config || {};
-    this.eventsFile = cfg.runDir ? resolve(cfg.runDir, "events.jsonl") : null;
+    this.eventsFile = cfg.runDir ? resolve(cfg.runDir, 'events.jsonl') : null;
     this.missionName = cfg.missionName || null;
     this.runId = cfg.runDir ? basename(cfg.runDir) : null;
     this._cleanMissionJsonWorkflow();
@@ -1549,7 +1752,7 @@ export class FlowEngine {
             this._writeWorkflow();
           }
         }
-        this._emitEvent("step_suspended", {
+        this._emitEvent('step_suspended', {
           step: this._wfCurrent ? this._wfCurrent.name : null,
           gapMs: payload && payload.gapMs != null ? payload.gapMs : null,
           label: payload && payload.label ? payload.label : null,
@@ -1584,19 +1787,23 @@ export class FlowEngine {
     };
     const _sysMon = (label) => {
       if (!_runDir) return;
-      try { sysSnapshot(_runDir, label, _getProcs()); } catch {}
+      try {
+        sysSnapshot(_runDir, label, _getProcs());
+      } catch {}
     };
 
     const _warnOrphans = () => {
       if (!_runDir) return;
       // Pass ownRunId so the reaper never reaps this run's own opencode via the
       // registry path (double protection alongside excludePpid = process.pid).
-      try { reapStartupOrphans(_runDir, process.pid, _getProcs(), { ownRunId: this.runId }); } catch {}
+      try {
+        reapStartupOrphans(_runDir, process.pid, _getProcs(), { ownRunId: this.runId });
+      } catch {}
     };
 
     // Startup-diagnostics dispatch table (dsh-plugin M1-WI4). Built INSIDE
     // run() because sysMon/warnOrphans close over run()-scoped state (_runDir,
-    // _getProcs); defaults are the real production call forms. 
+    // _getProcs); defaults are the real production call forms.
     // delegates.diagnosticHooks may override the whole table — an
     // observability/test seam following the existing delegates injection
     // style, NOT public API (registered in mission-driver-baseline.md
@@ -1633,13 +1840,15 @@ export class FlowEngine {
             missionName: this.missionName,
             projectRoot: cfg.projectRoot || null,
           });
-        } catch { /* best-effort: reaper falls back to parent-process check */ }
+        } catch {
+          /* best-effort: reaper falls back to parent-process check */
+        }
       }
-      this._diag.sysMon(`START:${this.flow.name || "flow"}`);
+      this._diag.sysMon(`START:${this.flow.name || 'flow'}`);
       this._diag.warnOrphans();
     }
 
-    this._emitEvent("run_started", {
+    this._emitEvent('run_started', {
       flowName: this.flow.name || null,
       runDir: cfg.runDir || null,
       startedAt: this.workflow ? this.workflow.startedAt : new Date().toISOString(),
@@ -1651,20 +1860,20 @@ export class FlowEngine {
       const stepDef = this.flow.steps[currentStep];
       if (!stepDef) {
         this._log(`Unknown step: ${currentStep}`);
-        return await this._result("unknown_step", totalSteps);
+        return await this._result('unknown_step', totalSteps);
       }
 
       const visits = (this.visitCounts.get(currentStep) || 0) + 1;
       this.visitCounts.set(currentStep, visits);
       if (visits > maxCycleVisits) {
         this._log(`maxCycleVisits (${maxCycleVisits}) exceeded for step ${currentStep}`);
-        this._emitEvent("limit_hit", {
-          limitType: "max_cycles",
+        this._emitEvent('limit_hit', {
+          limitType: 'max_cycles',
           step: currentStep,
           count: visits,
           max: maxCycleVisits,
         });
-        return await this._result("max_cycles", totalSteps);
+        return await this._result('max_cycles', totalSteps);
       }
 
       // WI1 — maxAuditRounds gate reads the PRE-increment workflow.auditRound
@@ -1678,7 +1887,7 @@ export class FlowEngine {
         const round = (this.workflow && this.workflow.auditRound) || 0;
         if (round >= maxAuditRounds) {
           this._log(`maxAuditRounds (${maxAuditRounds}) reached for ${currentStep} → completed`);
-          return await this._result("completed", totalSteps);
+          return await this._result('completed', totalSteps);
         }
       }
 
@@ -1691,39 +1900,48 @@ export class FlowEngine {
       const isMainAuditEntry = currentStep === auditEntry && cfg.isSubflow !== true;
       const auditRoundSuffix = isMainAuditEntry
         ? ` (audit round ${(this.workflow && this.workflow.auditRound) || 0}/${maxAuditRounds})`
-        : "";
+        : '';
       this._log(`[step ${totalSteps}] ${currentStep} (visit #${visits})${auditRoundSuffix}`);
-      this._emitEvent("step_started", {
+      this._emitEvent('step_started', {
         step: currentStep,
         visit: visits,
         totalSteps,
         stepType: stepDef.type || null,
         runDir: cfg.runDir || null,
-        ...(isMainAuditEntry ? {
-          auditRound: this.workflow?.auditRound ?? 0,
-          maxAuditRounds: this.flow.maxAuditRounds ?? 0,
-        } : {}),
+        ...(isMainAuditEntry
+          ? {
+              auditRound: this.workflow?.auditRound ?? 0,
+              maxAuditRounds: this.flow.maxAuditRounds ?? 0,
+            }
+          : {}),
       });
 
       this.pingPongHistory.push({ step: currentStep, viaRetry: false });
       if (this.pingPongHistory.length > pingPongWindow) {
         this.pingPongHistory.shift();
-        const names = this.pingPongHistory.map(e => e.step);
+        const names = this.pingPongHistory.map((e) => e.step);
         const unique = new Set(names);
         if (unique.size === 2) {
           const [a, b] = [...unique];
-          let sawAB = false, sawBA = false;
+          let sawAB = false,
+            sawBA = false;
           for (let i = 0; i < this.pingPongHistory.length - 1; i++) {
-            if (this.pingPongHistory[i].step === a && this.pingPongHistory[i + 1].step === b) sawAB = true;
-            if (this.pingPongHistory[i].step === b && this.pingPongHistory[i + 1].step === a) sawBA = true;
+            if (this.pingPongHistory[i].step === a && this.pingPongHistory[i + 1].step === b)
+              sawAB = true;
+            if (this.pingPongHistory[i].step === b && this.pingPongHistory[i + 1].step === a)
+              sawBA = true;
           }
           if (sawAB && sawBA) {
-            const hasRetry = this.pingPongHistory.some(e => e.viaRetry);
+            const hasRetry = this.pingPongHistory.some((e) => e.viaRetry);
             if (hasRetry) {
-              this._log(`ping-pong ${a} ↔ ${b} detected but has retry transitions (protected by maxRetries) — skipping`);
+              this._log(
+                `ping-pong ${a} ↔ ${b} detected but has retry transitions (protected by maxRetries) — skipping`,
+              );
             } else {
-              this._log(`ping-pong detected: ${a} ↔ ${b} over last ${pingPongWindow} steps → failed`);
-              return await this._result("ping_pong", totalSteps);
+              this._log(
+                `ping-pong detected: ${a} ↔ ${b} over last ${pingPongWindow} steps → failed`,
+              );
+              return await this._result('ping_pong', totalSteps);
             }
           }
         }
@@ -1738,25 +1956,25 @@ export class FlowEngine {
       // shape) — only the trigger condition and reason differ.
       if (cfg.effectiveSkip && cfg.effectiveSkip.has(currentStep)) {
         this._log(`  skipSteps hit, skipping step ${currentStep}`);
-        this._wfClose("skipped", "skipped");
-        this._emitEvent("step_skipped", {
+        this._wfClose('skipped', 'skipped');
+        this._emitEvent('step_skipped', {
           step: currentStep,
           visit: visits,
-          reason: "skipSteps",
+          reason: 'skipSteps',
         });
         const next = firstNonRetryTarget(stepDef);
         if (next.done) return await this._result(next.done, totalSteps);
         if (next.goto) {
-          this._emitEvent("transition", {
+          this._emitEvent('transition', {
             from: currentStep,
             to: next.goto,
-            marker: "skipped",
-            via: "skipSteps",
+            marker: 'skipped',
+            via: 'skipSteps',
           });
           currentStep = next.goto;
           continue;
         }
-        return await this._result("completed", totalSteps);
+        return await this._result('completed', totalSteps);
       }
 
       const whenCondition = stepDef.when;
@@ -1764,64 +1982,75 @@ export class FlowEngine {
         const pass = this._evaluateCondition(whenCondition, this._allVars());
         if (!pass) {
           this._log(`  when condition false, skipping step`);
-          this._wfClose(null, "skipped");
-          this._emitEvent("step_skipped", {
+          this._wfClose(null, 'skipped');
+          this._emitEvent('step_skipped', {
             step: currentStep,
             visit: visits,
-            reason: "when condition false",
+            reason: 'when condition false',
           });
-          const otherwise = stepDef.otherwise || { done: "completed" };
+          const otherwise = stepDef.otherwise || { done: 'completed' };
           if (otherwise.done) return await this._result(otherwise.done, totalSteps);
-          if (otherwise.goto) { currentStep = otherwise.goto; continue; }
+          if (otherwise.goto) {
+            currentStep = otherwise.goto;
+            continue;
+          }
           if (otherwise.retry) {
-            const action = this._handleRetry(currentStep, otherwise, stepDef, { ok: true, marker: "skipped" });
+            const action = this._handleRetry(currentStep, otherwise, stepDef, {
+              ok: true,
+              marker: 'skipped',
+            });
             if (action.done) return await this._result(action.done, totalSteps);
             if (action.goto) {
-              this._emitEvent("transition", {
+              this._emitEvent('transition', {
                 from: currentStep,
                 to: action.goto,
-                marker: "skipped",
-                via: "retry",
+                marker: 'skipped',
+                via: 'retry',
               });
               currentStep = action.goto;
               continue;
             }
           }
-          return await this._result("skipped", totalSteps);
+          return await this._result('skipped', totalSteps);
         }
       }
 
       let result;
       try {
-        if (stepDef.forEach && stepDef.type !== "subflow") {
+        if (stepDef.forEach && stepDef.type !== 'subflow') {
           result = await this._executeForEach(currentStep, stepDef);
-        } else if (stepDef.type === "agent") {
+        } else if (stepDef.type === 'agent') {
           result = await this._executeAgentStep(currentStep, stepDef, null);
-        } else if (stepDef.type === "tool") {
+        } else if (stepDef.type === 'tool') {
           result = await this._executeToolStep(currentStep, stepDef);
-        } else if (stepDef.type === "script") {
+        } else if (stepDef.type === 'script') {
           result = await this._executeScriptStepWithOverride(currentStep, stepDef);
-        } else if (stepDef.type === "group") {
+        } else if (stepDef.type === 'group') {
           result = await this._executeGroupStep(currentStep, stepDef);
-        } else if (stepDef.type === "subflow") {
+        } else if (stepDef.type === 'subflow') {
           result = await this._executeSubflowStep(currentStep, stepDef);
         } else {
-          return await this._result("unknown_type", totalSteps);
+          return await this._result('unknown_type', totalSteps);
         }
       } catch (err) {
         this._log(`  error: ${err.message}`);
-        const onError = stepDef.onError || { done: "failed" };
+        const onError = stepDef.onError || { done: 'failed' };
         if (onError.done) return await this._result(onError.done, totalSteps);
-        if (onError.goto) { currentStep = onError.goto; continue; }
-        return await this._result("failed", totalSteps);
+        if (onError.goto) {
+          currentStep = onError.goto;
+          continue;
+        }
+        return await this._result('failed', totalSteps);
       }
 
       this.context.set(currentStep, result);
 
       if (!result.ok) {
-        const onError = stepDef.onError || { done: "failed" };
+        const onError = stepDef.onError || { done: 'failed' };
         this._log(`  subprocess failed → ${JSON.stringify(onError)}`);
-        const failedMeta = result.subflowRuns ? { type: "subflow", subflowRuns: result.subflowRuns } : {};
+        const failedMeta = result.subflowRuns
+          ? { type: 'subflow', subflowRuns: result.subflowRuns }
+          : {};
         // Persist the log as a bare filename (relative to runDir, which holds
         // run-state.json) — not the absolute path. Logs are co-located with the
         // state file, so the directory is implied; storing basename keeps the
@@ -1849,113 +2078,135 @@ export class FlowEngine {
         // etc.). NEUTRAL by default — a rate-limit hint is added ONLY when a
         // stderr signature actually matches.
         if (result.errorTail || result.exitCode != null) {
-           const parts = [];
-           if (transientSig) {
-             parts.push(`⚠ transient provider error (likely ${transientSig}) — see stderr tail`);
-           } else if (result.exitCode != null && result.exitCode !== 0) {
-             const durStr = stepDurMs != null ? ` (${Math.round(stepDurMs / 1000)}s)` : "";
-             parts.push(`empty/short output, exit=${result.exitCode}${durStr} — cause unknown; see stderr tail`);
-           }
-            if (result.errorTail) parts.push(String(result.errorTail).slice(0, 800));
-            failedMeta.error = parts.join(" — ") || "process exited with non-zero code";
-         }
-         // mdr-1 Phase 3: independent transient provider-error retry path.
-         // A transient provider error (rate-limit / quota / overload, per the
-         // stderr signature classified above) is retried on its OWN budget — it
-         // does NOT consume onError.maxRetries, does NOT emit step_failed (it
-         // emits transient_retry), and does NOT trip ping-pong / maxCycleVisits.
-         // Exceeding the transient hard cap degrades to a real failure that
-         // falls through to step_failed + onError below.
-         // (memory L003, count=3: onError carried the tightest budget for the
-         // faults that most needed retrying.)
-         if (transientSig) {
-           const tCfg = this._transientConfig();
-           if (tCfg.enabled) {
-             // mdr-quota: quota/usage-limit EXHAUSTION is a deterministic,
-             // time-bounded condition (the provider announces the reset
-             // time). Wait until reset + buffer (fallback: fixed wait) and
-             // retry WITHOUT consuming the transient budget, WITHOUT a retry
-             // cap (quotaMaxWaitMs=0 = unlimited), and without tripping
-             // visit counts — the condition resolves by itself at the reset
-             // time, so the mission must keep waiting rather than fail.
-             const stderrText = result.stderrTail || result.errorTail || "";
-             const quotaSig = isQuotaExhaustion(stderrText);
-             if (quotaSig) {
-               const waitMs = quotaWaitMs(stderrText, tCfg);
-               const spent = (this.quotaWaitTotals.get(currentStep) || 0) + waitMs;
-               if (tCfg.quotaMaxWaitMs > 0 && spent > tCfg.quotaMaxWaitMs) {
-                 this._log(`  ⚡ quota wait cap reached for ${currentStep} (${Math.round(tCfg.quotaMaxWaitMs / 60000)}min) → degrading to real failure`);
-               } else {
-                 this.quotaWaitTotals.set(currentStep, spent);
-                 this._log(`  ⏳ quota exhaustion (${quotaSig}) — waiting ${Math.round(waitMs / 1000)}s (reset-aware; budget NOT consumed, retries unlimited)`);
-                 this._wfClose(result.marker || "transient", "quota_wait", result.sessionId, { transientSig, quotaSig, waitMs, error: failedMeta.error });
-                 this._emitEvent("quota_wait", {
-                   step: currentStep,
-                   visit: visits,
-                   signature: quotaSig,
-                   waitMs,
-                   totalWaitMs: spent,
-                   maxWaitMs: tCfg.quotaMaxWaitMs,
-                 });
-                 this._emitEvent("backoff", {
-                   step: currentStep,
-                   retryStep: currentStep,
-                   durationMs: waitMs,
-                   reason: "quota_exhaustion_wait",
-                 });
-                 await sleep(waitMs);
-                 // Roll back this iteration's visit increment so quota waits
-                 // are invisible to maxCycleVisits (mirrors transient retries).
-                 this.visitCounts.set(currentStep, visits - 1);
-                 continue;
-               }
-             }
-             const tCount = (this.transientCounts.get(currentStep) || 0) + 1;
-             this.transientCounts.set(currentStep, tCount);
-             if (tCount <= tCfg.maxRetries) {
-               this._log(`  ⚡ transient provider error (${transientSig}) — independent retry ${tCount}/${tCfg.maxRetries} for ${currentStep} (does not consume onError budget)`);
-               // Close this attempt as a transient (non-terminal) record so the
-               // timeline shows it; the retry below reopens the step.
-               this._wfClose(result.marker || "transient", "transient_retry", result.sessionId, { transientSig, error: failedMeta.error });
-               this._emitEvent("transient_retry", {
-                 step: currentStep,
-                 visit: visits,
-                 signature: transientSig,
-                 attempt: tCount,
-                 max: tCfg.maxRetries,
-                 durationMs: stepDurMs,
-               });
-               // Exponential backoff: base * 2^(attempt-1), hard-capped.
-               const backoffMs = Math.min(
-                 tCfg.backoffBaseMs * 2 ** (tCount - 1),
-                 tCfg.backoffCapMs,
-               );
-               this._log(`  ⏳ transient backoff ${Math.round(backoffMs / 1000)}s (exponential, cap ${Math.round(tCfg.backoffCapMs / 1000)}s)`);
-               this._emitEvent("backoff", {
-                 step: currentStep,
-                 retryStep: currentStep,
-                 durationMs: backoffMs,
-                 reason: "transient_provider_retry",
-               });
-               await sleep(backoffMs);
-               // Roll back this iteration's visit increment so transient retries
-               // are invisible to maxCycleVisits. Ping-pong is structurally
-               // impossible for same-step retries (detection needs 2 distinct
-               // alternating steps), so no ping-pong exemption is required. The
-               // next loop iteration re-runs the SAME step via normal dispatch.
-               this.visitCounts.set(currentStep, visits - 1);
-               continue;
-             }
-             // Transient budget exhausted → degrade to a real failure below.
-             this._log(`  ⚡ transient retry budget exhausted for ${currentStep} (${tCfg.maxRetries}) → degrading to real failure`);
-           }
-         }
-         const failedRec = this._wfClose(result.marker || "fail", "failed", result.sessionId, failedMeta);
+          const parts = [];
+          if (transientSig) {
+            parts.push(`⚠ transient provider error (likely ${transientSig}) — see stderr tail`);
+          } else if (result.exitCode != null && result.exitCode !== 0) {
+            const durStr = stepDurMs != null ? ` (${Math.round(stepDurMs / 1000)}s)` : '';
+            parts.push(
+              `empty/short output, exit=${result.exitCode}${durStr} — cause unknown; see stderr tail`,
+            );
+          }
+          if (result.errorTail) parts.push(String(result.errorTail).slice(0, 800));
+          failedMeta.error = parts.join(' — ') || 'process exited with non-zero code';
+        }
+        // mdr-1 Phase 3: independent transient provider-error retry path.
+        // A transient provider error (rate-limit / quota / overload, per the
+        // stderr signature classified above) is retried on its OWN budget — it
+        // does NOT consume onError.maxRetries, does NOT emit step_failed (it
+        // emits transient_retry), and does NOT trip ping-pong / maxCycleVisits.
+        // Exceeding the transient hard cap degrades to a real failure that
+        // falls through to step_failed + onError below.
+        // (memory L003, count=3: onError carried the tightest budget for the
+        // faults that most needed retrying.)
+        if (transientSig) {
+          const tCfg = this._transientConfig();
+          if (tCfg.enabled) {
+            // mdr-quota: quota/usage-limit EXHAUSTION is a deterministic,
+            // time-bounded condition (the provider announces the reset
+            // time). Wait until reset + buffer (fallback: fixed wait) and
+            // retry WITHOUT consuming the transient budget, WITHOUT a retry
+            // cap (quotaMaxWaitMs=0 = unlimited), and without tripping
+            // visit counts — the condition resolves by itself at the reset
+            // time, so the mission must keep waiting rather than fail.
+            const stderrText = result.stderrTail || result.errorTail || '';
+            const quotaSig = isQuotaExhaustion(stderrText);
+            if (quotaSig) {
+              const waitMs = quotaWaitMs(stderrText, tCfg);
+              const spent = (this.quotaWaitTotals.get(currentStep) || 0) + waitMs;
+              if (tCfg.quotaMaxWaitMs > 0 && spent > tCfg.quotaMaxWaitMs) {
+                this._log(
+                  `  ⚡ quota wait cap reached for ${currentStep} (${Math.round(tCfg.quotaMaxWaitMs / 60000)}min) → degrading to real failure`,
+                );
+              } else {
+                this.quotaWaitTotals.set(currentStep, spent);
+                this._log(
+                  `  ⏳ quota exhaustion (${quotaSig}) — waiting ${Math.round(waitMs / 1000)}s (reset-aware; budget NOT consumed, retries unlimited)`,
+                );
+                this._wfClose(result.marker || 'transient', 'quota_wait', result.sessionId, {
+                  transientSig,
+                  quotaSig,
+                  waitMs,
+                  error: failedMeta.error,
+                });
+                this._emitEvent('quota_wait', {
+                  step: currentStep,
+                  visit: visits,
+                  signature: quotaSig,
+                  waitMs,
+                  totalWaitMs: spent,
+                  maxWaitMs: tCfg.quotaMaxWaitMs,
+                });
+                this._emitEvent('backoff', {
+                  step: currentStep,
+                  retryStep: currentStep,
+                  durationMs: waitMs,
+                  reason: 'quota_exhaustion_wait',
+                });
+                await sleep(waitMs);
+                // Roll back this iteration's visit increment so quota waits
+                // are invisible to maxCycleVisits (mirrors transient retries).
+                this.visitCounts.set(currentStep, visits - 1);
+                continue;
+              }
+            }
+            const tCount = (this.transientCounts.get(currentStep) || 0) + 1;
+            this.transientCounts.set(currentStep, tCount);
+            if (tCount <= tCfg.maxRetries) {
+              this._log(
+                `  ⚡ transient provider error (${transientSig}) — independent retry ${tCount}/${tCfg.maxRetries} for ${currentStep} (does not consume onError budget)`,
+              );
+              // Close this attempt as a transient (non-terminal) record so the
+              // timeline shows it; the retry below reopens the step.
+              this._wfClose(result.marker || 'transient', 'transient_retry', result.sessionId, {
+                transientSig,
+                error: failedMeta.error,
+              });
+              this._emitEvent('transient_retry', {
+                step: currentStep,
+                visit: visits,
+                signature: transientSig,
+                attempt: tCount,
+                max: tCfg.maxRetries,
+                durationMs: stepDurMs,
+              });
+              // Exponential backoff: base * 2^(attempt-1), hard-capped.
+              const backoffMs = Math.min(tCfg.backoffBaseMs * 2 ** (tCount - 1), tCfg.backoffCapMs);
+              this._log(
+                `  ⏳ transient backoff ${Math.round(backoffMs / 1000)}s (exponential, cap ${Math.round(tCfg.backoffCapMs / 1000)}s)`,
+              );
+              this._emitEvent('backoff', {
+                step: currentStep,
+                retryStep: currentStep,
+                durationMs: backoffMs,
+                reason: 'transient_provider_retry',
+              });
+              await sleep(backoffMs);
+              // Roll back this iteration's visit increment so transient retries
+              // are invisible to maxCycleVisits. Ping-pong is structurally
+              // impossible for same-step retries (detection needs 2 distinct
+              // alternating steps), so no ping-pong exemption is required. The
+              // next loop iteration re-runs the SAME step via normal dispatch.
+              this.visitCounts.set(currentStep, visits - 1);
+              continue;
+            }
+            // Transient budget exhausted → degrade to a real failure below.
+            this._log(
+              `  ⚡ transient retry budget exhausted for ${currentStep} (${tCfg.maxRetries}) → degrading to real failure`,
+            );
+          }
+        }
+        const failedRec = this._wfClose(
+          result.marker || 'fail',
+          'failed',
+          result.sessionId,
+          failedMeta,
+        );
         if (failedRec) {
-          this._emitEvent("step_failed", {
+          this._emitEvent('step_failed', {
             step: currentStep,
             visit: visits,
-            marker: result.marker || "fail",
+            marker: result.marker || 'fail',
             durationMs: failedRec.durationMs,
             sessionId: failedRec.sessionId,
             error: failedMeta.error || (result.text ? String(result.text).slice(0, 500) : null),
@@ -1965,7 +2216,7 @@ export class FlowEngine {
         if (onError.goto) {
           if (onError.append) {
             const appendText = this._formatAppend(onError.append, currentStep, result);
-            const existing = this.appendBuffers.get(onError.goto) || "";
+            const existing = this.appendBuffers.get(onError.goto) || '';
             this.appendBuffers.set(onError.goto, existing + appendText);
           }
           currentStep = onError.goto;
@@ -1977,7 +2228,7 @@ export class FlowEngine {
           if (action.goto) {
             if (action.append) {
               const appendText = this._formatAppend(action.append, currentStep, result);
-              const existing = this.appendBuffers.get(action.goto) || "";
+              const existing = this.appendBuffers.get(action.goto) || '';
               this.appendBuffers.set(action.goto, existing + appendText);
             }
             // Backoff before retrying after a short-duration failure (likely
@@ -1986,29 +2237,34 @@ export class FlowEngine {
             if (failedRec && failedRec.durationMs < 60_000) {
               const retryCount = this.retryCounts.get(`${currentStep}→${action.goto}`) || 1;
               const retryBaseMs = cfg.retryBackoffBaseMs ?? 30_000;
-              const backoffMs = Math.min(retryBaseMs * retryCount, cfg.retryBackoffCapMs ?? 120_000);
-              this._log(`  ⏳ backing off ${backoffMs / 1000}s before retry (previous attempt lasted ${Math.round(failedRec.durationMs / 1000)}s — likely rate-limited)`);
-              this._emitEvent("backoff", {
+              const backoffMs = Math.min(
+                retryBaseMs * retryCount,
+                cfg.retryBackoffCapMs ?? 120_000,
+              );
+              this._log(
+                `  ⏳ backing off ${backoffMs / 1000}s before retry (previous attempt lasted ${Math.round(failedRec.durationMs / 1000)}s — likely rate-limited)`,
+              );
+              this._emitEvent('backoff', {
                 step: currentStep,
                 retryStep: action.goto,
                 durationMs: backoffMs,
                 previousDurationMs: failedRec.durationMs,
-                reason: "short_failure_likely_rate_limit",
+                reason: 'short_failure_likely_rate_limit',
               });
               await sleep(backoffMs);
             }
-            this._emitEvent("transition", {
+            this._emitEvent('transition', {
               from: currentStep,
               to: action.goto,
-              marker: result.marker || "fail",
-              via: "retry",
+              marker: result.marker || 'fail',
+              via: 'retry',
             });
             currentStep = action.goto;
             this._markPingPongRetry();
             continue;
           }
         }
-        return await this._result("failed", totalSteps);
+        return await this._result('failed', totalSteps);
       }
 
       // mdr-1 Phase 3: a successful (non-transient) resolution clears the
@@ -2021,7 +2277,8 @@ export class FlowEngine {
       if (result.vars) {
         const validations = this.flow.validateFlowVars;
         let rejected = false;
-        let rejectedKey = "", rejectedValue = "";
+        let rejectedKey = '',
+          rejectedValue = '';
         for (const [k, v] of Object.entries(result.vars)) {
           if (validations?.[k]?.exists && !this._fileExists(v)) {
             this._log(`  ERROR: ${k}="${v}" does not exist — AI returned placeholder`);
@@ -2038,14 +2295,16 @@ export class FlowEngine {
           this.retryCounts.set(key, count);
           const maxRetries = this.flow.maxValidationRetries ?? 3;
           if (count > maxRetries) {
-            this._log(`  maxValidationRetries (${maxRetries}) exceeded for ${currentStep}; ${rejectedKey} left unset (invalid value not injected)`);
+            this._log(
+              `  maxValidationRetries (${maxRetries}) exceeded for ${currentStep}; ${rejectedKey} left unset (invalid value not injected)`,
+            );
             // Do NOT inject the invalid value into flowVars — it would silently propagate a
             // placeholder path into downstream steps. Let marker processing decide the next
             // step: if the marker is "none" no var is needed; if it indicates success the
             // downstream will fail honestly on the missing file rather than consuming a fake path.
           } else {
             const feedback = `\n\nThe file you specified for ${rejectedKey} does not exist: "${rejectedValue}". Please create the file and then output its real path in a <FLOW_VARS> block.`;
-            const existing = this.appendBuffers.get(currentStep) || "";
+            const existing = this.appendBuffers.get(currentStep) || '';
             this.appendBuffers.set(currentStep, existing + feedback);
             continue;
           }
@@ -2059,15 +2318,15 @@ export class FlowEngine {
         const unknownMeta = {};
         if (result.logFile) unknownMeta.logFile = basenameXp(result.logFile);
         if (result.promptFile) unknownMeta.promptFile = basenameXp(result.promptFile);
-        const unknownRec = this._wfClose(null, "failed", result.sessionId, unknownMeta);
+        const unknownRec = this._wfClose(null, 'failed', result.sessionId, unknownMeta);
         if (unknownRec) {
-          this._emitEvent("step_failed", {
+          this._emitEvent('step_failed', {
             step: currentStep,
             visit: visits,
             marker: null,
             durationMs: unknownRec.durationMs,
             sessionId: unknownRec.sessionId,
-            error: result.text ? String(result.text).slice(-500) : "no marker found in output",
+            error: result.text ? String(result.text).slice(-500) : 'no marker found in output',
           });
         }
         // Soft-landing: honor an explicit onUnknown; otherwise, if the step defines
@@ -2077,19 +2336,24 @@ export class FlowEngine {
           stepDef.onUnknown ||
           (stepDef.onMaxRetries && (stepDef.onMaxRetries.goto || stepDef.onMaxRetries.done)
             ? stepDef.onMaxRetries
-            : { done: "failed" });
-        if (onUnknown.goto) { currentStep = onUnknown.goto; continue; }
+            : { done: 'failed' });
+        if (onUnknown.goto) {
+          currentStep = onUnknown.goto;
+          continue;
+        }
         if (onUnknown.done) return await this._result(onUnknown.done, totalSteps);
-        return await this._result("failed", totalSteps);
+        return await this._result('failed', totalSteps);
       }
 
       this._log(`  marker: ${marker}`);
-      const completedMeta = result.subflowRuns ? { type: "subflow", subflowRuns: result.subflowRuns } : {};
+      const completedMeta = result.subflowRuns
+        ? { type: 'subflow', subflowRuns: result.subflowRuns }
+        : {};
       if (result.logFile) completedMeta.logFile = basenameXp(result.logFile);
       if (result.promptFile) completedMeta.promptFile = basenameXp(result.promptFile);
-      const completedRec = this._wfClose(marker, "completed", result.sessionId, completedMeta);
+      const completedRec = this._wfClose(marker, 'completed', result.sessionId, completedMeta);
       if (completedRec) {
-        this._emitEvent("step_completed", {
+        this._emitEvent('step_completed', {
           step: currentStep,
           visit: visits,
           marker,
@@ -2113,19 +2377,22 @@ export class FlowEngine {
 
       if (!transition) {
         this._log(`  no transition for marker "${marker}"`);
-        const onUnknown = stepDef.onUnknown || { done: "no_transition" };
+        const onUnknown = stepDef.onUnknown || { done: 'no_transition' };
         if (onUnknown.done) return await this._result(onUnknown.done, totalSteps);
-        if (onUnknown.goto) { currentStep = onUnknown.goto; continue; }
-        return await this._result("no_transition", totalSteps);
+        if (onUnknown.goto) {
+          currentStep = onUnknown.goto;
+          continue;
+        }
+        return await this._result('no_transition', totalSteps);
       }
 
       if (transition.done) {
         this._log(`  → done: ${transition.done}`);
-        this._emitEvent("transition", {
+        this._emitEvent('transition', {
           from: currentStep,
           to: null,
           marker,
-          via: "done",
+          via: 'done',
         });
         return await this._result(transition.done, totalSteps, result.marker);
       }
@@ -2136,14 +2403,14 @@ export class FlowEngine {
         if (action.goto) {
           if (action.append) {
             const appendText = this._formatAppend(action.append, currentStep, result);
-            const existing = this.appendBuffers.get(action.goto) || "";
+            const existing = this.appendBuffers.get(action.goto) || '';
             this.appendBuffers.set(action.goto, existing + appendText);
           }
-          this._emitEvent("transition", {
+          this._emitEvent('transition', {
             from: currentStep,
             to: action.goto,
             marker,
-            via: "retry",
+            via: 'retry',
           });
           currentStep = action.goto;
           this._markPingPongRetry();
@@ -2160,20 +2427,23 @@ export class FlowEngine {
         // `flow.auditEntry` exists AND DEEP_AUDIT has run at least once AND no
         // active plans or open audits remain (mdc-1 clean short-circuit; the
         // `round >= maxAuditRounds` ceiling still fires separately in run()).
-        if (marker === "nothing" && this._shouldCompleteOnAuditQuota(currentStep, marker, transition)) {
+        if (
+          marker === 'nothing' &&
+          this._shouldCompleteOnAuditQuota(currentStep, marker, transition)
+        ) {
           const round = (this.workflow && this.workflow.auditRound) || 0;
           const max = this.flow?.maxAuditRounds ?? 0;
           this._log(
             `  audit-gate: ${currentStep} nothing + audited >=1 round (auditRound=${round}/${max}) ` +
-            `+ no active plans/open audits → completed (clean short-circuit)`,
+              `+ no active plans/open audits → completed (clean short-circuit)`,
           );
-          this._emitEvent("transition", {
+          this._emitEvent('transition', {
             from: currentStep,
             to: null,
             marker,
-            via: "audit_gate",
+            via: 'audit_gate',
           });
-          return await this._result("completed", totalSteps, marker);
+          return await this._result('completed', totalSteps, marker);
         }
         if (transition.append) {
           const appendText = this._formatAppend(transition.append, currentStep, result);
@@ -2186,18 +2456,18 @@ export class FlowEngine {
         if (transition.evidence) {
           this._log(`  recording evidence for ${currentStep}`);
         }
-        this._emitEvent("transition", {
+        this._emitEvent('transition', {
           from: currentStep,
           to: transition.goto,
           marker,
-          via: "goto",
+          via: 'goto',
         });
         currentStep = transition.goto;
         continue;
       }
 
       this._log(`  invalid transition: ${JSON.stringify(transition)}`);
-      return await this._result("invalid_transition", totalSteps);
+      return await this._result('invalid_transition', totalSteps);
     }
 
     // WI2: distinguish single-step cap from the regular maxTotalSteps cap.
@@ -2207,14 +2477,14 @@ export class FlowEngine {
     // `single_step_done` maps to exit code 0 in main.js (treated as success).
     if (cfg.singleStep && totalSteps >= maxSteps) {
       this._log(`single-step cap (maxSteps=${maxSteps}) reached → single_step_done`);
-      return await this._result("single_step_done", totalSteps);
+      return await this._result('single_step_done', totalSteps);
     }
-    this._emitEvent("limit_hit", {
-      limitType: "max_total_steps",
+    this._emitEvent('limit_hit', {
+      limitType: 'max_total_steps',
       step: currentStep,
       count: totalSteps,
       max: maxTotalSteps,
     });
-    return await this._result("max_total_steps", totalSteps);
+    return await this._result('max_total_steps', totalSteps);
   }
 }

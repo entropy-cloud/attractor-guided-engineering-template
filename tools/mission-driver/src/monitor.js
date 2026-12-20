@@ -9,7 +9,7 @@
  * BR-6 (backward compat), NFR-9 (zero npm deps), NFR-11 (non-blocking).
  */
 
-import { createServer } from "node:http";
+import { createServer } from 'node:http';
 import {
   existsSync,
   readFileSync,
@@ -23,21 +23,17 @@ import {
   writeFileSync,
   renameSync,
   mkdirSync,
-} from "node:fs";
-import { join, resolve, basename, extname, relative, isAbsolute, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { getSpawner, __setSpawnerForTest } from "./spawner.mjs";
-import { planLedgerState } from "./ledger-dualread.mjs";
-import { missionDefaultVerifyKeys } from "./plan-check.mjs";
-import { getAllProcesses, getDescendants } from "./platform.mjs";
-import { reconcileStaleRuns, isAliveAndOurs, markAborted } from "./run-reconcile.mjs";
-import { startDraftJob, readDraftJob, listDraftJobs, validateDraftDesc } from "./draft-job.mjs";
-import {
-  buildInjectionMap,
-  listPrompts,
-  listMemoryStores,
-} from "./context-map.mjs";
-import { loadMission } from "./mission-check.mjs";
+} from 'node:fs';
+import { join, resolve, basename, extname, relative, isAbsolute, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getSpawner, __setSpawnerForTest } from './spawner.mjs';
+import { planLedgerState } from './ledger-dualread.mjs';
+import { missionDefaultVerifyKeys } from './plan-check.mjs';
+import { getAllProcesses, getDescendants } from './platform.mjs';
+import { reconcileStaleRuns, isAliveAndOurs, markAborted } from './run-reconcile.mjs';
+import { startDraftJob, readDraftJob, listDraftJobs, validateDraftDesc } from './draft-job.mjs';
+import { buildInjectionMap, listPrompts, listMemoryStores } from './context-map.mjs';
+import { loadMission } from './mission-check.mjs';
 
 // Testability seam for POST /api/runs AND POST /api/missions/draft: production
 // uses the real child_process spawn; tests override this via
@@ -53,33 +49,33 @@ export { __setSpawnerForTest };
 // scenario-definition endpoint finds flows/<flow>.json whether
 // monitor.js runs under the engine or standalone.
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const TOOL_ROOT = resolve(__dirname, "..");
-const TOOL_FLOWS_DIR = resolve(__dirname, "..", "flows");
-const TOOL_PROMPTS_DIR = resolve(__dirname, "..", "prompts");
-const SELF_MEMORY_DIR = resolve(__dirname, "..", "memory");
+const TOOL_ROOT = resolve(__dirname, '..');
+const TOOL_FLOWS_DIR = resolve(__dirname, '..', 'flows');
+const TOOL_PROMPTS_DIR = resolve(__dirname, '..', 'prompts');
+const SELF_MEMORY_DIR = resolve(__dirname, '..', 'memory');
 
 // parseRoadmapMarkdown lives in a shared module so the Monitor Server and the
 // FlowEngine (terminal reconciliation) use ONE parser. Re-exported here to keep
 // the historical `import { parseRoadmapMarkdown } from "./monitor.js"` contract
 // (monitor.test.js) intact.
-import { parseRoadmapMarkdown } from "./roadmap-check.mjs";
+import { parseRoadmapMarkdown } from './roadmap-check.mjs';
 export { parseRoadmapMarkdown };
 
 const MIME_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".mjs": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".gif": "image/gif",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".ttf": "font/ttf",
-  ".map": "application/json; charset=utf-8",
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.map': 'application/json; charset=utf-8',
 };
 
 // ── HTTP helpers ──────────────────────────────────────────────────────────
@@ -87,19 +83,19 @@ const MIME_TYPES = {
 function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": Buffer.byteLength(body),
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
   });
   res.end(body);
 }
 
 function matchRoute(pathname, pattern) {
-  const pp = pathname.split("/").filter(Boolean);
-  const sp = pattern.split("/").filter(Boolean);
+  const pp = pathname.split('/').filter(Boolean);
+  const sp = pattern.split('/').filter(Boolean);
   if (pp.length !== sp.length) return null;
   const params = {};
   for (let i = 0; i < sp.length; i++) {
-    if (sp[i].startsWith(":")) {
+    if (sp[i].startsWith(':')) {
       params[sp[i].slice(1)] = decodeURIComponent(pp[i]);
     } else if (sp[i] !== pp[i]) {
       return null;
@@ -115,7 +111,7 @@ function parseInt32(val, def) {
 
 function isPathWithin(filePath, baseDir) {
   const rel = relative(baseDir, filePath);
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
 // Collect + JSON-parse a request body (for PUT/POST endpoints). Caps at 1MB to
@@ -124,19 +120,19 @@ function readJsonBody(req, cb) {
   const chunks = [];
   let size = 0;
   const MAX = 1 * 1024 * 1024;
-  req.on("data", (chunk) => {
+  req.on('data', (chunk) => {
     size += chunk.length;
     if (size > MAX) {
       req.destroy();
-      cb(new Error("body too large (max 1MB)"));
+      cb(new Error('body too large (max 1MB)'));
       return;
     }
     chunks.push(chunk);
   });
-  req.on("end", () => {
-    const text = Buffer.concat(chunks).toString("utf8");
+  req.on('end', () => {
+    const text = Buffer.concat(chunks).toString('utf8');
     if (!text.trim()) {
-      cb(new Error("empty body"));
+      cb(new Error('empty body'));
       return;
     }
     try {
@@ -145,7 +141,7 @@ function readJsonBody(req, cb) {
       cb(e);
     }
   });
-  req.on("error", cb);
+  req.on('error', cb);
 }
 
 // ── Static file serving (FSD §5.4) ────────────────────────────────────────
@@ -154,43 +150,43 @@ function serveStaticFile(res, filePath, webDir) {
   const resolvedPath = resolve(filePath);
   const webRoot = resolve(webDir);
   if (!isPathWithin(resolvedPath, webRoot)) {
-    sendJson(res, 403, { error: "forbidden" });
+    sendJson(res, 403, { error: 'forbidden' });
     return;
   }
   if (!existsSync(resolvedPath) || !statSync(resolvedPath).isFile()) {
-    sendJson(res, 404, { error: "not found" });
+    sendJson(res, 404, { error: 'not found' });
     return;
   }
   const ext = extname(resolvedPath).toLowerCase();
-  const mime = MIME_TYPES[ext] || "application/octet-stream";
+  const mime = MIME_TYPES[ext] || 'application/octet-stream';
   // WI49 Phase 1 item 2: guard the read against a TOCTOU delete between the
   // statSync check above and here — 404 instead of crashing the monitor.
   let content;
   try {
     content = readFileSync(resolvedPath);
   } catch {
-    sendJson(res, 404, { error: "not found" });
+    sendJson(res, 404, { error: 'not found' });
     return;
   }
-  res.writeHead(200, { "Content-Type": mime, "Content-Length": content.length });
+  res.writeHead(200, { 'Content-Type': mime, 'Content-Length': content.length });
   res.end(content);
 }
 
 function serveIndex(res, webDir) {
-  const indexFile = resolve(webDir, "index.html");
+  const indexFile = resolve(webDir, 'index.html');
   if (!existsSync(indexFile)) {
     // Placeholder when web/dist/index.html doesn't exist yet (prod mode,
     // API-only degradation — FSD §8). Points the user at the build/dev commands.
     const placeholder =
       '<!DOCTYPE html>\n<html><head><meta charset="utf-8">' +
-      "<title>Mission-Driver Monitor</title></head><body>" +
-      "<p>Monitor server is running in API-only mode. The Vue UI was not found.</p>" +
-      "<p>Build it: <code>npm --prefix web run build</code></p>" +
-      "<p>Or run in dev mode: <code>--dev</code> flag + <code>npm --prefix web run dev</code> (vite at :5173)</p>" +
-      "</body></html>";
+      '<title>Mission-Driver Monitor</title></head><body>' +
+      '<p>Monitor server is running in API-only mode. The Vue UI was not found.</p>' +
+      '<p>Build it: <code>npm --prefix web run build</code></p>' +
+      '<p>Or run in dev mode: <code>--dev</code> flag + <code>npm --prefix web run dev</code> (vite at :5173)</p>' +
+      '</body></html>';
     res.writeHead(200, {
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Length": Buffer.byteLength(placeholder),
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Length': Buffer.byteLength(placeholder),
     });
     res.end(placeholder);
     return;
@@ -199,11 +195,11 @@ function serveIndex(res, webDir) {
   try {
     indexIsFile = existsSync(indexFile) && statSync(indexFile).isFile();
   } catch {
-    sendJson(res, 404, { error: "not found" });
+    sendJson(res, 404, { error: 'not found' });
     return;
   }
   if (!indexIsFile) {
-    sendJson(res, 404, { error: "not found" });
+    sendJson(res, 404, { error: 'not found' });
     return;
   }
   if (indexIsFile) {
@@ -212,14 +208,14 @@ function serveIndex(res, webDir) {
     let content;
     try {
       content = readFileSync(indexFile);
-      if (!statSync(indexFile).isFile()) throw new Error("index no longer a file");
+      if (!statSync(indexFile).isFile()) throw new Error('index no longer a file');
     } catch {
-      sendJson(res, 404, { error: "not found" });
+      sendJson(res, 404, { error: 'not found' });
       return;
     }
     res.writeHead(200, {
-      "Content-Type": "text/html; charset=utf-8",
-      "Content-Length": content.length,
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Length': content.length,
     });
     res.end(content);
     return;
@@ -232,18 +228,18 @@ function serveIndex(res, webDir) {
 // routes are matched earlier in handleRequest and are unaffected.
 function serveDevHint(res) {
   sendJson(res, 200, {
-    error: "dev mode: static hosting disabled, run vite dev at :5173",
+    error: 'dev mode: static hosting disabled, run vite dev at :5173',
   });
 }
 
 // ── Run discovery helpers ─────────────────────────────────────────────────
 
 function listMissionRunDirs(projectRoot) {
-  const tmpDir = resolve(projectRoot, "_tmp");
+  const tmpDir = resolve(projectRoot, '_tmp');
   if (!existsSync(tmpDir)) return [];
   try {
     return readdirSync(tmpDir)
-      .filter((f) => f.endsWith("-mission-driver"))
+      .filter((f) => f.endsWith('-mission-driver'))
       .sort()
       .reverse();
   } catch {
@@ -253,16 +249,16 @@ function listMissionRunDirs(projectRoot) {
 
 function findRunDir(projectRoot, runId) {
   const safe = basename(runId);
-  const candidate = resolve(projectRoot, "_tmp", safe);
+  const candidate = resolve(projectRoot, '_tmp', safe);
   if (existsSync(candidate) && statSync(candidate).isDirectory()) return candidate;
   return null;
 }
 
 function readRunState(runDir) {
-  const stateFile = join(runDir, "run-state.json");
+  const stateFile = join(runDir, 'run-state.json');
   if (!existsSync(stateFile)) return null;
   try {
-    return JSON.parse(readFileSync(stateFile, "utf8"));
+    return JSON.parse(readFileSync(stateFile, 'utf8'));
   } catch {
     return null;
   }
@@ -273,7 +269,7 @@ function readSubflowState(runDir, file) {
   const subFile = join(runDir, file);
   if (!existsSync(subFile)) return null;
   try {
-    return JSON.parse(readFileSync(subFile, "utf8"));
+    return JSON.parse(readFileSync(subFile, 'utf8'));
   } catch {
     return null;
   }
@@ -281,7 +277,7 @@ function readSubflowState(runDir, file) {
 
 export function mergeSubflowChildren(runDir, steps) {
   for (const step of steps) {
-    if (step.type !== "subflow") continue;
+    if (step.type !== 'subflow') continue;
 
     // Build a per-forEachIndex map combining subflowRuns metadata + disk state.
     // The disk file is the LIVE source of truth for status/steps/currentStep;
@@ -314,8 +310,8 @@ export function mergeSubflowChildren(runDir, steps) {
           forEachIndex: r.forEachIndex,
           forEachItem: r.forEachItem,
           file: r.file || null,
-          status: (cs && cs.status) || r.status || "unknown",
-          steps: (cs && Array.isArray(cs.steps)) ? cs.steps : [],
+          status: (cs && cs.status) || r.status || 'unknown',
+          steps: cs && Array.isArray(cs.steps) ? cs.steps : [],
           currentStep: (cs && cs.currentStep) || null,
         });
       }
@@ -337,22 +333,26 @@ export function mergeSubflowChildren(runDir, steps) {
     //    disambiguates forEach items, and the seed loop's direct r.file
     //    read above remains the authoritative path when a real file
     //    pointer exists.
-    const prefix = (step.visits == null)
-      ? `${step.name}-`
-      : `${step.name}-${step.visits}-`;
+    const prefix = step.visits == null ? `${step.name}-` : `${step.name}-${step.visits}-`;
     let matching = [];
     try {
       matching = readdirSync(runDir)
-        .filter(function (f) { return f.startsWith("run-state-") && f.endsWith(".json"); })
-        .map(function (f) { return f.slice("run-state-".length, -".json".length); })
-        .filter(function (id) { return id.startsWith(prefix); });
+        .filter(function (f) {
+          return f.startsWith('run-state-') && f.endsWith('.json');
+        })
+        .map(function (f) {
+          return f.slice('run-state-'.length, -'.json'.length);
+        })
+        .filter(function (id) {
+          return id.startsWith(prefix);
+        });
     } catch {}
 
     for (const id of matching) {
-      const idx = parseInt(id.split("-").pop(), 10) || 0;
+      const idx = parseInt(id.split('-').pop(), 10) || 0;
       const fileName = `run-state-${id}.json`;
       const cs = readSubflowState(runDir, fileName);
-      const liveSteps = (cs && Array.isArray(cs.steps)) ? cs.steps : [];
+      const liveSteps = cs && Array.isArray(cs.steps) ? cs.steps : [];
       const liveStatus = (cs && cs.status) || null;
       const liveCurrentStep = (cs && cs.currentStep) || null;
 
@@ -374,7 +374,7 @@ export function mergeSubflowChildren(runDir, steps) {
           forEachIndex: idx,
           forEachItem: (cs && cs.forEachItem) || null,
           file: fileName,
-          status: liveStatus || "unknown",
+          status: liveStatus || 'unknown',
           steps: liveSteps,
           currentStep: liveCurrentStep,
         });
@@ -382,8 +382,7 @@ export function mergeSubflowChildren(runDir, steps) {
     }
 
     if (childrenByIndex.size > 0) {
-      step.children = [...childrenByIndex.values()]
-        .sort((a, b) => a.forEachIndex - b.forEachIndex);
+      step.children = [...childrenByIndex.values()].sort((a, b) => a.forEachIndex - b.forEachIndex);
     }
 
     // Flag forEach subflows so the frontend can show "Plan N" labels for ALL
@@ -399,12 +398,12 @@ export function mergeSubflowChildren(runDir, steps) {
 }
 
 function readEventsArray(runDir) {
-  const eventsFile = join(runDir, "events.jsonl");
+  const eventsFile = join(runDir, 'events.jsonl');
   if (!existsSync(eventsFile)) return [];
   try {
-    const content = readFileSync(eventsFile, "utf8");
+    const content = readFileSync(eventsFile, 'utf8');
     const events = [];
-    for (const line of content.split("\n")) {
+    for (const line of content.split('\n')) {
       if (!line.trim()) continue;
       try {
         events.push(JSON.parse(line));
@@ -419,13 +418,13 @@ function readEventsArray(runDir) {
 function synthesizeFromEvents(runDir, dirName, events) {
   const first = events[0] || {};
   const last = events.length > 0 ? events[events.length - 1] : {};
-  const completed = events.find((e) => e.type === "run_completed");
+  const completed = events.find((e) => e.type === 'run_completed');
   return {
     runId: first.runId || dirName,
     missionName: first.missionName || null,
     flowName: first.flowName || null,
     runDir,
-    status: completed ? completed.status || "completed" : events.length > 0 ? "running" : "unknown",
+    status: completed ? completed.status || 'completed' : events.length > 0 ? 'running' : 'unknown',
     startedAt: first.ts || null,
     updatedAt: last.ts || null,
     endedAt: completed ? completed.ts || null : null,
@@ -444,7 +443,7 @@ function summarizeRun(state, runDir, dirName) {
     runId: state.runId || dirName,
     missionName: state.missionName || null,
     flowName: state.flowName || null,
-    status: state.status || "unknown",
+    status: state.status || 'unknown',
     startedAt: state.startedAt || null,
     updatedAt: state.updatedAt || null,
     endedAt: state.endedAt || null,
@@ -469,8 +468,8 @@ function summarizeRun(state, runDir, dirName) {
 //   - isAliveAndOurs(...) === true (alive AND ours) → NEVER touch (protects
 //     coexisting active missions).
 function lazyReconcileRun(runDir, state, processes) {
-  if (!state || state.status !== "running") return state;
-  const pid = typeof state.pid === "number" ? state.pid : null;
+  if (!state || state.status !== 'running') return state;
+  const pid = typeof state.pid === 'number' ? state.pid : null;
   if (!pid) return state;
   if (isAliveAndOurs(pid, state.runId, state.missionName, processes)) return state;
   try {
@@ -485,7 +484,7 @@ function lazyReconcileRun(runDir, state, processes) {
 // `oc-<step>-<ts>-<rand>.log[.prompt]`, the native executor
 // `native-<step>-<ts>-<rand>.log[.prompt]` (same shared shape, runner-label
 // prefix only — docs/bugs/2026-08-23-monitor-native-log-naming.md).
-const STEP_LOG_LABELS = ["oc", "native"];
+const STEP_LOG_LABELS = ['oc', 'native'];
 const STEP_LOG_NAME_RE = /^(oc|native)-(.+)-(\d+)-([a-z0-9]+)\.log(\.prompt)?$/;
 const stepLogPrefixes = (safeStep) => STEP_LOG_LABELS.map((l) => `${l}-${safeStep}-`);
 
@@ -500,7 +499,7 @@ function listStepLogs(runDir) {
   for (const f of files) {
     const m = f.match(STEP_LOG_NAME_RE);
     if (m) {
-      const type = m[5] === ".prompt" ? "prompt" : "log";
+      const type = m[5] === '.prompt' ? 'prompt' : 'log';
       try {
         const stat = statSync(join(runDir, f));
         result.push({ step: m[2], fileName: f, sizeBytes: stat.size, type });
@@ -513,7 +512,7 @@ function listStepLogs(runDir) {
 function findLatestRunForMission(projectRoot, missionName) {
   const dirs = listMissionRunDirs(projectRoot);
   for (const d of dirs) {
-    const runDir = resolve(projectRoot, "_tmp", d);
+    const runDir = resolve(projectRoot, '_tmp', d);
     const state = readRunState(runDir);
     if (state && state.missionName === missionName) {
       return { status: state.status, runId: state.runId || d };
@@ -521,8 +520,11 @@ function findLatestRunForMission(projectRoot, missionName) {
     const events = readEventsArray(runDir);
     const match = events.find((e) => e.missionName === missionName);
     if (match) {
-      const completed = events.find((e) => e.type === "run_completed");
-      return { status: completed ? completed.status || "completed" : "running", runId: match.runId || d };
+      const completed = events.find((e) => e.type === 'run_completed');
+      return {
+        status: completed ? completed.status || 'completed' : 'running',
+        runId: match.runId || d,
+      };
     }
   }
   return null;
@@ -532,8 +534,8 @@ function findLatestRunForMission(projectRoot, missionName) {
 
 // GET /api/runs
 function handleListRuns(projectRoot, query) {
-  const limit = Math.min(100, Math.max(1, parseInt32(query.get("limit"), 20)));
-  const offset = Math.max(0, parseInt32(query.get("offset"), 0));
+  const limit = Math.min(100, Math.max(1, parseInt32(query.get('limit'), 20)));
+  const offset = Math.max(0, parseInt32(query.get('offset'), 0));
   const dirs = listMissionRunDirs(projectRoot);
   const total = dirs.length;
   const page = dirs.slice(offset, offset + limit);
@@ -543,7 +545,7 @@ function handleListRuns(projectRoot, query) {
   // zero process-enumeration cost.
   let processes = null;
   for (const d of page) {
-    const runDir = resolve(projectRoot, "_tmp", d);
+    const runDir = resolve(projectRoot, '_tmp', d);
     let state = readRunState(runDir);
     if (!state) {
       const events = readEventsArray(runDir);
@@ -551,7 +553,7 @@ function handleListRuns(projectRoot, query) {
     }
     // Lazy reconciliation: a "running" run whose owner process died is flipped
     // to "aborted" on disk so the dashboard self-heals without a re-run.
-    if (state && state.status === "running") {
+    if (state && state.status === 'running') {
       if (processes === null) processes = getAllProcesses();
       state = lazyReconcileRun(runDir, state, processes);
     }
@@ -580,20 +582,20 @@ function handleListRuns(projectRoot, query) {
 function readMissionConfig(projectRoot, missionName) {
   if (!missionName) return null;
   const safeName = basename(missionName);
-  const missionFile = resolve(projectRoot, "missions", `${safeName}.json`);
+  const missionFile = resolve(projectRoot, 'missions', `${safeName}.json`);
   let mission;
   try {
     mission = loadMission(missionFile);
   } catch {
     return null;
   }
-  if (!mission || typeof mission !== "object") return null;
+  if (!mission || typeof mission !== 'object') return null;
   // Whitelist only display-relevant fields; never leak runtime `workflow` or
   // internal `prompts` (FSD §3.1 security note).
-  const cmds = mission.commands && typeof mission.commands === "object" ? mission.commands : {};
+  const cmds = mission.commands && typeof mission.commands === 'object' ? mission.commands : {};
   return {
     name: mission.name || safeName,
-    description: mission.description || "",
+    description: mission.description || '',
     roadmapPath: mission.roadmapPath || null,
     plansDir: mission.plansDir || null,
     planGuide: mission.planGuide || null,
@@ -621,7 +623,7 @@ function handleGetRun(projectRoot, runId) {
     state = synthesizeFromEvents(runDir, runId, events);
   }
   // Lazy reconciliation (single-run variant of handleListRuns, FSD §4.2 R3).
-  if (state && state.status === "running") {
+  if (state && state.status === 'running') {
     state = lazyReconcileRun(runDir, state, getAllProcesses());
   }
   if (state && Array.isArray(state.steps)) {
@@ -636,13 +638,13 @@ function handleGetRun(projectRoot, runId) {
 function handleGetLog(projectRoot, runId, step, query) {
   const runDir = findRunDir(projectRoot, runId);
   if (!runDir) return null;
-  const safeStep = step.replace(/[^a-zA-Z0-9_-]/g, "");
+  const safeStep = step.replace(/[^a-zA-Z0-9_-]/g, '');
   if (!safeStep) return { notFound: true };
 
-  const tail = Math.max(1, parseInt32(query.get("tail"), 500));
-  const offset = Math.max(0, parseInt32(query.get("offset"), 0));
-  const type = query.get("type") || "log";
-  const isPrompt = type === "prompt";
+  const tail = Math.max(1, parseInt32(query.get('tail'), 500));
+  const offset = Math.max(0, parseInt32(query.get('offset'), 0));
+  const type = query.get('type') || 'log';
+  const isPrompt = type === 'prompt';
 
   function sliceFile(fileName) {
     const filePath = join(runDir, fileName);
@@ -652,11 +654,11 @@ function handleGetLog(projectRoot, runId, step, query) {
     // engine form, shares the process with a running mission). 404 instead.
     let content;
     try {
-      content = readFileSync(filePath, "utf8");
+      content = readFileSync(filePath, 'utf8');
     } catch {
       return { notFound: true };
     }
-    const allLines = content.split("\n");
+    const allLines = content.split('\n');
     const totalLines = allLines.length;
     const endIdx = Math.max(0, totalLines - offset);
     const startIdx = Math.max(0, endIdx - tail);
@@ -678,19 +680,19 @@ function handleGetLog(projectRoot, runId, step, query) {
   // On any validation miss, FALL THROUGH to the step-name prefix search instead
   // of hard-returning notFound (previously the mere presence of a `file` param
   // permanently disabled the prefix fallback).
-  const fileParam = query.get("file");
+  const fileParam = query.get('file');
   if (fileParam) {
-    const safeFile = basename(fileParam).replace(/[^a-zA-Z0-9_\-\.]/g, "");
-    const searchFile = isPrompt ? safeFile + ".prompt" : safeFile;
+    const safeFile = basename(fileParam).replace(/[^a-zA-Z0-9_\-\.]/g, '');
+    const searchFile = isPrompt ? safeFile + '.prompt' : safeFile;
     const filePath = join(runDir, searchFile);
-    if (STEP_LOG_NAME_RE.test(safeFile) && safeFile.endsWith(".log") && existsSync(filePath)) {
+    if (STEP_LOG_NAME_RE.test(safeFile) && safeFile.endsWith('.log') && existsSync(filePath)) {
       return sliceFile(searchFile);
     }
     // else: fall through to prefix search below
   }
 
   const prefixes = stepLogPrefixes(safeStep);
-  const suffix = isPrompt ? ".log.prompt" : ".log";
+  const suffix = isPrompt ? '.log.prompt' : '.log';
   let files;
   try {
     files = readdirSync(runDir);
@@ -715,15 +717,15 @@ function handleGetLog(projectRoot, runId, step, query) {
 function handleSysmon(projectRoot, runId, query) {
   const runDir = findRunDir(projectRoot, runId);
   if (!runDir) return null;
-  const limit = Math.min(10000, Math.max(1, parseInt32(query.get("limit"), 100)));
-  const file = join(runDir, "sys-snapshot.log");
+  const limit = Math.min(10000, Math.max(1, parseInt32(query.get('limit'), 100)));
+  const file = join(runDir, 'sys-snapshot.log');
   if (!existsSync(file)) return { snapshots: [] };
 
   // Read run state for pid and status (OPT-3 process-tree filtering).
   const state = readRunState(runDir);
   const status = state ? state.status : null;
-  const rootPid = state && typeof state.pid === "number" ? state.pid : null;
-  const shouldEmptyProcs = status === "completed" || status === "aborted" || rootPid == null;
+  const rootPid = state && typeof state.pid === 'number' ? state.pid : null;
+  const shouldEmptyProcs = status === 'completed' || status === 'aborted' || rootPid == null;
 
   // Build mission process-tree pid set for a running mission with a known pid.
   let missionPids = null;
@@ -735,8 +737,8 @@ function handleSysmon(projectRoot, runId, query) {
 
   const snapshots = [];
   try {
-    const content = readFileSync(file, "utf8");
-    for (const line of content.split("\n")) {
+    const content = readFileSync(file, 'utf8');
+    for (const line of content.split('\n')) {
       if (!line.trim()) continue;
       try {
         const snap = JSON.parse(line);
@@ -748,13 +750,15 @@ function handleSysmon(projectRoot, runId, query) {
         }
         snapshots.push({
           ts: snap.ts || null,
-          label: snap.label || "",
-          freeGB: snap.vm ? snap.vm.free_GB ?? null : null,
+          label: snap.label || '',
+          freeGB: snap.vm ? (snap.vm.free_GB ?? null) : null,
           totalRSS_GB: snap.totalRSS_GB ?? null,
-          opencodeRSS_MB: snap.cohorts && snap.cohorts.opencode ? snap.cohorts.opencode.rss_mb ?? null : null,
-          opencodeCount: snap.cohorts && snap.cohorts.opencode ? snap.cohorts.opencode.count ?? null : null,
-          nodeRSS_MB: snap.cohorts && snap.cohorts.node ? snap.cohorts.node.rss_mb ?? null : null,
-          nodeCount: snap.cohorts && snap.cohorts.node ? snap.cohorts.node.count ?? null : null,
+          opencodeRSS_MB:
+            snap.cohorts && snap.cohorts.opencode ? (snap.cohorts.opencode.rss_mb ?? null) : null,
+          opencodeCount:
+            snap.cohorts && snap.cohorts.opencode ? (snap.cohorts.opencode.count ?? null) : null,
+          nodeRSS_MB: snap.cohorts && snap.cohorts.node ? (snap.cohorts.node.rss_mb ?? null) : null,
+          nodeCount: snap.cohorts && snap.cohorts.node ? (snap.cohorts.node.count ?? null) : null,
           processCount: snap.processCount ?? null,
           memPressure: snap.memPressure ?? null,
           topProcs,
@@ -771,14 +775,14 @@ function handleSysmon(projectRoot, runId, query) {
 // The `configs` array always carries the current page slice (back-compat: callers
 // that only read `configs` keep working because the page is a valid subset).
 function handleListConfigs(projectRoot, query) {
-  const get = (key) => (query && typeof query.get === "function" ? query.get(key) : undefined);
-  const limit = Math.min(100, Math.max(1, parseInt32(get("limit"), 9)));
-  const offset = Math.max(0, parseInt32(get("offset"), 0));
-  const missionsDir = resolve(projectRoot, "missions");
+  const get = (key) => (query && typeof query.get === 'function' ? query.get(key) : undefined);
+  const limit = Math.min(100, Math.max(1, parseInt32(get('limit'), 9)));
+  const offset = Math.max(0, parseInt32(get('offset'), 0));
+  const missionsDir = resolve(projectRoot, 'missions');
   if (!existsSync(missionsDir)) return { configs: [], total: 0, offset, limit, hasMore: false };
   let files;
   try {
-    files = readdirSync(missionsDir).filter((f) => f.endsWith(".json"));
+    files = readdirSync(missionsDir).filter((f) => f.endsWith('.json'));
   } catch {
     return { configs: [], total: 0, offset, limit, hasMore: false };
   }
@@ -795,10 +799,10 @@ function handleListConfigs(projectRoot, query) {
       if (!mission.roadmapPath) continue;
       const lastRun = findLatestRunForMission(projectRoot, mission.name);
       all.push({
-        name: mission.name || f.replace(".json", ""),
-        description: mission.description || "",
-        roadmapPath: mission.roadmapPath || "",
-        moduleDir: mission.moduleDir || "",
+        name: mission.name || f.replace('.json', ''),
+        description: mission.description || '',
+        roadmapPath: mission.roadmapPath || '',
+        moduleDir: mission.moduleDir || '',
         flowName: mission.flowName || null,
         lastRunStatus: lastRun ? lastRun.status : null,
         lastRunId: lastRun ? lastRun.runId : null,
@@ -815,27 +819,31 @@ function handleListConfigs(projectRoot, query) {
 
 // GET /api/configs/base — return merged base.json + base.local.json.
 function handleGetBaseConfig(projectRoot) {
-  const missionsDir = resolve(projectRoot, "missions");
-  const baseFile = join(missionsDir, "base.json");
-  if (!existsSync(baseFile)) return { config: null, error: "base.json not found" };
+  const missionsDir = resolve(projectRoot, 'missions');
+  const baseFile = join(missionsDir, 'base.json');
+  if (!existsSync(baseFile)) return { config: null, error: 'base.json not found' };
   let base;
   try {
-    base = JSON.parse(readFileSync(baseFile, "utf8"));
+    base = JSON.parse(readFileSync(baseFile, 'utf8'));
   } catch (e) {
     return { config: null, error: `base.json parse error: ${e.message}` };
   }
-  const localFile = join(missionsDir, "base.local.json");
+  const localFile = join(missionsDir, 'base.local.json');
   let local = {};
   if (existsSync(localFile)) {
     try {
-      local = JSON.parse(readFileSync(localFile, "utf8"));
+      local = JSON.parse(readFileSync(localFile, 'utf8'));
     } catch {
       // local file parse failure is non-fatal
     }
   }
-  const stripMeta = (obj) => Object.fromEntries(Object.entries(obj).filter(([k]) => !k.startsWith("_")));
+  const stripMeta = (obj) =>
+    Object.fromEntries(Object.entries(obj).filter(([k]) => !k.startsWith('_')));
   const merged = { ...stripMeta(base), ...stripMeta(local) };
-  return { config: merged, sources: existsSync(localFile) ? ["base.json", "base.local.json"] : ["base.json"] };
+  return {
+    config: merged,
+    sources: existsSync(localFile) ? ['base.json', 'base.local.json'] : ['base.json'],
+  };
 }
 
 // GET /api/configs/:name/roadmap
@@ -844,7 +852,7 @@ function handleGetBaseConfig(projectRoot) {
 
 function handleGetRoadmap(projectRoot, name) {
   const safeName = basename(name);
-  const missionFile = resolve(projectRoot, "missions", `${safeName}.json`);
+  const missionFile = resolve(projectRoot, 'missions', `${safeName}.json`);
   let roadmapPath = null;
   try {
     // Shared extends merge (M5-WI40 P2): missions inheriting roadmapPath from
@@ -861,7 +869,7 @@ function handleGetRoadmap(projectRoot, name) {
     return { roadmapPath, phases: [], overallProgress: 0 };
   }
   try {
-    const content = readFileSync(absPath, "utf8");
+    const content = readFileSync(absPath, 'utf8');
     return { roadmapPath, ...parseRoadmapMarkdown(content) };
   } catch {
     return { roadmapPath, phases: [], overallProgress: 0 };
@@ -879,7 +887,8 @@ function walkPlanFiles(dir) {
   for (const entry of entries) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) files.push(...walkPlanFiles(path));
-    else if (entry.isFile() && entry.name.endsWith(".md") && !entry.name.startsWith("00-")) files.push(path);
+    else if (entry.isFile() && entry.name.endsWith('.md') && !entry.name.startsWith('00-'))
+      files.push(path);
   }
   return files;
 }
@@ -897,12 +906,12 @@ function handleListPlans(projectRoot, name) {
   const defaultVerifyKeys = missionDefaultVerifyKeys(mission);
   const plans = walkPlanFiles(plansDir)
     .map((filePath) => {
-      let status = "unknown";
+      let status = 'unknown';
       let fieldErrors = [];
       try {
-        const content = readFileSync(filePath, "utf8");
+        const content = readFileSync(filePath, 'utf8');
         const state = planLedgerState(content, defaultVerifyKeys ? { defaultVerifyKeys } : {});
-        if (state.format !== "none") status = state.normalized;
+        if (state.format !== 'none') status = state.normalized;
         // M2-WI42: transparently expose the read-seam field-set verdict
         // (API data face only — frontend rendering is a monitor-face concern).
         if (Array.isArray(state.fieldErrors)) fieldErrors = state.fieldErrors;
@@ -914,7 +923,7 @@ function handleListPlans(projectRoot, name) {
         st = { size: 0, mtimeMs: 0 };
       }
       return {
-        fileName: relative(plansDir, filePath).split(/\\/).join("/"),
+        fileName: relative(plansDir, filePath).split(/\\/).join('/'),
         status,
         fieldErrors,
         sizeBytes: st.size,
@@ -936,8 +945,8 @@ function handleListPlans(projectRoot, name) {
 // entry step is flagged so the frontend can highlight the start node.
 function handleGetScenario(flowName) {
   const safeName = basename(flowName);
-  if (!safeName || safeName.includes("..")) {
-    return { error: "invalid flow name", flowName };
+  if (!safeName || safeName.includes('..')) {
+    return { error: 'invalid flow name', flowName };
   }
   const flowFile = resolve(TOOL_FLOWS_DIR, `${safeName}.json`);
   if (!existsSync(flowFile)) {
@@ -945,16 +954,16 @@ function handleGetScenario(flowName) {
   }
   let flow;
   try {
-    flow = JSON.parse(readFileSync(flowFile, "utf8"));
+    flow = JSON.parse(readFileSync(flowFile, 'utf8'));
   } catch (e) {
     return { error: `flow parse error: ${e.message}`, flowName: safeName };
   }
-  const steps = (flow.steps && typeof flow.steps === "object") ? flow.steps : {};
+  const steps = flow.steps && typeof flow.steps === 'object' ? flow.steps : {};
   const entry = flow.entry || null;
   const nodes = [];
   const edges = [];
   for (const [stepName, stepDef] of Object.entries(steps)) {
-    const sd = stepDef && typeof stepDef === "object" ? stepDef : {};
+    const sd = stepDef && typeof stepDef === 'object' ? stepDef : {};
     nodes.push({
       stepName,
       type: sd.type || null,
@@ -962,9 +971,9 @@ function handleGetScenario(flowName) {
       promptPath: sd.promptPath || null,
       isEntry: stepName === entry,
     });
-    const transitions = sd.transitions && typeof sd.transitions === "object" ? sd.transitions : {};
+    const transitions = sd.transitions && typeof sd.transitions === 'object' ? sd.transitions : {};
     for (const [marker, trans] of Object.entries(transitions)) {
-      const t = trans && typeof trans === "object" ? trans : {};
+      const t = trans && typeof trans === 'object' ? trans : {};
       if (t.goto) {
         edges.push({ from: stepName, to: t.goto, marker });
       } else if (t.done) {
@@ -983,7 +992,7 @@ function handleGetScenario(flowName) {
 function handleGetNodeDetail(projectRoot, runId, step) {
   const runDir = findRunDir(projectRoot, runId);
   if (!runDir) return null;
-  const safeStep = step.replace(/[^a-zA-Z0-9_-]/g, "");
+  const safeStep = step.replace(/[^a-zA-Z0-9_-]/g, '');
   if (!safeStep) return { notFound: true };
 
   const state = readRunState(runDir);
@@ -1001,7 +1010,7 @@ function handleGetNodeDetail(projectRoot, runId, step) {
   try {
     const nodePrefixes = stepLogPrefixes(safeStep);
     const files = readdirSync(runDir)
-      .filter((f) => nodePrefixes.some((p) => f.startsWith(p)) && f.endsWith(".log"))
+      .filter((f) => nodePrefixes.some((p) => f.startsWith(p)) && f.endsWith('.log'))
       .map((f) => {
         try {
           return { name: f, mtime: statSync(join(runDir, f)).mtimeMs };
@@ -1013,10 +1022,10 @@ function handleGetNodeDetail(projectRoot, runId, step) {
     if (files.length > 0) {
       logFile = files[0].name;
       try {
-        const content = readFileSync(join(runDir, logFile), "utf8");
+        const content = readFileSync(join(runDir, logFile), 'utf8');
         logSizeBytes = content.length;
-        const tailLines = content.split("\n");
-        logTail = tailLines.slice(Math.max(0, tailLines.length - 200)).join("\n");
+        const tailLines = content.split('\n');
+        logTail = tailLines.slice(Math.max(0, tailLines.length - 200)).join('\n');
       } catch {}
     }
   } catch {}
@@ -1027,11 +1036,11 @@ function handleGetNodeDetail(projectRoot, runId, step) {
   return {
     stepName: safeStep,
     status: stepRec ? stepRec.status || null : null,
-    marker: stepRec ? stepRec.marker ?? null : null,
-    visits: stepRec ? stepRec.visits ?? null : null,
+    marker: stepRec ? (stepRec.marker ?? null) : null,
+    visits: stepRec ? (stepRec.visits ?? null) : null,
     startedAt: stepRec ? stepRec.startedAt || null : null,
     endedAt: stepRec ? stepRec.endedAt || null : null,
-    durationMs: stepRec ? stepRec.durationMs ?? null : null,
+    durationMs: stepRec ? (stepRec.durationMs ?? null) : null,
     sessionId: stepRec ? stepRec.sessionId || null : null,
     produced: stepRec && Array.isArray(stepRec.produced) ? stepRec.produced : [],
     vars: stepRec && stepRec.vars ? stepRec.vars : null,
@@ -1054,8 +1063,8 @@ function handleGetNodeDetail(projectRoot, runId, step) {
 // gap which only scanned tool flows).
 function handleGetInjectionMap(projectRoot, flowName) {
   const safe = basename(flowName);
-  if (!safe || safe.includes("..")) {
-    return { error: "invalid flow name", status: 400 };
+  if (!safe || safe.includes('..')) {
+    return { error: 'invalid flow name', status: 400 };
   }
   const result = buildInjectionMap(safe, projectRoot);
   if (result.notFound) return { notFound: true };
@@ -1074,17 +1083,17 @@ function handleListPrompts(projectRoot) {
 // require it — otherwise every Prompt Library click returns an error).
 function handleGetPrompt(projectRoot, name) {
   const safe = basename(name);
-  if (!safe || safe.includes("..")) {
-    return { error: "invalid prompt name", status: 400 };
+  if (!safe || safe.includes('..')) {
+    return { error: 'invalid prompt name', status: 400 };
   }
   // Strip an optional .md extension so both "execute" and "execute.md" resolve.
-  const base = safe.endsWith(".md") ? basename(safe, ".md") : safe;
-  if (!base) return { error: "invalid prompt name", status: 400 };
-  for (const dir of [resolve(projectRoot, "missions", "prompts"), TOOL_PROMPTS_DIR]) {
+  const base = safe.endsWith('.md') ? basename(safe, '.md') : safe;
+  if (!base) return { error: 'invalid prompt name', status: 400 };
+  for (const dir of [resolve(projectRoot, 'missions', 'prompts'), TOOL_PROMPTS_DIR]) {
     const f = resolve(dir, `${base}.md`);
     if (existsSync(f)) {
       try {
-        return { name: base, content: readFileSync(f, "utf8") };
+        return { name: base, content: readFileSync(f, 'utf8') };
       } catch (e) {
         return { error: `read failed: ${e.message}`, status: 500 };
       }
@@ -1107,9 +1116,9 @@ function handleListMemoryStores(projectRoot) {
 const MEMORY_STORE_DIRS = (projectRoot) => {
   const dirs = {
     self: SELF_MEMORY_DIR,
-    "mission-driver": SELF_MEMORY_DIR,
+    'mission-driver': SELF_MEMORY_DIR,
   };
-  const docsMemoryDir = resolve(projectRoot, "docs", "memory");
+  const docsMemoryDir = resolve(projectRoot, 'docs', 'memory');
   try {
     for (const e of readdirSync(docsMemoryDir, { withFileTypes: true })) {
       if (e.isDirectory()) dirs[e.name] = resolve(docsMemoryDir, e.name);
@@ -1117,7 +1126,7 @@ const MEMORY_STORE_DIRS = (projectRoot) => {
   } catch {}
   return dirs;
 };
-const MEMORY_FILE_WHITELIST = new Set(["_index.md", "lessons.md", "runs.md", "README.md"]);
+const MEMORY_FILE_WHITELIST = new Set(['_index.md', 'lessons.md', 'runs.md', 'README.md']);
 
 // Resolve (store, file) to an absolute path inside the store dir, or null when
 // store/file is unknown or escapes the dir. The basename + isPathWithin pair
@@ -1125,17 +1134,20 @@ const MEMORY_FILE_WHITELIST = new Set(["_index.md", "lessons.md", "runs.md", "RE
 function resolveMemoryPath(projectRoot, store, file) {
   const dirs = MEMORY_STORE_DIRS(projectRoot);
   const dir = dirs[store];
-  if (!dir) return { error: "unknown store", status: 404 };
+  if (!dir) return { error: 'unknown store', status: 404 };
   const safeFile = basename(file);
-  if (!safeFile || safeFile !== file || safeFile.includes("..")) {
-    return { error: "invalid file name", status: 400 };
+  if (!safeFile || safeFile !== file || safeFile.includes('..')) {
+    return { error: 'invalid file name', status: 400 };
   }
   if (!MEMORY_FILE_WHITELIST.has(safeFile)) {
-    return { error: `file not in whitelist: ${[...MEMORY_FILE_WHITELIST].join(", ")}`, status: 400 };
+    return {
+      error: `file not in whitelist: ${[...MEMORY_FILE_WHITELIST].join(', ')}`,
+      status: 400,
+    };
   }
   const abs = resolve(dir, safeFile);
   if (!isPathWithin(abs, dir)) {
-    return { error: "file escapes store directory", status: 400 };
+    return { error: 'file escapes store directory', status: 400 };
   }
   return { path: abs, dir };
 }
@@ -1144,7 +1156,7 @@ function resolveMemoryPath(projectRoot, store, file) {
 // warning (editing memory live mid-run is allowed but risky). Scans _tmp for
 // run-state.json files with status === "running".
 function detectRunningMission(projectRoot) {
-  const tmpDir = resolve(projectRoot, "_tmp");
+  const tmpDir = resolve(projectRoot, '_tmp');
   let entries;
   try {
     entries = readdirSync(tmpDir, { withFileTypes: true });
@@ -1153,11 +1165,11 @@ function detectRunningMission(projectRoot) {
   }
   for (const e of entries) {
     if (!e.isDirectory()) continue;
-    const stateFile = join(tmpDir, e.name, "run-state.json");
+    const stateFile = join(tmpDir, e.name, 'run-state.json');
     if (!existsSync(stateFile)) continue;
     try {
-      const state = JSON.parse(readFileSync(stateFile, "utf8"));
-      if (state && state.status === "running") return true;
+      const state = JSON.parse(readFileSync(stateFile, 'utf8'));
+      if (state && state.status === 'running') return true;
     } catch {
       continue;
     }
@@ -1171,7 +1183,7 @@ function handleGetMemoryFile(projectRoot, store, file) {
   if (resolved.error) return { error: resolved.error, status: resolved.status };
   if (!existsSync(resolved.path)) return { notFound: true };
   try {
-    return { content: readFileSync(resolved.path, "utf8") };
+    return { content: readFileSync(resolved.path, 'utf8') };
   } catch (e) {
     return { error: `read failed: ${e.message}`, status: 500 };
   }
@@ -1182,28 +1194,31 @@ function handleGetMemoryFile(projectRoot, store, file) {
 function handlePutMemoryFile(projectRoot, store, file, body) {
   const resolved = resolveMemoryPath(projectRoot, store, file);
   if (resolved.error) return { error: resolved.error, status: resolved.status };
-  if (!body || typeof body !== "object" || typeof body.content !== "string") {
-    return { error: "body.content must be a non-empty string", status: 400 };
+  if (!body || typeof body !== 'object' || typeof body.content !== 'string') {
+    return { error: 'body.content must be a non-empty string', status: 400 };
   }
   if (!body.content.trim()) {
-    return { error: "content must not be empty", status: 400 };
+    return { error: 'content must not be empty', status: 400 };
   }
   if (!existsSync(resolved.dir)) {
-    return { error: "store directory not found", status: 404 };
+    return { error: 'store directory not found', status: 404 };
   }
   const target = resolved.path;
-  const tmp = target + ".tmp";
+  const tmp = target + '.tmp';
   try {
-    writeFileSync(tmp, body.content, "utf8");
+    writeFileSync(tmp, body.content, 'utf8');
     renameSync(tmp, target);
   } catch (e) {
     // Best-effort cleanup of a half-written tmp file.
-    try { if (existsSync(tmp)) rmSync(tmp, { force: true }); } catch {}
+    try {
+      if (existsSync(tmp)) rmSync(tmp, { force: true });
+    } catch {}
     return { error: `write failed: ${e.message}`, status: 500 };
   }
   const result = { ok: true };
   if (detectRunningMission(projectRoot)) {
-    result.warning = "A mission is currently running; memory edits take effect on the next step injection.";
+    result.warning =
+      'A mission is currently running; memory edits take effect on the next step injection.';
   }
   return result;
 }
@@ -1223,12 +1238,12 @@ function handlePutMemoryFile(projectRoot, store, file, body) {
 //   - spawn uses process.execPath + args array + shell:false (executor.js:200-214
 //     injection-safety pattern) ⇒ no user input ever reaches a shell string.
 function handleStartRun(projectRoot, body) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return { error: "request body must be a JSON object", status: 400 };
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'request body must be a JSON object', status: 400 };
   }
   const config = readMissionConfig(projectRoot, body.missionName);
   if (!config || !config.roadmapPath) {
-    return { error: "unknown or non-runnable mission", status: 400 };
+    return { error: 'unknown or non-runnable mission', status: 400 };
   }
   const safeMissionName = basename(body.missionName);
 
@@ -1237,11 +1252,11 @@ function handleStartRun(projectRoot, body) {
   // picked up by listMissionRunDirs and render as permanent "unknown" runs).
   if (body.targets != null) {
     if (!Array.isArray(body.targets)) {
-      return { error: "targets must be an array", status: 400 };
+      return { error: 'targets must be an array', status: 400 };
     }
     for (const t of body.targets) {
-      if (!t || typeof t !== "object" || (!t.key && !t.scenario)) {
-        return { error: "each target must have a key or scenario", status: 400 };
+      if (!t || typeof t !== 'object' || (!t.key && !t.scenario)) {
+        return { error: 'each target must have a key or scenario', status: 400 };
       }
     }
   }
@@ -1249,17 +1264,17 @@ function handleStartRun(projectRoot, body) {
   // Generate runDir with the same timestamp format as config.js:414-420
   // (runId = the runDir basename; the --dir flag controls the engine's runId).
   const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
+  const pad = (n) => String(n).padStart(2, '0');
   const ts =
     `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-` +
     `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-  const runDir = resolve(projectRoot, "_tmp", `${ts}-mission-driver`);
+  const runDir = resolve(projectRoot, '_tmp', `${ts}-mission-driver`);
   mkdirSync(runDir, { recursive: true });
 
   // Optional UI-injected targets → {runDir}/input-targets.json (LOAD_TARGETS override).
   if (body.targets != null) {
     writeFileSync(
-      resolve(runDir, "input-targets.json"),
+      resolve(runDir, 'input-targets.json'),
       JSON.stringify({ targets: body.targets }, null, 2),
     );
   }
@@ -1270,12 +1285,12 @@ function handleStartRun(projectRoot, body) {
   // --dir = project root (to find missions/); --run-dir = the pre-created run
   // directory (so the engine writes run-state.json to the same dir the frontend
   // navigates to).
-  const mainJsPath = resolve(__dirname, "main.js");
+  const mainJsPath = resolve(__dirname, 'main.js');
   const runDirRel = basename(runDir);
   const child = getSpawner()(
     process.execPath,
-    [mainJsPath, safeMissionName, "--dir", projectRoot, "--run-dir", runDirRel],
-    { shell: false, detached: true, stdio: "ignore", windowsHide: true },
+    [mainJsPath, safeMissionName, '--dir', projectRoot, '--run-dir', runDirRel],
+    { shell: false, detached: true, stdio: 'ignore', windowsHide: true },
   );
   child.unref();
 
@@ -1297,19 +1312,19 @@ const DRAFT_DESC_MAX_BYTES = 2 * 1024;
 // mdo-4 P2: flowHint whitelist (word chars + hyphens only, ≤128 chars).
 const FLOW_HINT_RE = /^[\w-]{1,128}$/;
 // mdo-4 P2: directories skipped by the controlled file browser (GET /api/browse).
-const BROWSE_SKIP_DIRS = new Set(["node_modules", "_tmp", ".git", "dist", "target", "."]);
+const BROWSE_SKIP_DIRS = new Set(['node_modules', '_tmp', '.git', 'dist', 'target', '.']);
 // mdo-4 P2: cap on entries returned by GET /api/browse (avoids huge directory dumps).
 const BROWSE_MAX_ENTRIES = 200;
 
 export function handleStartDraft(projectRoot, body) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return { error: "request body must be a JSON object", status: 400 };
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'request body must be a JSON object', status: 400 };
   }
   const desc = body.desc;
-  if (typeof desc !== "string" || !desc.trim()) {
-    return { error: "desc must be a non-empty string", status: 400 };
+  if (typeof desc !== 'string' || !desc.trim()) {
+    return { error: 'desc must be a non-empty string', status: 400 };
   }
-  if (Buffer.byteLength(desc, "utf8") > DRAFT_DESC_MAX_BYTES) {
+  if (Buffer.byteLength(desc, 'utf8') > DRAFT_DESC_MAX_BYTES) {
     return { error: `desc must be ≤ ${DRAFT_DESC_MAX_BYTES} bytes`, status: 400 };
   }
 
@@ -1322,8 +1337,10 @@ export function handleStartDraft(projectRoot, body) {
   // pair (F2 downstream terminal-state write + N2 upstream monitor gate).
   let baseConfig = {};
   try {
-    baseConfig = JSON.parse(readFileSync(resolve(projectRoot, "missions", "base.json"), "utf8"));
-  } catch { baseConfig = {}; }
+    baseConfig = JSON.parse(readFileSync(resolve(projectRoot, 'missions', 'base.json'), 'utf8'));
+  } catch {
+    baseConfig = {};
+  }
   const v = validateDraftDesc(desc, baseConfig?.draft?.minDescLength);
   if (!v.ok) {
     return { error: v.reason, status: 400 };
@@ -1332,23 +1349,23 @@ export function handleStartDraft(projectRoot, body) {
   // mdo-4 P2: optional flowHint / targetFile / skipBrief pass-through.
   let flowHint = null;
   if (body.flowHint != null) {
-    if (typeof body.flowHint !== "string" || !FLOW_HINT_RE.test(body.flowHint)) {
-      return { error: "flowHint must match ^[\\w-]{1,128}$", status: 400 };
+    if (typeof body.flowHint !== 'string' || !FLOW_HINT_RE.test(body.flowHint)) {
+      return { error: 'flowHint must match ^[\\w-]{1,128}$', status: 400 };
     }
     flowHint = body.flowHint;
   }
 
   let targetFile = null;
   if (body.targetFile != null) {
-    if (typeof body.targetFile !== "string" || !body.targetFile.trim()) {
-      return { error: "targetFile must be a non-empty string", status: 400 };
+    if (typeof body.targetFile !== 'string' || !body.targetFile.trim()) {
+      return { error: 'targetFile must be a non-empty string', status: 400 };
     }
     // Resolve against projectRoot and verify it stays within (reject ../ traversal).
     // Multi-segment relative paths are preserved (basename is NOT stripped) so the
     // wizard can target e.g. "docs/backlog/x.md".
     const resolved = resolve(projectRoot, body.targetFile);
     if (!isPathWithin(resolved, projectRoot)) {
-      return { error: "targetFile must stay within projectRoot", status: 400 };
+      return { error: 'targetFile must stay within projectRoot', status: 400 };
     }
     targetFile = body.targetFile;
   }
@@ -1367,8 +1384,8 @@ function handleGetDraft(projectRoot, jobId) {
   // Reject any jobId whose decoded form contains path separators or dot-dirs.
   // basename alone would neutralise traversal
   // into a benign 404, but an explicit 400 makes the contract intentional.
-  const raw = String(jobId || "");
-  if (!raw || raw === "." || raw === ".." || /[\\/]/.test(raw) || raw.includes("..")) {
+  const raw = String(jobId || '');
+  if (!raw || raw === '.' || raw === '..' || /[\\/]/.test(raw) || raw.includes('..')) {
     return { forbidden: true };
   }
   const safe = basename(raw);
@@ -1397,7 +1414,7 @@ function handleListDrafts(projectRoot) {
  * name + steps; a dev/test label was heuristic noise.
  */
 function handleListFlows(projectRoot) {
-  const projectFlowsDir = resolve(projectRoot, "missions", "flows");
+  const projectFlowsDir = resolve(projectRoot, 'missions', 'flows');
 
   // Pass 1: load every flow file (project flows win on name collisions).
   const byName = new Map(); // name → parsed flow data
@@ -1409,12 +1426,12 @@ function handleListFlows(projectRoot) {
       return;
     }
     for (const fname of names) {
-      if (!fname.endsWith(".json")) continue;
+      if (!fname.endsWith('.json')) continue;
       const name = fname.slice(0, -5);
       if (byName.has(name)) continue; // project flow wins (scanned first)
       let data;
       try {
-        data = JSON.parse(readFileSync(join(dir, fname), "utf8"));
+        data = JSON.parse(readFileSync(join(dir, fname), 'utf8'));
       } catch {
         continue;
       }
@@ -1427,10 +1444,10 @@ function handleListFlows(projectRoot) {
   // Pass 2: derive the subflow name set from every flow's `subflow` steps.
   const subflowNames = new Set();
   for (const data of byName.values()) {
-    const steps = data && data.steps && typeof data.steps === "object" ? data.steps : {};
+    const steps = data && data.steps && typeof data.steps === 'object' ? data.steps : {};
     for (const stepDef of Object.values(steps)) {
-      const sd = stepDef && typeof stepDef === "object" ? stepDef : {};
-      if (sd.type === "subflow" && typeof sd.flow === "string") subflowNames.add(sd.flow);
+      const sd = stepDef && typeof stepDef === 'object' ? stepDef : {};
+      if (sd.type === 'subflow' && typeof sd.flow === 'string') subflowNames.add(sd.flow);
     }
   }
 
@@ -1438,7 +1455,7 @@ function handleListFlows(projectRoot) {
   const flows = [];
   for (const [name, data] of byName) {
     if (subflowNames.has(name)) continue;
-    const steps = data.steps && typeof data.steps === "object" ? data.steps : {};
+    const steps = data.steps && typeof data.steps === 'object' ? data.steps : {};
     flows.push({ name, entry: data.entry || null, stepCount: Object.keys(steps).length });
   }
   return { flows };
@@ -1451,11 +1468,11 @@ function handleListFlows(projectRoot) {
  * capped at BROWSE_MAX_ENTRIES.
  */
 function handleBrowse(projectRoot, query) {
-  const raw = query && typeof query.get === "function" ? query.get("prefix") : undefined;
-  const prefixRaw = typeof raw === "string" && raw.trim() ? raw : ".";
+  const raw = query && typeof query.get === 'function' ? query.get('prefix') : undefined;
+  const prefixRaw = typeof raw === 'string' && raw.trim() ? raw : '.';
   const absPrefix = resolve(projectRoot, prefixRaw);
   if (!isPathWithin(absPrefix, projectRoot)) {
-    return { error: "prefix must stay within projectRoot", status: 400 };
+    return { error: 'prefix must stay within projectRoot', status: 400 };
   }
   let names;
   try {
@@ -1465,7 +1482,7 @@ function handleBrowse(projectRoot, query) {
   }
   const entries = [];
   for (const name of names) {
-    if (name.startsWith(".")) continue; // hidden files
+    if (name.startsWith('.')) continue; // hidden files
     let isDir = false;
     try {
       isDir = statSync(join(absPrefix, name)).isDirectory();
@@ -1473,7 +1490,7 @@ function handleBrowse(projectRoot, query) {
       continue;
     }
     if (isDir && BROWSE_SKIP_DIRS.has(name)) continue;
-    const relPath = relative(projectRoot, join(absPrefix, name)).replace(/\\/g, "/");
+    const relPath = relative(projectRoot, join(absPrefix, name)).replace(/\\/g, '/');
     entries.push({ name, isDir, path: relPath });
     if (entries.length >= BROWSE_MAX_ENTRIES) break;
   }
@@ -1490,15 +1507,15 @@ function handleBrowse(projectRoot, query) {
 function readFromPosition(filePath, fromByte) {
   let fd;
   try {
-    fd = openSync(filePath, "r");
+    fd = openSync(filePath, 'r');
     const size = fstatSync(fd).size;
-    if (size <= fromByte) return { text: "", size };
+    if (size <= fromByte) return { text: '', size };
     const len = size - fromByte;
     const buf = Buffer.alloc(len);
     readSync(fd, buf, 0, len, fromByte);
-    return { text: buf.toString("utf8"), size };
+    return { text: buf.toString('utf8'), size };
   } catch {
-    return { text: "", size: fromByte };
+    return { text: '', size: fromByte };
   } finally {
     if (fd !== undefined) {
       try {
@@ -1510,10 +1527,10 @@ function readFromPosition(filePath, fromByte) {
 
 function handleSSE(req, res, projectRoot, runId) {
   const SSE_HEADERS = {
-    "Content-Type": "text/event-stream",
-    "Cache-Control": "no-cache, no-transform",
-    "Connection": "keep-alive",
-    "X-Accel-Buffering": "no",
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
   };
   res.writeHead(200, SSE_HEADERS);
 
@@ -1526,19 +1543,19 @@ function handleSSE(req, res, projectRoot, runId) {
   const runDir = findRunDir(projectRoot, runId);
 
   if (!runDir) {
-    sendEvent("error", { message: "run not found", runId });
+    sendEvent('error', { message: 'run not found', runId });
     res.end();
     return;
   }
 
-  const stateFile = join(runDir, "run-state.json");
-  const eventsFile = join(runDir, "events.jsonl");
+  const stateFile = join(runDir, 'run-state.json');
+  const eventsFile = join(runDir, 'events.jsonl');
 
   // 1. Snapshot: send current run-state.json
   if (existsSync(stateFile)) {
     try {
-      const state = JSON.parse(readFileSync(stateFile, "utf8"));
-      sendEvent("snapshot", state);
+      const state = JSON.parse(readFileSync(stateFile, 'utf8'));
+      sendEvent('snapshot', state);
     } catch {}
   }
 
@@ -1546,12 +1563,12 @@ function handleSSE(req, res, projectRoot, runId) {
   let lastPos = 0;
   if (existsSync(eventsFile)) {
     try {
-      const content = readFileSync(eventsFile, "utf8");
-      for (const line of content.split("\n")) {
+      const content = readFileSync(eventsFile, 'utf8');
+      for (const line of content.split('\n')) {
         if (!line.trim()) continue;
         try {
           const ev = JSON.parse(line);
-          sendEvent(ev.type || "message", ev);
+          sendEvent(ev.type || 'message', ev);
         } catch {}
       }
       lastPos = statSync(eventsFile).size;
@@ -1572,11 +1589,11 @@ function handleSSE(req, res, projectRoot, runId) {
       const result = readFromPosition(eventsFile, lastPos);
       if (result.text) {
         lastPos = result.size;
-        for (const line of result.text.split("\n")) {
+        for (const line of result.text.split('\n')) {
           if (!line.trim()) continue;
           try {
             const ev = JSON.parse(line);
-            sendEvent(ev.type || "message", ev);
+            sendEvent(ev.type || 'message', ev);
           } catch {}
         }
       } else {
@@ -1595,7 +1612,11 @@ function handleSSE(req, res, projectRoot, runId) {
         }
       }
       let subFiles = [];
-      try { subFiles = readdirSync(runDir).filter(function (f) { return f.startsWith("run-state-") && f.endsWith(".json"); }); } catch {}
+      try {
+        subFiles = readdirSync(runDir).filter(function (f) {
+          return f.startsWith('run-state-') && f.endsWith('.json');
+        });
+      } catch {}
       for (const f of subFiles) {
         try {
           const mt = statSync(join(runDir, f)).mtimeMs;
@@ -1606,15 +1627,15 @@ function handleSSE(req, res, projectRoot, runId) {
         } catch {}
       }
       if (changed && existsSync(stateFile)) {
-        const state = JSON.parse(readFileSync(stateFile, "utf8"));
+        const state = JSON.parse(readFileSync(stateFile, 'utf8'));
         if (Array.isArray(state.steps)) mergeSubflowChildren(runDir, state.steps);
-        sendEvent("state_update", state);
+        sendEvent('state_update', state);
       }
     } catch {}
   }, 500);
 
   // Cleanup on client disconnect
-  req.on("close", () => {
+  req.on('close', () => {
     clearInterval(timer);
   });
 }
@@ -1624,16 +1645,16 @@ function handleSSE(req, res, projectRoot, runId) {
 function handleRequest(req, res, ctx) {
   let url;
   try {
-    url = new URL(req.url, "http://localhost");
+    url = new URL(req.url, 'http://localhost');
   } catch {
-    sendJson(res, 400, { error: "invalid url" });
+    sendJson(res, 400, { error: 'invalid url' });
     return;
   }
   const pathname = url.pathname;
   const query = url.searchParams;
 
   // Static: root index
-  if ((pathname === "/" || pathname === "/index.html") && req.method === "GET") {
+  if ((pathname === '/' || pathname === '/index.html') && req.method === 'GET') {
     if (ctx.webDir === null) {
       serveDevHint(res);
       return;
@@ -1643,16 +1664,16 @@ function handleRequest(req, res, ctx) {
   }
 
   // REST API
-  if (pathname.startsWith("/api/")) {
+  if (pathname.startsWith('/api/')) {
     let m;
 
-    if (req.method === "GET" && pathname === "/api/runs") {
+    if (req.method === 'GET' && pathname === '/api/runs') {
       return sendJson(res, 200, handleListRuns(ctx.projectRoot, query));
     }
-    if (req.method === "DELETE" && pathname === "/api/runs") {
-      return sendJson(res, 405, { error: "use DELETE /api/runs/:runId to delete a specific run" });
+    if (req.method === 'DELETE' && pathname === '/api/runs') {
+      return sendJson(res, 405, { error: 'use DELETE /api/runs/:runId to delete a specific run' });
     }
-    if (req.method === "POST" && pathname === "/api/runs") {
+    if (req.method === 'POST' && pathname === '/api/runs') {
       return readJsonBody(req, (err, body) => {
         if (err) return sendJson(res, 400, { error: `invalid JSON body: ${err.message}` });
         const result = handleStartRun(ctx.projectRoot, body);
@@ -1663,134 +1684,137 @@ function handleRequest(req, res, ctx) {
     // Mission Draft endpoints (mdo-2 Phase 2). 3-segment `/api/missions/draft/:jobId`
     // is matched first; the bare 2-segment `/api/missions/draft` is split by method
     // (POST → start, GET → list), mirroring the existing `/api/runs` pattern.
-    m = matchRoute(pathname, "/api/missions/draft/:jobId");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/missions/draft/:jobId');
+    if (req.method === 'GET' && m) {
       const result = handleGetDraft(ctx.projectRoot, m.jobId);
-      if (result.notFound) return sendJson(res, 404, { error: "draft job not found", jobId: m.jobId });
-      if (result.forbidden) return sendJson(res, 400, { error: "invalid jobId", jobId: m.jobId });
+      if (result.notFound)
+        return sendJson(res, 404, { error: 'draft job not found', jobId: m.jobId });
+      if (result.forbidden) return sendJson(res, 400, { error: 'invalid jobId', jobId: m.jobId });
       return sendJson(res, 200, result);
     }
 
-    if (req.method === "POST" && pathname === "/api/missions/draft") {
+    if (req.method === 'POST' && pathname === '/api/missions/draft') {
       return readJsonBody(req, (err, body) => {
         if (err) return sendJson(res, 400, { error: `invalid JSON body: ${err.message}` });
         const result = handleStartDraft(ctx.projectRoot, body);
         return sendJson(res, result.status || 200, result);
       });
     }
-    if (req.method === "GET" && pathname === "/api/missions/draft") {
+    if (req.method === 'GET' && pathname === '/api/missions/draft') {
       return sendJson(res, 200, handleListDrafts(ctx.projectRoot));
     }
     // mdo-4 P2: Flow dropdown + controlled file browser for the unified wizard.
-    if (req.method === "GET" && pathname === "/api/flows") {
+    if (req.method === 'GET' && pathname === '/api/flows') {
       return sendJson(res, 200, handleListFlows(ctx.projectRoot));
     }
-    if (req.method === "GET" && pathname === "/api/browse") {
+    if (req.method === 'GET' && pathname === '/api/browse') {
       const result = handleBrowse(ctx.projectRoot, query);
       if (result.status) return sendJson(res, result.status, result);
       return sendJson(res, 200, result);
     }
-    if (req.method === "GET" && pathname === "/api/configs") {
+    if (req.method === 'GET' && pathname === '/api/configs') {
       return sendJson(res, 200, handleListConfigs(ctx.projectRoot, query));
     }
-    if (req.method === "GET" && pathname === "/api/configs/base") {
+    if (req.method === 'GET' && pathname === '/api/configs/base') {
       return sendJson(res, 200, handleGetBaseConfig(ctx.projectRoot));
     }
-    m = matchRoute(pathname, "/api/runs/:runId");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/runs/:runId');
+    if (req.method === 'GET' && m) {
       const detail = handleGetRun(ctx.projectRoot, m.runId);
-      if (!detail) return sendJson(res, 404, { error: "run not found", runId: m.runId });
+      if (!detail) return sendJson(res, 404, { error: 'run not found', runId: m.runId });
       return sendJson(res, 200, detail);
     }
-    if (req.method === "DELETE" && m) {
+    if (req.method === 'DELETE' && m) {
       const runDir = findRunDir(ctx.projectRoot, m.runId);
-      if (!runDir) return sendJson(res, 404, { error: "run not found", runId: m.runId });
+      if (!runDir) return sendJson(res, 404, { error: 'run not found', runId: m.runId });
       try {
         const state = readRunState(runDir);
-        if (state && state.status === "running") {
-          return sendJson(res, 409, { error: "cannot delete a running mission", runId: m.runId });
+        if (state && state.status === 'running') {
+          return sendJson(res, 409, { error: 'cannot delete a running mission', runId: m.runId });
         }
         rmSync(runDir, { recursive: true, force: true });
         return sendJson(res, 200, { ok: true, runId: m.runId });
       } catch (err) {
-        return sendJson(res, 500, { error: "delete failed", message: err.message });
+        return sendJson(res, 500, { error: 'delete failed', message: err.message });
       }
     }
 
-    m = matchRoute(pathname, "/api/runs/:runId/events");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/runs/:runId/events');
+    if (req.method === 'GET' && m) {
       return handleSSE(req, res, ctx.projectRoot, m.runId);
     }
 
-    m = matchRoute(pathname, "/api/runs/:runId/sysmon");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/runs/:runId/sysmon');
+    if (req.method === 'GET' && m) {
       const result = handleSysmon(ctx.projectRoot, m.runId, query);
-      if (!result) return sendJson(res, 404, { error: "run not found", runId: m.runId });
+      if (!result) return sendJson(res, 404, { error: 'run not found', runId: m.runId });
       return sendJson(res, 200, result);
     }
 
-    m = matchRoute(pathname, "/api/runs/:runId/logs/:step");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/runs/:runId/logs/:step');
+    if (req.method === 'GET' && m) {
       const result = handleGetLog(ctx.projectRoot, m.runId, m.step, query);
-      if (!result) return sendJson(res, 404, { error: "run not found", runId: m.runId });
-      if (result.notFound) return sendJson(res, 404, { error: "log not found", step: m.step });
+      if (!result) return sendJson(res, 404, { error: 'run not found', runId: m.runId });
+      if (result.notFound) return sendJson(res, 404, { error: 'log not found', step: m.step });
       return sendJson(res, 200, result);
     }
 
-    m = matchRoute(pathname, "/api/configs/:name/roadmap");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/configs/:name/roadmap');
+    if (req.method === 'GET' && m) {
       return sendJson(res, 200, handleGetRoadmap(ctx.projectRoot, m.name));
     }
 
-    m = matchRoute(pathname, "/api/configs/:name/plans");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/configs/:name/plans');
+    if (req.method === 'GET' && m) {
       return sendJson(res, 200, handleListPlans(ctx.projectRoot, m.name));
     }
 
     // Scenario definition (flow JSON → nodes + edges).
-    m = matchRoute(pathname, "/api/scenarios/:flowName");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/scenarios/:flowName');
+    if (req.method === 'GET' && m) {
       const result = handleGetScenario(m.flowName);
-      if (result.notFound) return sendJson(res, 404, { error: "scenario flow not found", flowName: m.flowName });
+      if (result.notFound)
+        return sendJson(res, 404, { error: 'scenario flow not found', flowName: m.flowName });
       if (result.error) return sendJson(res, 400, result);
       return sendJson(res, 200, result);
     }
 
     // Context Explorer — flow injection map (P6 / FSD §3.5).
-    m = matchRoute(pathname, "/api/flows/:name/injection-map");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/flows/:name/injection-map');
+    if (req.method === 'GET' && m) {
       const result = handleGetInjectionMap(ctx.projectRoot, m.name);
-      if (result.notFound) return sendJson(res, 404, { error: "flow not found", flowName: m.name });
+      if (result.notFound) return sendJson(res, 404, { error: 'flow not found', flowName: m.name });
       if (result.status) return sendJson(res, result.status, result);
       return sendJson(res, 200, result);
     }
 
     // Context Explorer — prompt library + single prompt text (P6 / FSD §3.5).
-    m = matchRoute(pathname, "/api/prompts/:name");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/prompts/:name');
+    if (req.method === 'GET' && m) {
       const result = handleGetPrompt(ctx.projectRoot, m.name);
-      if (result.notFound) return sendJson(res, 404, { error: "prompt not found", name: m.name });
+      if (result.notFound) return sendJson(res, 404, { error: 'prompt not found', name: m.name });
       if (result.status) return sendJson(res, result.status, result);
       return sendJson(res, 200, result);
     }
-    if (req.method === "GET" && pathname === "/api/prompts") {
+    if (req.method === 'GET' && pathname === '/api/prompts') {
       return sendJson(res, 200, handleListPrompts(ctx.projectRoot));
     }
 
     // Context Explorer — memory store inventory (P6 / FSD §3.5).
-    if (req.method === "GET" && pathname === "/api/memory") {
+    if (req.method === 'GET' && pathname === '/api/memory') {
       return sendJson(res, 200, handleListMemoryStores(ctx.projectRoot));
     }
 
     // Memory file GET/PUT (P6 Phase 3). 3-segment /api/memory/:store/:file.
-    m = matchRoute(pathname, "/api/memory/:store/:file");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/memory/:store/:file');
+    if (req.method === 'GET' && m) {
       const result = handleGetMemoryFile(ctx.projectRoot, m.store, m.file);
-      if (result.notFound) return sendJson(res, 404, { error: "memory file not found", store: m.store, file: m.file });
+      if (result.notFound)
+        return sendJson(res, 404, { error: 'memory file not found', store: m.store, file: m.file });
       if (result.status) return sendJson(res, result.status, result);
       return sendJson(res, 200, result);
     }
-    if (req.method === "PUT" && m) {
+    if (req.method === 'PUT' && m) {
       return readJsonBody(req, (err, body) => {
         if (err) return sendJson(res, 400, { error: `invalid JSON body: ${err.message}` });
         const result = handlePutMemoryFile(ctx.projectRoot, m.store, m.file, body);
@@ -1800,20 +1824,20 @@ function handleRequest(req, res, ctx) {
     }
 
     // Node detail (run-state step + step-log tail).
-    m = matchRoute(pathname, "/api/runs/:runId/nodes/:step");
-    if (req.method === "GET" && m) {
+    m = matchRoute(pathname, '/api/runs/:runId/nodes/:step');
+    if (req.method === 'GET' && m) {
       const result = handleGetNodeDetail(ctx.projectRoot, m.runId, m.step);
-      if (!result) return sendJson(res, 404, { error: "run not found", runId: m.runId });
-      if (result.notFound) return sendJson(res, 404, { error: "invalid step", step: m.step });
+      if (!result) return sendJson(res, 404, { error: 'run not found', runId: m.runId });
+      if (result.notFound) return sendJson(res, 404, { error: 'invalid step', step: m.step });
       return sendJson(res, 200, result);
     }
 
-    return sendJson(res, 404, { error: "not found", path: pathname });
+    return sendJson(res, 404, { error: 'not found', path: pathname });
   }
 
   // Static assets + SPA fallback
-  if (req.method === "GET") {
-    const relativePath = pathname.replace(/^\/+/, "");
+  if (req.method === 'GET') {
+    const relativePath = pathname.replace(/^\/+/, '');
     if (relativePath) {
       if (ctx.webDir === null) {
         serveDevHint(res);
@@ -1832,12 +1856,12 @@ function handleRequest(req, res, ctx) {
         return;
       }
       // Has extension but file missing → genuine 404 (broken asset link)
-      sendJson(res, 404, { error: "not found", path: pathname });
+      sendJson(res, 404, { error: 'not found', path: pathname });
       return;
     }
   }
 
-  sendJson(res, 404, { error: "not found", path: pathname });
+  sendJson(res, 404, { error: 'not found', path: pathname });
 }
 
 // ── Server lifecycle (FSD §5.1) ───────────────────────────────────────────
@@ -1861,7 +1885,7 @@ export function startMonitor({ projectRoot, runDir, missionName, port, webDir })
     if (reconciled.length > 0) {
       console.warn(
         `[monitor] reconciled ${reconciled.length} stale run(s): ` +
-        `${reconciled.map((r) => r.runId).join(", ")}`
+          `${reconciled.map((r) => r.runId).join(', ')}`,
       );
     }
   } catch (err) {
@@ -1872,11 +1896,9 @@ export function startMonitor({ projectRoot, runDir, missionName, port, webDir })
   // missing (e.g. web/dist/ not built yet), warn and degrade to API-only
   // (GET / falls back to the placeholder; other static → 404). FSD §8.
   if (ctx.webDir !== null) {
-    const indexFile = resolve(ctx.webDir, "index.html");
+    const indexFile = resolve(ctx.webDir, 'index.html');
     if (!existsSync(indexFile) || !statSync(indexFile).isFile()) {
-      console.warn(
-        `[WARN] ${ctx.webDir} (index.html) not found — serving API-only`
-      );
+      console.warn(`[WARN] ${ctx.webDir} (index.html) not found — serving API-only`);
     }
   }
 
@@ -1886,9 +1908,9 @@ export function startMonitor({ projectRoot, runDir, missionName, port, webDir })
     handleRequest(req, res, ctx);
   });
 
-  server.on("connection", (socket) => {
+  server.on('connection', (socket) => {
     connections.add(socket);
-    socket.on("close", () => connections.delete(socket));
+    socket.on('close', () => connections.delete(socket));
   });
 
   function doClose() {
@@ -1908,7 +1930,7 @@ export function startMonitor({ projectRoot, runDir, missionName, port, webDir })
   return new Promise((resolveFn, reject) => {
     // Port 0 = OS-assigned (for tests), single attempt
     if (basePort === 0) {
-      server.on("error", reject);
+      server.on('error', reject);
       server.listen(0, () => {
         resolveFn({ server, port: server.address().port, close: doClose });
       });
@@ -1924,10 +1946,10 @@ export function startMonitor({ projectRoot, runDir, missionName, port, webDir })
       const tryPort = basePort + attempt;
       // Remove listeners from the previous (failed) attempt so stale callbacks
       // don't fire with the wrong port when the next attempt succeeds.
-      server.removeAllListeners("error");
-      server.removeAllListeners("listening");
-      server.once("error", (err) => {
-        if (err.code === "EADDRINUSE" && attempt < maxAttempts - 1) {
+      server.removeAllListeners('error');
+      server.removeAllListeners('listening');
+      server.once('error', (err) => {
+        if (err.code === 'EADDRINUSE' && attempt < maxAttempts - 1) {
           attempt++;
           console.log(`[monitor] :${tryPort} in use, trying :${basePort + attempt}...`);
           tryListen();
@@ -1935,7 +1957,7 @@ export function startMonitor({ projectRoot, runDir, missionName, port, webDir })
           reject(err);
         }
       });
-      server.once("listening", () => {
+      server.once('listening', () => {
         resolveFn({ server, port: tryPort, close: doClose });
       });
       server.listen(tryPort);

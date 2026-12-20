@@ -5,6 +5,7 @@ IMPORTANT OUTPUT RULE: Use the Read/Edit/Write tools to modify the plan file on 
 ## Context
 
 The automated checklist script has been run. Results:
+
 - SCRIPT_CHECK_RESULT: `{{SCRIPT_CHECK_RESULT}}` (PASS or FAIL)
 - SCRIPT_CHECK_DETAILS: `{{SCRIPT_CHECK_DETAILS}}` (failure details if any)
 
@@ -21,11 +22,13 @@ Fix ALL issues reported in SCRIPT_CHECK_DETAILS by editing the plan file directl
 ### Mandatory structure
 
 Legacy format:
+
 - Front matter: `> Plan Status: completed`, `> Last Reviewed: YYYY-MM-DD`
 - Each Phase MUST have: a `### Phase N - Name` (or `### Workstream N - Name`) heading, a `Status: completed` field, and an `Exit Criteria:` section with ALL items `[x]`
 - A `## Closure` section with real evidence (not a `*(pending)*` placeholder). The checker counts only non-placeholder list items as evidence.
 
 Ledger format:
+
 - Frontmatter `status: active` (NEVER write `completed` — it is a derived status)
 - Every `## Phase <n>` section fully `[x]`, no unchecked item anywhere in the counting domain
 - `## Verification` with successful pass lines and `## Closure` with a paired dispatch/accepted receipt (written in Step 4 below — if they are missing because execution is genuinely unfinished, output `issues` instead of forging receipts)
@@ -125,18 +128,15 @@ Before taking any action, check `git status` and `git log --oneline -5`:
 
 - **If there are uncommitted changes AND recent commits contain Jira keys** (e.g. `<PROJ>-\d+`):
   → EXECUTE ran in Jira mode and already committed per-item. The remaining uncommitted changes are from non-Jira items (Decision/Proof items) or plan edits. Commit them now as a single batch:
-     `feat({{missionName}}): plan-{timestamp} remaining items and plan updates`
+  `feat({{missionName}}): plan-{timestamp} remaining items and plan updates`
   → This is a FALLBACK — normally EXECUTE commits per-item, so this should be minimal.
 
 - **If there are uncommitted changes AND no Jira keys in recent commits**:
   → EXECUTE ran in batch mode (original behavior). Commit everything now with the original code+doc split:
-    a. Derive commit metadata from the run context:
-       - `YYYY-MM-DD-HHmm` = date+minute parsed from `{{PLAN_FILE}}` basename (the first 15 characters: `YYYY-MM-DD-HHmm`, before the `-N-` sequence segment)
-       - `scope` = mission name (e.g. `{{missionName}}`)
-    b. Split changes into logical commits following the project's `AGENTS.md` commit style (read the **Commit Message Style** section **completely**; imperative mood: "Add feature" not "Added feature"; reference doc paths when relevant):
-       - **Code commit** (implementation + tests, never separated):
-         ```
-         feat(<scope>): plan-{YYYY-MM-DD-HHmm} {short title from plan header}
+  a. Derive commit metadata from the run context: - `YYYY-MM-DD-HHmm` = date+minute parsed from `{{PLAN_FILE}}` basename (the first 15 characters: `YYYY-MM-DD-HHmm`, before the `-N-` sequence segment) - `scope` = mission name (e.g. `{{missionName}}`)
+  b. Split changes into logical commits following the project's `AGENTS.md` commit style (read the **Commit Message Style** section **completely**; imperative mood: "Add feature" not "Added feature"; reference doc paths when relevant): - **Code commit** (implementation + tests, never separated):
+  ````
+  feat(<scope>): plan-{YYYY-MM-DD-HHmm} {short title from plan header}
 
          - Deliverable 1
          - Deliverable 2
@@ -156,11 +156,10 @@ Before taking any action, check `git status` and `git log --oneline -5`:
           Plan: {{plansDir}}/{YYYY-MM-DD-HHmm}-...md
           ```
        - If code changes span multiple packages, emit multiple feat commits (split by package).
-    c. **Failure handling** — if any `git commit` fails (pre-commit/Husky hook rejection, message format issue, staging problem):
-       - Try to auto-fix the root cause and retry. Up to 2 retries.
-       - Never bypass hooks (`--no-verify`) or force anything (`--force`, reset shared refs).
-       - If auto-fix fails after retries, leave the working tree as-is (preserve work) and emit `<AI_STEP_RESULT>fixed</AI_STEP_RESULT>` with the failure reason in `<REMAINING>` so the re-check visit can pick up the commit.
-    d. After all commits succeed, run `git log --oneline -5` to confirm the history.
+
+  c. **Failure handling** — if any `git commit` fails (pre-commit/Husky hook rejection, message format issue, staging problem): - Try to auto-fix the root cause and retry. Up to 2 retries. - Never bypass hooks (`--no-verify`) or force anything (`--force`, reset shared refs). - If auto-fix fails after retries, leave the working tree as-is (preserve work) and emit `<AI_STEP_RESULT>fixed</AI_STEP_RESULT>` with the failure reason in `<REMAINING>` so the re-check visit can pick up the commit.
+  d. After all commits succeed, run `git log --oneline -5` to confirm the history.
+  ````
 
 If this run achieved a full-green state (unit tests + e2e both passed completely), follow AGENTS.md: record it in `docs/logs/{year}/{month}-{day}.md` and mention `full-green verification` in the commit message.
 

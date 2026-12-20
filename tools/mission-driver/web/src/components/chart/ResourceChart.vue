@@ -29,12 +29,7 @@
         :single-line="false"
       />
     </div>
-    <n-empty
-      v-else
-      description="暂无资源监控数据"
-      size="small"
-      class="empty"
-    />
+    <n-empty v-else description="暂无资源监控数据" size="small" class="empty" />
 
     <!-- Active Processes table (latest snapshot) -->
     <div v-if="showProcs && topProcs.length > 0" class="proc-section">
@@ -59,30 +54,30 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h } from 'vue'
-import { NDataTable, NEmpty, NTag } from 'naive-ui'
-import { useSysmonStore } from '@/stores/sysmon'
-import { useMissionStore } from '@/stores/mission'
-import type { SysmonSnapshot, SysmonTopProc } from '@/types/sysmon'
+import { computed, h } from 'vue';
+import { NDataTable, NEmpty, NTag } from 'naive-ui';
+import { useSysmonStore } from '@/stores/sysmon';
+import { useMissionStore } from '@/stores/mission';
+import type { SysmonSnapshot, SysmonTopProc } from '@/types/sysmon';
 
-const sysmonStore = useSysmonStore()
-const missionStore = useMissionStore()
+const sysmonStore = useSysmonStore();
+const missionStore = useMissionStore();
 
 // How many recent snapshots to show in the history table.
-const RECENT_LIMIT = 8
+const RECENT_LIMIT = 8;
 
-const hasData = computed(() => sysmonStore.snapshots.length > 0)
+const hasData = computed(() => sysmonStore.snapshots.length > 0);
 
 /** Last N snapshots, newest first. */
 const recentSnapshots = computed<SysmonSnapshot[]>(() =>
-  sysmonStore.snapshots.slice(-RECENT_LIMIT).reverse()
-)
+  sysmonStore.snapshots.slice(-RECENT_LIMIT).reverse(),
+);
 
 function fmtTime(ts: string | null): string {
-  if (!ts) return '—'
-  const d = new Date(ts)
-  if (Number.isNaN(d.getTime())) return ts
-  return d.toLocaleTimeString(undefined, { hour12: false })
+  if (!ts) return '—';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return ts;
+  return d.toLocaleTimeString(undefined, { hour12: false });
 }
 
 const histColumns = computed(() => [
@@ -107,14 +102,15 @@ const histColumns = computed(() => [
       h(
         'span',
         { class: 'mono-sm' },
-        row.opencodeRSS_MB != null ? (row.opencodeRSS_MB / 1024).toFixed(2) : '—'
+        row.opencodeRSS_MB != null ? (row.opencodeRSS_MB / 1024).toFixed(2) : '—',
       ),
   },
   {
     title: 'OC',
     key: 'opencodeCount',
     width: 50,
-    render: (row: SysmonSnapshot) => h('span', { class: 'mono-sm' }, String(row.opencodeCount ?? '—')),
+    render: (row: SysmonSnapshot) =>
+      h('span', { class: 'mono-sm' }, String(row.opencodeCount ?? '—')),
   },
   {
     title: 'Node',
@@ -128,18 +124,18 @@ const histColumns = computed(() => [
     width: 80,
     render: (row: SysmonSnapshot) => row.memPressure ?? '—',
   },
-])
+]);
 
-const topProcs = computed(() => sysmonStore.latest?.topProcs ?? [])
+const topProcs = computed(() => sysmonStore.latest?.topProcs ?? []);
 
-const missionPid = computed(() => missionStore.currentRun?.pid ?? null)
+const missionPid = computed(() => missionStore.currentRun?.pid ?? null);
 
 const showProcs = computed(() => {
-  const status = missionStore.currentRun?.status
-  if (status === 'completed' || status === 'aborted') return false
-  if (missionPid.value == null) return false
-  return true
-})
+  const status = missionStore.currentRun?.status;
+  if (status === 'completed' || status === 'aborted') return false;
+  if (missionPid.value == null) return false;
+  return true;
+});
 
 const procColumns = computed(() => [
   {
@@ -154,7 +150,11 @@ const procColumns = computed(() => [
     render: (row: SysmonTopProc) => [
       h('span', { class: 'proc-name' }, row.name),
       row.name.match(/opencode/i)
-        ? h(NTag, { size: 'tiny', round: true, type: 'info', style: 'margin-left:6px' }, { default: () => 'opencode' })
+        ? h(
+            NTag,
+            { size: 'tiny', round: true, type: 'info', style: 'margin-left:6px' },
+            { default: () => 'opencode' },
+          )
         : null,
     ],
   },
@@ -177,7 +177,7 @@ const procColumns = computed(() => [
     width: 80,
     render: (row: SysmonTopProc) => row.elapsed || '—',
   },
-])
+]);
 </script>
 
 <style scoped>

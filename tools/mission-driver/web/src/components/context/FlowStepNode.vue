@@ -1,5 +1,8 @@
 <template>
-  <div class="flow-step-node" :class="{ entry: data.isEntry, subflow: data.isSubflow, terminal: data.isTerminal }">
+  <div
+    class="flow-step-node"
+    :class="{ entry: data.isEntry, subflow: data.isSubflow, terminal: data.isTerminal }"
+  >
     <div class="node-head">
       <span class="node-label">{{ data.label }}</span>
       <n-tag v-if="data.isEntry" size="tiny" type="primary" round :bordered="false">entry</n-tag>
@@ -7,37 +10,39 @@
       <n-tag v-if="data.stepType" size="tiny" :bordered="false" round>{{ data.stepType }}</n-tag>
     </div>
     <div v-if="data.promptPath" class="node-prompt">
-      <a class="node-prompt-link" title="View in Prompt Library" @click.stop="onPromptClick">{{ promptBase }}</a>
+      <a class="node-prompt-link" title="View in Prompt Library" @click.stop="onPromptClick">{{
+        promptBase
+      }}</a>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from 'vue'
-import type { NodeProps } from '@vue-flow/core'
-import { NTag, useMessage } from 'naive-ui'
-import type { FlowNodeData } from './flowLayout'
+import { computed, inject } from 'vue';
+import type { NodeProps } from '@vue-flow/core';
+import { NTag, useMessage } from 'naive-ui';
+import type { FlowNodeData } from './flowLayout';
 
 // Vue Flow custom node. Declaring props as NodeProps<FlowNodeData> makes the
 // component satisfy Vue Flow's NodeTypesObject (data/selected/id/... are all
 // injected at runtime). The prompt deep-link handler is provided by
 // FlowStateMachine (Vue Flow node-types don't forward custom props, so
 // provide/inject is the clean channel).
-const props = defineProps<NodeProps<FlowNodeData>>()
+const props = defineProps<NodeProps<FlowNodeData>>();
 
-const onViewPrompt = inject<(name: string) => void>('flowViewPrompt', () => {})
-const message = useMessage()
+const onViewPrompt = inject<(name: string) => void>('flowViewPrompt', () => {});
+const message = useMessage();
 
 const promptBase = computed(() =>
   props.data?.promptPath ? props.data.promptPath.replace(/^.*[\\/]/, '').replace(/\.md$/i, '') : '',
-)
+);
 
 function onPromptClick(): void {
   if (!promptBase.value) {
-    message.info('Open this step in the table view to see its details.')
-    return
+    message.info('Open this step in the table view to see its details.');
+    return;
   }
-  onViewPrompt(promptBase.value)
+  onViewPrompt(promptBase.value);
 }
 </script>
 

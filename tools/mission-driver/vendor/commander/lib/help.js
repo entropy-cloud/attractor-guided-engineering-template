@@ -63,9 +63,7 @@ export class Help {
   compareOptions(a, b) {
     const getSortKey = (option) => {
       // WYSIWYG for order displayed in help. Short used for comparison if present. No special handling for negated.
-      return option.short
-        ? option.short.replace(/^-/, '')
-        : option.long.replace(/^--/, '');
+      return option.short ? option.short.replace(/^-/, '') : option.long.replace(/^--/, '');
     };
     return getSortKey(a).localeCompare(getSortKey(b));
   }
@@ -88,13 +86,9 @@ export class Help {
       if (!removeShort && !removeLong) {
         visibleOptions.push(helpOption); // no changes needed
       } else if (helpOption.long && !removeLong) {
-        visibleOptions.push(
-          cmd.createOption(helpOption.long, helpOption.description),
-        );
+        visibleOptions.push(cmd.createOption(helpOption.long, helpOption.description));
       } else if (helpOption.short && !removeShort) {
-        visibleOptions.push(
-          cmd.createOption(helpOption.short, helpOption.description),
-        );
+        visibleOptions.push(cmd.createOption(helpOption.short, helpOption.description));
       }
     }
     if (this.sortOptions) {
@@ -114,14 +108,8 @@ export class Help {
     if (!this.showGlobalOptions) return [];
 
     const globalOptions = [];
-    for (
-      let ancestorCmd = cmd.parent;
-      ancestorCmd;
-      ancestorCmd = ancestorCmd.parent
-    ) {
-      const visibleOptions = ancestorCmd.options.filter(
-        (option) => !option.hidden,
-      );
+    for (let ancestorCmd = cmd.parent; ancestorCmd; ancestorCmd = ancestorCmd.parent) {
+      const visibleOptions = ancestorCmd.options.filter((option) => !option.hidden);
       globalOptions.push(...visibleOptions);
     }
     if (this.sortOptions) {
@@ -141,8 +129,7 @@ export class Help {
     // Side effect! Apply the legacy descriptions before the arguments are displayed.
     if (cmd._argsDescription) {
       cmd.registeredArguments.forEach((argument) => {
-        argument.description =
-          argument.description || cmd._argsDescription[argument.name()] || '';
+        argument.description = argument.description || cmd._argsDescription[argument.name()] || '';
       });
     }
 
@@ -162,9 +149,7 @@ export class Help {
 
   subcommandTerm(cmd) {
     // Legacy. Ignores custom usage string, and nested commands.
-    const args = cmd.registeredArguments
-      .map((arg) => humanReadableArgName(arg))
-      .join(' ');
+    const args = cmd.registeredArguments.map((arg) => humanReadableArgName(arg)).join(' ');
     return (
       cmd._name +
       (cmd._aliases[0] ? '|' + cmd._aliases[0] : '') +
@@ -207,9 +192,7 @@ export class Help {
     return helper.visibleCommands(cmd).reduce((max, command) => {
       return Math.max(
         max,
-        this.displayWidth(
-          helper.styleSubcommandTerm(helper.subcommandTerm(command)),
-        ),
+        this.displayWidth(helper.styleSubcommandTerm(helper.subcommandTerm(command))),
       );
     }, 0);
   }
@@ -224,10 +207,7 @@ export class Help {
 
   longestOptionTermLength(cmd, helper) {
     return helper.visibleOptions(cmd).reduce((max, option) => {
-      return Math.max(
-        max,
-        this.displayWidth(helper.styleOptionTerm(helper.optionTerm(option))),
-      );
+      return Math.max(max, this.displayWidth(helper.styleOptionTerm(helper.optionTerm(option))));
     }, 0);
   }
 
@@ -241,10 +221,7 @@ export class Help {
 
   longestGlobalOptionTermLength(cmd, helper) {
     return helper.visibleGlobalOptions(cmd).reduce((max, option) => {
-      return Math.max(
-        max,
-        this.displayWidth(helper.styleOptionTerm(helper.optionTerm(option))),
-      );
+      return Math.max(max, this.displayWidth(helper.styleOptionTerm(helper.optionTerm(option))));
     }, 0);
   }
 
@@ -260,9 +237,7 @@ export class Help {
     return helper.visibleArguments(cmd).reduce((max, argument) => {
       return Math.max(
         max,
-        this.displayWidth(
-          helper.styleArgumentTerm(helper.argumentTerm(argument)),
-        ),
+        this.displayWidth(helper.styleArgumentTerm(helper.argumentTerm(argument))),
       );
     }, 0);
   }
@@ -281,11 +256,7 @@ export class Help {
       cmdName = cmdName + '|' + cmd._aliases[0];
     }
     let ancestorCmdNames = '';
-    for (
-      let ancestorCmd = cmd.parent;
-      ancestorCmd;
-      ancestorCmd = ancestorCmd.parent
-    ) {
+    for (let ancestorCmd = cmd.parent; ancestorCmd; ancestorCmd = ancestorCmd.parent) {
       ancestorCmdNames = ancestorCmd.name() + ' ' + ancestorCmdNames;
     }
     return ancestorCmdNames + cmdName + ' ' + cmd.usage();
@@ -459,10 +430,7 @@ export class Help {
     const commandDescription = helper.commandDescription(cmd);
     if (commandDescription.length > 0) {
       output = output.concat([
-        helper.boxWrap(
-          helper.styleCommandDescription(commandDescription),
-          helpWidth,
-        ),
+        helper.boxWrap(helper.styleCommandDescription(commandDescription), helpWidth),
         '',
       ]);
     }
@@ -474,9 +442,7 @@ export class Help {
         helper.styleArgumentDescription(helper.argumentDescription(argument)),
       );
     });
-    output = output.concat(
-      this.formatItemList('Arguments:', argumentList, helper),
-    );
+    output = output.concat(this.formatItemList('Arguments:', argumentList, helper));
 
     // Options
     const optionGroups = this.groupItems(
@@ -495,17 +461,13 @@ export class Help {
     });
 
     if (helper.showGlobalOptions) {
-      const globalOptionList = helper
-        .visibleGlobalOptions(cmd)
-        .map((option) => {
-          return callFormatItem(
-            helper.styleOptionTerm(helper.optionTerm(option)),
-            helper.styleOptionDescription(helper.optionDescription(option)),
-          );
-        });
-      output = output.concat(
-        this.formatItemList('Global Options:', globalOptionList, helper),
-      );
+      const globalOptionList = helper.visibleGlobalOptions(cmd).map((option) => {
+        return callFormatItem(
+          helper.styleOptionTerm(helper.optionTerm(option)),
+          helper.styleOptionDescription(helper.optionDescription(option)),
+        );
+      });
+      output = output.concat(this.formatItemList('Global Options:', globalOptionList, helper));
     }
 
     // Commands
@@ -555,8 +517,7 @@ export class Help {
       .map((word) => {
         if (word === '[options]') return this.styleOptionText(word);
         if (word === '[command]') return this.styleSubcommandText(word);
-        if (word[0] === '[' || word[0] === '<')
-          return this.styleArgumentText(word);
+        if (word[0] === '[' || word[0] === '<') return this.styleArgumentText(word);
         return this.styleCommandText(word); // Restrict to initial words?
       })
       .join(' ');
@@ -586,8 +547,7 @@ export class Help {
       .split(' ')
       .map((word) => {
         if (word === '[options]') return this.styleOptionText(word);
-        if (word[0] === '[' || word[0] === '<')
-          return this.styleArgumentText(word);
+        if (word[0] === '[' || word[0] === '<') return this.styleArgumentText(word);
         return this.styleSubcommandText(word); // Restrict to initial words?
       })
       .join(' ');
@@ -654,19 +614,14 @@ export class Help {
     if (!description) return itemIndentStr + term;
 
     // Pad the term out to a consistent width, so descriptions are aligned.
-    const paddedTerm = term.padEnd(
-      termWidth + term.length - helper.displayWidth(term),
-    );
+    const paddedTerm = term.padEnd(termWidth + term.length - helper.displayWidth(term));
 
     // Format the description.
     const spacerWidth = 2; // between term and description
     const helpWidth = this.helpWidth ?? 80; // in case prepareContext() was not called
     const remainingWidth = helpWidth - termWidth - spacerWidth - itemIndent;
     let formattedDescription;
-    if (
-      remainingWidth < this.minWidthToWrap ||
-      helper.preformatted(description)
-    ) {
+    if (remainingWidth < this.minWidthToWrap || helper.preformatted(description)) {
       formattedDescription = description;
     } else {
       const wrappedDescription = helper.boxWrap(description, remainingWidth);

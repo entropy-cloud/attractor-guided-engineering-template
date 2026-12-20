@@ -31,6 +31,7 @@ Fall back to workspace-integrity detection:
 CHECK ensures "the mission starts from a known-good state", not "is the tree perfectly clean". A dirty tree is a warning, not a blocker. When `{{checkCmd}}` is configured, it provides the authoritative definition of "known-good" — use it.
 
 Notes:
+
 - CHECK runs once at mission entry (it is the flow `entry`, no transition returns to it).
 - `needs_fix` triggers a retry of CHECK (up to 2 times); `fail` is terminal.
 - The authoritative build health gate is BUILD_VERIFY; CHECK runs `{{checkCmd}}`, not `commands.test`.

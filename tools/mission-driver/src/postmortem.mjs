@@ -20,11 +20,11 @@
  * re-resolved from `targetRunDir` via resolveRunModule, keeping engine.js free
  * of a config.js import (single responsibility: postmortem owns module detect).
  */
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { buildRunSkeleton, resolveRunModule } from "./config.js";
-import { resolveTemplateVars } from "./expression.mjs";
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildRunSkeleton, resolveRunModule } from './config.js';
+import { resolveTemplateVars } from './expression.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -34,12 +34,19 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const POSTMORTEM_FILE_RE = /<POSTMORTEM_FILE>\s*([^\s<]+)\s*<\/POSTMORTEM_FILE>/i;
 const MEMORY_UPDATED_RE = /<MEMORY_UPDATED>([^<]+)<\/MEMORY_UPDATED>/i;
 
-export async function runPostmortem({ projectRoot, missionsDir, targetRunDir, targetRunId, runner, opts } = {}) {
-  if (!runner || typeof runner.runAgent !== "function") {
-    throw new Error("runPostmortem: runner.runAgent is required");
+export async function runPostmortem({
+  projectRoot,
+  missionsDir,
+  targetRunDir,
+  targetRunId,
+  runner,
+  opts,
+} = {}) {
+  if (!runner || typeof runner.runAgent !== 'function') {
+    throw new Error('runPostmortem: runner.runAgent is required');
   }
   if (!targetRunDir) {
-    throw new Error("runPostmortem: targetRunDir is required");
+    throw new Error('runPostmortem: targetRunDir is required');
   }
 
   // Module detection. CLI path passes the already-resolved moduleInfo (from
@@ -54,30 +61,30 @@ export async function runPostmortem({ projectRoot, missionsDir, targetRunDir, ta
       moduleInfo = null;
     }
   }
-  const moduleMemoryDir = (moduleInfo && moduleInfo.moduleMemoryDir) || "";
-  const moduleName = (moduleInfo && moduleInfo.moduleName) || "(unknown)";
+  const moduleMemoryDir = (moduleInfo && moduleInfo.moduleMemoryDir) || '';
+  const moduleName = (moduleInfo && moduleInfo.moduleName) || '(unknown)';
 
-  const promptFile = resolve(__dirname, "..", "prompts", "run-postmortem.md");
-  const rawPrompt = readFileSync(promptFile, "utf8");
+  const promptFile = resolve(__dirname, '..', 'prompts', 'run-postmortem.md');
+  const rawPrompt = readFileSync(promptFile, 'utf8');
 
   // buildRunSkeleton degrades gracefully (partial skeleton) when run-state /
   // events are missing — no try/catch needed (FSD §3.3.4 boundary).
   const skeleton = buildRunSkeleton(targetRunDir);
 
-  const selfMemoryDir = resolve(__dirname, "..", "memory");
+  const selfMemoryDir = resolve(__dirname, '..', 'memory');
   const prompt = resolveTemplateVars(rawPrompt, {
     projectRoot,
     targetRunDir,
     targetRunId,
-    postmortemDir: resolve(projectRoot, "tools/mission-driver/docs/postmortems"),
+    postmortemDir: resolve(projectRoot, 'tools/mission-driver/docs/postmortems'),
     selfMemoryDir,
     moduleMemoryDir,
     moduleName,
     runSkeleton: skeleton,
   });
 
-  const result = await runner.runAgent("analyze-run", prompt, "", null);
-  const text = (result && result.text) || "";
+  const result = await runner.runAgent('analyze-run', prompt, '', null);
+  const text = (result && result.text) || '';
 
   let postmortemFile = null;
   let memoryUpdated = null;

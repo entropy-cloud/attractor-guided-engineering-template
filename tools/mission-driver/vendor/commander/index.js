@@ -7,10 +7,8 @@ import { Option } from './lib/option.js';
 export const program = new Command();
 
 export const createCommand = (name) => new Command(name);
-export const createOption = (flags, description) =>
-  new Option(flags, description);
-export const createArgument = (name, description) =>
-  new Argument(name, description);
+export const createOption = (flags, description) => new Option(flags, description);
+export const createArgument = (name, description) => new Argument(name, description);
 
 /**
  * Expose classes

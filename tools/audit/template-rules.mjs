@@ -1,4 +1,10 @@
-import { createResult, getLineNumber, getLineText, isTestFile, scanTopLevelLets } from './shared.mjs';
+import {
+  createResult,
+  getLineNumber,
+  getLineText,
+  isTestFile,
+  scanTopLevelLets,
+} from './shared.mjs';
 
 function scanEmptyCatchBlocks({ rule, relativePath, content }) {
   const results = [];

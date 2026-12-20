@@ -1,12 +1,12 @@
-import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
-import { resolve, dirname, basename, relative } from "node:path";
-import { fileURLToPath } from "node:url";
-import { inspectPlan, missionDefaultVerifyKeys } from "./plan-check.mjs";
-import { planLedgerState, normalizeLegacyStatus } from "./ledger-dualread.mjs";
-import { autoRepairFrontmatter } from "./ledger-autofix.mjs";
+import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { resolve, dirname, basename, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { inspectPlan, missionDefaultVerifyKeys } from './plan-check.mjs';
+import { planLedgerState, normalizeLegacyStatus } from './ledger-dualread.mjs';
+import { autoRepairFrontmatter } from './ledger-autofix.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const TOOL_ROOT = resolve(__dirname, "..");
+const TOOL_ROOT = resolve(__dirname, '..');
 
 // Plan status resolution is dual-read via the shared ledger library
 // (ledger-dualread.mjs — frontmatter first, legacy `> Plan Status:` fallback,
@@ -15,25 +15,25 @@ const TOOL_ROOT = resolve(__dirname, "..");
 // Canonical plan statuses: draft (initial) → active (post-review, ready to exec).
 // Legacy synonyms tolerated for backward compatibility with older plans.
 const ACTIVE_STATUSES = [
-  "active",
-  "planned",
-  "in progress",
-  "in-progress",
-  "inprogress",
-  "partially completed",
-  "partially-completed",
-  "started",
-  "executing",
-  "in flight",
+  'active',
+  'planned',
+  'in progress',
+  'in-progress',
+  'inprogress',
+  'partially completed',
+  'partially-completed',
+  'started',
+  'executing',
+  'in flight',
 ].map(normalizeLegacyStatus);
 const DRAFT_STATUSES = [
-  "draft",
-  "drafted",
-  "proposed",
-  "not started",
-  "backlog",
-  "in draft",
-  "in-draft",
+  'draft',
+  'drafted',
+  'proposed',
+  'not started',
+  'backlog',
+  'in draft',
+  'in-draft',
 ].map(normalizeLegacyStatus);
 // RETIRED (age-autonomy M2-WI22, plan docs/plans/age-autonomy/2026-08-25-0950-2):
 // the legacy external-audit channel — the `> Audit Status:` header scan, its
@@ -62,7 +62,7 @@ function _walkMarkdown(dir) {
   for (const e of entries) {
     if (e.isDirectory()) {
       out.push(..._walkMarkdown(resolve(dir, e.name)));
-    } else if (e.isFile() && e.name.endsWith(".md")) {
+    } else if (e.isFile() && e.name.endsWith('.md')) {
       out.push(resolve(dir, e.name));
     }
   }
@@ -73,15 +73,15 @@ function _scanPlansByStatus(plansDir, statuses, defaultVerifyKeys) {
   const results = [];
   if (!existsSync(plansDir)) return results;
   const files = _walkMarkdown(plansDir)
-    .filter(f => !basename(f).startsWith("00-"))
+    .filter((f) => !basename(f).startsWith('00-'))
     .sort();
   for (const f of files) {
-    const content = readFileSync(f, "utf8");
+    const content = readFileSync(f, 'utf8');
     // M2-WI41: defaultVerifyKeys injection (01 §4.1 "verify missing → mission
     // default") — without it a plan omitting `verify` can never derive
     // completed even with full receipts, deadlocking it in activePlans.
     const state = planLedgerState(content, defaultVerifyKeys ? { defaultVerifyKeys } : {});
-    if (state.format === "none") continue;
+    if (state.format === 'none') continue;
     // M2-WI42: field-set violations must not stay silent on the engine scan
     // face (deep-audit R1 "silent channel"). Kill silence, not the queue:
     // membership stays status-based (a field typo must not starve a plan out
@@ -89,9 +89,13 @@ function _scanPlansByStatus(plansDir, statuses, defaultVerifyKeys) {
     // WI42 exists to cure), but every scan warns once per offending file.
     // console.warn is the scan face's only log channel today (no engine logger
     // reaches these expression functions) and is console-injectable for tests.
-    if (state.format === "frontmatter" && Array.isArray(state.fieldErrors) && state.fieldErrors.length > 0) {
+    if (
+      state.format === 'frontmatter' &&
+      Array.isArray(state.fieldErrors) &&
+      state.fieldErrors.length > 0
+    ) {
       console.warn(
-        `[flow-loader] plan field validation failed: ${relative(process.cwd(), f)} — ${state.fieldErrors.join("; ")}`,
+        `[flow-loader] plan field validation failed: ${relative(process.cwd(), f)} — ${state.fieldErrors.join('; ')}`,
       );
     }
     // Bug 2026-09-06-research-orm-plans-invisible (nop-app-iot iot-research):
@@ -103,7 +107,7 @@ function _scanPlansByStatus(plansDir, statuses, defaultVerifyKeys) {
     // warn above covers only the validator face; this closes the parser face
     // of the same silent channel. Membership stays status-based (the file is
     // unqueueable until its syntax is fixed), but the scan now says why.
-    if (state.format === "frontmatter" && state.rejected) {
+    if (state.format === 'frontmatter' && state.rejected) {
       console.warn(
         `[flow-loader] plan frontmatter rejected (file is invisible to draft/active queues): ${relative(process.cwd(), f)} — ${state.rejected}`,
       );
@@ -129,12 +133,14 @@ export function createExpressionFunctions(config) {
   const defaultVerifyKeys = missionDefaultVerifyKeys(mission);
 
   return {
-    activePlans: () => _scanPlansByStatus(
-      resolve(projectRoot, mission.plansDir), ACTIVE_STATUSES, defaultVerifyKeys
-    ),
-    draftPlans: () => _scanPlansByStatus(
-      resolve(projectRoot, mission.plansDir), DRAFT_STATUSES, defaultVerifyKeys
-    ),
+    activePlans: () =>
+      _scanPlansByStatus(
+        resolve(projectRoot, mission.plansDir),
+        ACTIVE_STATUSES,
+        defaultVerifyKeys,
+      ),
+    draftPlans: () =>
+      _scanPlansByStatus(resolve(projectRoot, mission.plansDir), DRAFT_STATUSES, defaultVerifyKeys),
     // (M2-WI22) The legacy audit-listing key is removed here — roadmap Deep
     // Audit Record pairing owns audit-round state; guard suite in
     // test/audit-convergence.test.js.
@@ -153,10 +159,10 @@ export function createExpressionFunctions(config) {
  */
 function _readTargetSpecs(runDir) {
   if (!runDir) return [];
-  const specsPath = resolve(runDir, "target-specs.json");
+  const specsPath = resolve(runDir, 'target-specs.json');
   if (!existsSync(specsPath)) return [];
   try {
-    const data = JSON.parse(readFileSync(specsPath, "utf8"));
+    const data = JSON.parse(readFileSync(specsPath, 'utf8'));
     if (Array.isArray(data)) return data;
     if (data && Array.isArray(data.targets)) return data.targets;
     return [];
@@ -168,17 +174,21 @@ function _readTargetSpecs(runDir) {
 // ── Script-step functions ──
 
 async function closureScriptCheck(delegates, flowVars) {
-  const planFile =
-    flowVars?.get?.("PLAN_FILE") || delegates?.vars?.PLAN_FILE;
+  const planFile = flowVars?.get?.('PLAN_FILE') || delegates?.vars?.PLAN_FILE;
   if (!planFile) {
-    return { marker: "fail", text: "ERROR: no PLAN_FILE in flowVars — cannot verify specific plan" };
+    return {
+      marker: 'fail',
+      text: 'ERROR: no PLAN_FILE in flowVars — cannot verify specific plan',
+    };
   }
 
   try {
     const projectRoot = delegates?.config?.projectRoot;
     const absPath = existsSync(planFile)
       ? planFile
-      : (projectRoot ? resolve(projectRoot, planFile) : planFile);
+      : projectRoot
+        ? resolve(projectRoot, planFile)
+        : planFile;
 
     // M2-WI41: inject the mission default verify keys (01 §4.1) so the
     // routing judgment below sees the same key set the scan predicates use.
@@ -192,11 +202,11 @@ async function closureScriptCheck(delegates, flowVars) {
     const coreIssues = [];
     if (result.totalUnchecked > 0) {
       coreIssues.push(
-        `${result.totalUnchecked} unchecked items remain after EXECUTE (every [ ] must become [x] before closure)`
+        `${result.totalUnchecked} unchecked items remain after EXECUTE (every [ ] must become [x] before closure)`,
       );
     }
-    if (result.planStatus === "completed" && result.details.includes("missing closure evidence")) {
-      coreIssues.push("completed plan missing Closure evidence");
+    if (result.planStatus === 'completed' && result.details.includes('missing closure evidence')) {
+      coreIssues.push('completed plan missing Closure evidence');
     }
     // M2-WI41 receipt-aware routing (bug 2026-08-25-ledger-plan-closure-deadlock
     // D2): a frontmatter-format plan whose counting domain is fully ticked
@@ -208,36 +218,42 @@ async function closureScriptCheck(delegates, flowVars) {
     // deadlocking the plan in activePlans.
     // Legacy / format:none plans are untouched (behavior byte-identical).
     if (
-      result.format === "frontmatter" &&
+      result.format === 'frontmatter' &&
       result.totalUnchecked === 0 &&
       result.derivedCompleted === false
     ) {
       const reasons = result.completionReasons?.length
         ? result.completionReasons
-        : ["derive-completed-false"];
+        : ['derive-completed-false'];
       for (const reason of reasons) {
         coreIssues.push(
-          `ledger completion formula unmet (all ${result.totalChecked} items checked, 01 §5.2): ${reason}`
+          `ledger completion formula unmet (all ${result.totalChecked} items checked, 01 §5.2): ${reason}`,
         );
       }
     }
 
     if (coreIssues.length === 0) {
       if (flowVars?.set) {
-        flowVars.set("SCRIPT_CHECK_RESULT", "PASS");
-        flowVars.set("SCRIPT_CHECK_DETAILS", "");
+        flowVars.set('SCRIPT_CHECK_RESULT', 'PASS');
+        flowVars.set('SCRIPT_CHECK_DETAILS', '');
       }
-      return { marker: "pass", text: `Plan closure check PASSED.\n  file: ${result.file}\n  status: ${result.planStatus}\n  unchecked: ${result.totalUnchecked}` };
+      return {
+        marker: 'pass',
+        text: `Plan closure check PASSED.\n  file: ${result.file}\n  status: ${result.planStatus}\n  unchecked: ${result.totalUnchecked}`,
+      };
     }
 
-    const detailsText = coreIssues.map((i) => `  - ${i}`).join("\n");
+    const detailsText = coreIssues.map((i) => `  - ${i}`).join('\n');
     if (flowVars?.set) {
-      flowVars.set("SCRIPT_CHECK_RESULT", "FAIL");
-      flowVars.set("SCRIPT_CHECK_DETAILS", coreIssues.join("; "));
+      flowVars.set('SCRIPT_CHECK_RESULT', 'FAIL');
+      flowVars.set('SCRIPT_CHECK_DETAILS', coreIssues.join('; '));
     }
-    return { marker: "fail", text: `Plan closure check FAILED.\n  file: ${result.file}\n  status: ${result.planStatus}\n${detailsText}` };
+    return {
+      marker: 'fail',
+      text: `Plan closure check FAILED.\n  file: ${result.file}\n  status: ${result.planStatus}\n${detailsText}`,
+    };
   } catch (err) {
-    return { marker: "fail", text: `ERROR: ${err.message}` };
+    return { marker: 'fail', text: `ERROR: ${err.message}` };
   }
 }
 
@@ -251,20 +267,18 @@ async function injectPlanPreamble(delegates, flowVars) {
   const config = delegates?.config || {};
   const mission = config.mission || {};
   const projectRoot = config.projectRoot;
-  const preambleContent = (mission.planPreamble || "").trim();
+  const preambleContent = (mission.planPreamble || '').trim();
   if (!preambleContent) {
-    return { marker: "pass", text: "no planPreamble configured — skipping" };
+    return { marker: 'pass', text: 'no planPreamble configured — skipping' };
   }
 
-  const plansDir = mission.plansDir
-    ? resolve(projectRoot, mission.plansDir)
-    : null;
+  const plansDir = mission.plansDir ? resolve(projectRoot, mission.plansDir) : null;
   if (!plansDir || !existsSync(plansDir)) {
-    return { marker: "pass", text: "plansDir not found — skipping" };
+    return { marker: 'pass', text: 'plansDir not found — skipping' };
   }
 
   const files = readdirSync(plansDir)
-    .filter((f) => f.endsWith(".md") && !f.startsWith("00-"))
+    .filter((f) => f.endsWith('.md') && !f.startsWith('00-'))
     .sort();
 
   let injected = 0;
@@ -273,7 +287,7 @@ async function injectPlanPreamble(delegates, flowVars) {
 
   for (const file of files) {
     const abs = resolve(plansDir, file);
-    const content = readFileSync(abs, "utf8");
+    const content = readFileSync(abs, 'utf8');
 
     // Idempotent check: if preamble content (first 80 chars) already exists, skip.
     const snippet = preambleContent.slice(0, 80);
@@ -285,9 +299,9 @@ async function injectPlanPreamble(delegates, flowVars) {
     // Find frontmatter boundary: first `---` ... `---` block
     const lines = content.split(/\r?\n/);
     let insertIdx = 0;
-    if (lines[0]?.trim() === "---") {
+    if (lines[0]?.trim() === '---') {
       for (let i = 1; i < lines.length; i++) {
-        if (lines[i].trim() === "---") {
+        if (lines[i].trim() === '---') {
           insertIdx = i + 1;
           break;
         }
@@ -295,31 +309,28 @@ async function injectPlanPreamble(delegates, flowVars) {
     }
 
     // Build injected content: blank line after frontmatter if needed
-    const before = lines.slice(0, insertIdx).join("\n");
-    const after = lines.slice(insertIdx).join("\n");
-    const needsNewline = insertIdx > 0 && after.length > 0 && !after.startsWith("\n");
-    const injected_content = before
-      + (needsNewline ? "\n\n" : "\n")
-      + preambleContent
-      + "\n\n"
-      + after;
+    const before = lines.slice(0, insertIdx).join('\n');
+    const after = lines.slice(insertIdx).join('\n');
+    const needsNewline = insertIdx > 0 && after.length > 0 && !after.startsWith('\n');
+    const injected_content =
+      before + (needsNewline ? '\n\n' : '\n') + preambleContent + '\n\n' + after;
 
-    writeFileSync(abs, injected_content, "utf8");
+    writeFileSync(abs, injected_content, 'utf8');
     injected++;
     results.push(file);
   }
 
   const summary = `injected: ${injected}, skipped (already present): ${skipped}, total: ${files.length}`;
   return {
-    marker: "pass",
-    text: summary + (results.length ? `\nmodified: ${results.join(", ")}` : ""),
+    marker: 'pass',
+    text: summary + (results.length ? `\nmodified: ${results.join(', ')}` : ''),
   };
 }
 
 const SCRIPT_REGISTRY = {
-  "closure-script-check": (delegates, flowVars) => closureScriptCheck(delegates, flowVars),
-  "inject-plan-preamble": (delegates, flowVars) => injectPlanPreamble(delegates, flowVars),
-  "validate-plans": (delegates, flowVars) => validatePlansLedger(delegates, flowVars),
+  'closure-script-check': (delegates, flowVars) => closureScriptCheck(delegates, flowVars),
+  'inject-plan-preamble': (delegates, flowVars) => injectPlanPreamble(delegates, flowVars),
+  'validate-plans': (delegates, flowVars) => validatePlansLedger(delegates, flowVars),
 };
 
 /**
@@ -344,11 +355,9 @@ export async function validatePlansLedger(delegates) {
   const config = delegates?.config || {};
   const mission = config.mission || {};
   const projectRoot = config.projectRoot;
-  const plansDir = mission.plansDir
-    ? resolve(projectRoot, mission.plansDir)
-    : null;
+  const plansDir = mission.plansDir ? resolve(projectRoot, mission.plansDir) : null;
   if (!plansDir || !existsSync(plansDir)) {
-    return { marker: "pass", text: "plansDir not found — skipping" };
+    return { marker: 'pass', text: 'plansDir not found — skipping' };
   }
 
   const defaultVerifyKeys = missionDefaultVerifyKeys(mission);
@@ -356,23 +365,26 @@ export async function validatePlansLedger(delegates) {
   const problems = [];
   const autoRepairs = [];
   const files = _walkMarkdown(plansDir)
-    .filter((f) => !basename(f).startsWith("00-"))
+    .filter((f) => !basename(f).startsWith('00-'))
     .sort();
   for (const f of files) {
-    const content = readFileSync(f, "utf8");
+    const content = readFileSync(f, 'utf8');
     const state = planLedgerState(content, stateOpts);
     const rel = relative(process.cwd(), f);
-    if (state.format === "frontmatter" && state.rejected) {
+    if (state.format === 'frontmatter' && state.rejected) {
       const fix = autoRepairFrontmatter(content);
       if (fix.changed) {
         const repaired = planLedgerState(fix.text, stateOpts);
-        const residue = repaired.rejected
-          ?? (Array.isArray(repaired.fieldErrors) && repaired.fieldErrors.length > 0
-            ? repaired.fieldErrors.join("; ")
+        const residue =
+          repaired.rejected ??
+          (Array.isArray(repaired.fieldErrors) && repaired.fieldErrors.length > 0
+            ? repaired.fieldErrors.join('; ')
             : null);
         if (!residue) {
-          writeFileSync(f, fix.text, "utf8");
-          autoRepairs.push(`${rel}: ${fix.repairs.length} value(s) quoted (lines ${fix.repairs.map((r) => r.line).join(", ")})`);
+          writeFileSync(f, fix.text, 'utf8');
+          autoRepairs.push(
+            `${rel}: ${fix.repairs.length} value(s) quoted (lines ${fix.repairs.map((r) => r.line).join(', ')})`,
+          );
           continue;
         }
         problems.push(
@@ -382,40 +394,41 @@ export async function validatePlansLedger(delegates) {
       }
       problems.push(`${rel}: frontmatter rejected — ${state.rejected}`);
     } else if (
-      state.format === "frontmatter"
-      && Array.isArray(state.fieldErrors)
-      && state.fieldErrors.length > 0
+      state.format === 'frontmatter' &&
+      Array.isArray(state.fieldErrors) &&
+      state.fieldErrors.length > 0
     ) {
-      problems.push(`${rel}: ${state.fieldErrors.join("; ")}`);
+      problems.push(`${rel}: ${state.fieldErrors.join('; ')}`);
     }
   }
 
-  const repairedNote = autoRepairs.length > 0
-    ? `auto-repaired ${autoRepairs.length} mechanically-broken ledger(s) in place:\n${autoRepairs.map((r) => `  - ${r}`).join("\n")}\n`
-    : "";
+  const repairedNote =
+    autoRepairs.length > 0
+      ? `auto-repaired ${autoRepairs.length} mechanically-broken ledger(s) in place:\n${autoRepairs.map((r) => `  - ${r}`).join('\n')}\n`
+      : '';
   if (problems.length === 0) {
     return {
-      marker: "pass",
-      text: `all ${files.length} plan ledger(s) parse cleanly${autoRepairs.length > 0 ? ` (${autoRepairs.length} auto-repaired in place)` : ""}`,
+      marker: 'pass',
+      text: `all ${files.length} plan ledger(s) parse cleanly${autoRepairs.length > 0 ? ` (${autoRepairs.length} auto-repaired in place)` : ''}`,
     };
   }
 
   const report = [
-    "# Plan validation report",
-    "",
-    "These plan files have malformed ledger frontmatter and are INVISIBLE to",
-    "draftPlans()/activePlans() — the engine cannot review or execute them.",
-    "Fix each file (quote multi-word values, keep the flat field subset),",
-    "then re-enter the flow:",
-    "",
+    '# Plan validation report',
+    '',
+    'These plan files have malformed ledger frontmatter and are INVISIBLE to',
+    'draftPlans()/activePlans() — the engine cannot review or execute them.',
+    'Fix each file (quote multi-word values, keep the flat field subset),',
+    'then re-enter the flow:',
+    '',
     ...problems.map((p) => `- ${p}`),
-    "",
+    '',
     repairedNote,
-  ].join("\n");
+  ].join('\n');
   try {
-    const reportDir = resolve(projectRoot, "_tmp");
+    const reportDir = resolve(projectRoot, '_tmp');
     mkdirSync(reportDir, { recursive: true });
-    writeFileSync(resolve(reportDir, "mission-driver-plan-validation.md"), report, "utf8");
+    writeFileSync(resolve(reportDir, 'mission-driver-plan-validation.md'), report, 'utf8');
   } catch {
     // report write is best-effort; the fail marker + text carry the findings
   }
@@ -423,26 +436,29 @@ export async function validatePlansLedger(delegates) {
     `[flow-loader] validate-plans: ${autoRepairs.length} auto-repaired, ${problems.length} malformed plan ledger(s) — report at _tmp/mission-driver-plan-validation.md`,
   );
   return {
-    marker: "fail",
-    text: `${problems.length} malformed plan ledger(s) — see _tmp/mission-driver-plan-validation.md:\n`
-      + problems.map((p) => `  - ${p}`).join("\n")
-      + (autoRepairs.length > 0 ? `\n${autoRepairs.length} ledger(s) were auto-repaired in place (see report).` : ""),
+    marker: 'fail',
+    text:
+      `${problems.length} malformed plan ledger(s) — see _tmp/mission-driver-plan-validation.md:\n` +
+      problems.map((p) => `  - ${p}`).join('\n') +
+      (autoRepairs.length > 0
+        ? `\n${autoRepairs.length} ledger(s) were auto-repaired in place (see report).`
+        : ''),
   };
 }
 
-const TOOL_PROMPTS_DIR = resolve(TOOL_ROOT, "prompts");
+const TOOL_PROMPTS_DIR = resolve(TOOL_ROOT, 'prompts');
 
 function loadPrompt(promptPath, projectDirs = []) {
   // promptPath is relative to TOOL_ROOT (e.g. "prompts/health-check.md"), but
   // projectDirs are already prompt directories — strip the leading "prompts/"
   // so resolve produces "missions/prompts/health-check.md" instead of the
   // double-nested "missions/prompts/prompts/health-check.md".
-  const relativePath = promptPath.replace(/^prompts[\\/]/, "");
+  const relativePath = promptPath.replace(/^prompts[\\/]/, '');
   for (const dir of projectDirs) {
     const projectPath = resolve(dir, relativePath);
-    if (existsSync(projectPath)) return readFileSync(projectPath, "utf8");
+    if (existsSync(projectPath)) return readFileSync(projectPath, 'utf8');
   }
-  return readFileSync(resolve(TOOL_ROOT, promptPath), "utf8");
+  return readFileSync(resolve(TOOL_ROOT, promptPath), 'utf8');
 }
 
 function resolveStepPrompts(steps, projectDirs = []) {
@@ -458,7 +474,7 @@ function resolveStepPrompts(steps, projectDirs = []) {
 
 function resolveStepScripts(steps) {
   for (const [name, step] of Object.entries(steps)) {
-    if (step.type === "script" && step.scriptId) {
+    if (step.type === 'script' && step.scriptId) {
       const impl = SCRIPT_REGISTRY[step.scriptId];
       if (!impl) throw new Error(`Unknown scriptId: ${step.scriptId} in step ${name}`);
       step.run = impl;
@@ -469,10 +485,10 @@ function resolveStepScripts(steps) {
   }
 }
 
-const TOOL_FLOWS_DIR = resolve(TOOL_ROOT, "flows");
+const TOOL_FLOWS_DIR = resolve(TOOL_ROOT, 'flows');
 
 function loadFlowFile(filePath, projectPromptDirs = []) {
-  const raw = JSON.parse(readFileSync(filePath, "utf8"));
+  const raw = JSON.parse(readFileSync(filePath, 'utf8'));
   resolveStepPrompts(raw.steps, projectPromptDirs);
   resolveStepScripts(raw.steps);
   return raw;
@@ -487,7 +503,7 @@ function findFlowFile(name, searchDirs) {
 }
 
 export function createMissionDriverFlow(options = {}) {
-  const flowName = options.flowName || "mission-driver";
+  const flowName = options.flowName || 'mission-driver';
   const projectFlowsDir = options.projectFlowsDir;
   const projectPromptDirs = options.projectPromptDirs || [];
 
@@ -497,7 +513,7 @@ export function createMissionDriverFlow(options = {}) {
 
   const filePath = findFlowFile(flowName, searchDirs);
   if (!filePath) {
-    throw new Error(`Flow not found: ${flowName} (searched: ${searchDirs.join(", ")})`);
+    throw new Error(`Flow not found: ${flowName} (searched: ${searchDirs.join(', ')})`);
   }
   return loadFlowFile(filePath, projectPromptDirs);
 }
@@ -511,18 +527,18 @@ export function loadSubFlow(name) {
   // yielding only the mission-level dir (or [] when both are unset).
   const projectPromptDirs = [
     missionPromptsDir,
-    missionsDir ? resolve(missionsDir, "prompts") : "",
+    missionsDir ? resolve(missionsDir, 'prompts') : '',
   ].filter(Boolean);
 
   const searchDirs = [];
-  if (missionsDir) searchDirs.push(resolve(missionsDir, "flows"));
+  if (missionsDir) searchDirs.push(resolve(missionsDir, 'flows'));
   const subflowDir = this?.config?.subflowDir;
   if (subflowDir) searchDirs.push(subflowDir);
   searchDirs.push(TOOL_FLOWS_DIR);
 
   const filePath = findFlowFile(name, searchDirs);
   if (!filePath) {
-    throw new Error(`Subflow not found: ${name} (searched: ${searchDirs.join(", ")})`);
+    throw new Error(`Subflow not found: ${name} (searched: ${searchDirs.join(', ')})`);
   }
   return loadFlowFile(filePath, projectPromptDirs);
 }

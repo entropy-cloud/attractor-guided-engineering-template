@@ -18,15 +18,15 @@
  * Zero npm dependencies — only node:fs / node:path / node:url.
  */
 
-import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
-import { resolve, dirname, basename, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { resolve, dirname, basename, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const TOOL_ROOT = resolve(__dirname, "..");
-const TOOL_FLOWS_DIR = resolve(TOOL_ROOT, "flows");
-const TOOL_PROMPTS_DIR = resolve(TOOL_ROOT, "prompts");
-const SELF_MEMORY_DIR = resolve(TOOL_ROOT, "memory");
+const TOOL_ROOT = resolve(__dirname, '..');
+const TOOL_FLOWS_DIR = resolve(TOOL_ROOT, 'flows');
+const TOOL_PROMPTS_DIR = resolve(TOOL_ROOT, 'prompts');
+const SELF_MEMORY_DIR = resolve(TOOL_ROOT, 'memory');
 
 // Same regex as resolveTemplateVars (expression.mjs:55) — keeping them in sync
 // avoids drift between what the engine replaces and what the explorer reports.
@@ -45,30 +45,48 @@ const TEMPLATE_VAR_RE = /\{\{(\w+)\}\}/g;
  * drift test asserts these two stay in lock-step with orchestrator.js.
  */
 export const VAR_PROVENANCE = {
-  missionName:        { source: "config.missionName", runtime: false },
-  projectRoot:        { source: "config.projectRoot", runtime: false },
-  missionsDir:        { source: "config.missionsDir", runtime: false },
-  roadmapPath:        { source: "mission.roadmapPath", runtime: false },
-  plansDir:           { source: "mission.plansDir", runtime: false },
-  planGuide:          { source: "mission.planGuide (fallback: plansDir + 00-plan-…guide.md)", runtime: false },
-  auditsDir:          { source: "mission.auditsDir (fallback: 'audits')", runtime: false },
-  contextDir:         { source: "mission.contextDir (fallback: '')", runtime: false },
-  moduleContextFile:  { source: "{moduleDir}/CONTEXT.md probe — '(不存在)' suffix when absent", runtime: false },
-  moduleDir:          { source: "mission.moduleDir (fallback: '')", runtime: false },
-  testCmd:            { source: "mission.commands.test", runtime: false },
-  buildCmd:           { source: "mission.commands.build (fallback: '')", runtime: false },
-  lintCmd:            { source: "mission.commands.lint (fallback: '')", runtime: false },
-  typecheckCmd:       { source: "mission.commands.typecheck (fallback: '')", runtime: false },
-  checkCmd:           { source: "mission.commands.check (fallback: '')", runtime: false },
-  commitFormat:       { source: "mission.commitFormat (fallback: '')", runtime: false },
-  multiAuditPrompt:   { source: "mission.prompts.multiAudit (fallback: '')", runtime: false },
-  openAuditPrompt:    { source: "mission.prompts.openAudit (fallback: '')", runtime: false },
-  sourcePaths:        { source: "base.local.json sourcePaths (joined with \\n; per-developer)", runtime: false },
-  TIMESTAMP:          { source: "config.timestamp (run start wall-clock)", runtime: true },
-  runDir:             { source: "config.runDir (engine _tmp/<runId> directory)", runtime: true },
-  selfMemoryIndex:    { source: "tools/mission-driver/memory/_index.md (Reflexion top rules)", runtime: false },
-  moduleMemoryIndex:  { source: "docs/memory/<module>/_index.md ('' when module is the tool itself)", runtime: false },
-  PLAN_FILE:          { source: "forEach activePlans() — current plan file path (subflow flowArgs)", runtime: true },
+  missionName: { source: 'config.missionName', runtime: false },
+  projectRoot: { source: 'config.projectRoot', runtime: false },
+  missionsDir: { source: 'config.missionsDir', runtime: false },
+  roadmapPath: { source: 'mission.roadmapPath', runtime: false },
+  plansDir: { source: 'mission.plansDir', runtime: false },
+  planGuide: {
+    source: 'mission.planGuide (fallback: plansDir + 00-plan-…guide.md)',
+    runtime: false,
+  },
+  auditsDir: { source: "mission.auditsDir (fallback: 'audits')", runtime: false },
+  contextDir: { source: "mission.contextDir (fallback: '')", runtime: false },
+  moduleContextFile: {
+    source: "{moduleDir}/CONTEXT.md probe — '(不存在)' suffix when absent",
+    runtime: false,
+  },
+  moduleDir: { source: "mission.moduleDir (fallback: '')", runtime: false },
+  testCmd: { source: 'mission.commands.test', runtime: false },
+  buildCmd: { source: "mission.commands.build (fallback: '')", runtime: false },
+  lintCmd: { source: "mission.commands.lint (fallback: '')", runtime: false },
+  typecheckCmd: { source: "mission.commands.typecheck (fallback: '')", runtime: false },
+  checkCmd: { source: "mission.commands.check (fallback: '')", runtime: false },
+  commitFormat: { source: "mission.commitFormat (fallback: '')", runtime: false },
+  multiAuditPrompt: { source: "mission.prompts.multiAudit (fallback: '')", runtime: false },
+  openAuditPrompt: { source: "mission.prompts.openAudit (fallback: '')", runtime: false },
+  sourcePaths: {
+    source: 'base.local.json sourcePaths (joined with \\n; per-developer)',
+    runtime: false,
+  },
+  TIMESTAMP: { source: 'config.timestamp (run start wall-clock)', runtime: true },
+  runDir: { source: 'config.runDir (engine _tmp/<runId> directory)', runtime: true },
+  selfMemoryIndex: {
+    source: 'tools/mission-driver/memory/_index.md (Reflexion top rules)',
+    runtime: false,
+  },
+  moduleMemoryIndex: {
+    source: "docs/memory/<module>/_index.md ('' when module is the tool itself)",
+    runtime: false,
+  },
+  PLAN_FILE: {
+    source: 'forEach activePlans() — current plan file path (subflow flowArgs)',
+    runtime: true,
+  },
 };
 
 // Mirror of orchestrator.js delegates.vars top-level keys (the vars block
@@ -78,30 +96,30 @@ export const VAR_PROVENANCE = {
 // red. Lines reference orchestrator.js at the time of writing; update both
 // when vars change.
 export const EXPECTED_VARS = [
-  "missionName",        // orchestrator.js:571
-  "projectRoot",        // orchestrator.js:572
-  "missionsDir",        // orchestrator.js:573
-  "roadmapPath",        // orchestrator.js:574
-  "plansDir",           // orchestrator.js:575
-  "planGuide",          // orchestrator.js:576
-  "auditsDir",          // orchestrator.js:577
-  "contextDir",         // orchestrator.js:578
-  "moduleContextFile",  // orchestrator.js:579
-  "moduleDir",          // orchestrator.js:583
-  "testCmd",            // orchestrator.js:584
-  "buildCmd",           // orchestrator.js:585
-  "lintCmd",            // orchestrator.js:586
-  "typecheckCmd",       // orchestrator.js:587
-  "checkCmd",           // orchestrator.js:588
-  "commitFormat",       // orchestrator.js:589
-  "multiAuditPrompt",   // orchestrator.js:590
-  "openAuditPrompt",    // orchestrator.js:591
-  "sourcePaths",        // orchestrator.js:592
-  "TIMESTAMP",          // orchestrator.js:595
-  "runDir",             // orchestrator.js:596
-  "selfMemoryIndex",    // orchestrator.js:597
-  "moduleMemoryIndex",  // orchestrator.js:600
-  "PLAN_FILE",          // subflow flowArgs (main flow EXEC_PLANS.flowArgs)
+  'missionName', // orchestrator.js:571
+  'projectRoot', // orchestrator.js:572
+  'missionsDir', // orchestrator.js:573
+  'roadmapPath', // orchestrator.js:574
+  'plansDir', // orchestrator.js:575
+  'planGuide', // orchestrator.js:576
+  'auditsDir', // orchestrator.js:577
+  'contextDir', // orchestrator.js:578
+  'moduleContextFile', // orchestrator.js:579
+  'moduleDir', // orchestrator.js:583
+  'testCmd', // orchestrator.js:584
+  'buildCmd', // orchestrator.js:585
+  'lintCmd', // orchestrator.js:586
+  'typecheckCmd', // orchestrator.js:587
+  'checkCmd', // orchestrator.js:588
+  'commitFormat', // orchestrator.js:589
+  'multiAuditPrompt', // orchestrator.js:590
+  'openAuditPrompt', // orchestrator.js:591
+  'sourcePaths', // orchestrator.js:592
+  'TIMESTAMP', // orchestrator.js:595
+  'runDir', // orchestrator.js:596
+  'selfMemoryIndex', // orchestrator.js:597
+  'moduleMemoryIndex', // orchestrator.js:600
+  'PLAN_FILE', // subflow flowArgs (main flow EXEC_PLANS.flowArgs)
 ];
 
 /**
@@ -122,24 +140,24 @@ export const EXPECTED_VARS = [
 export function extractVarsKeysFromOrchestrator(orchestratorJsPath) {
   let src;
   try {
-    src = readFileSync(orchestratorJsPath, "utf8");
+    src = readFileSync(orchestratorJsPath, 'utf8');
   } catch {
     return [];
   }
-  const startIdx = src.indexOf("vars: {");
+  const startIdx = src.indexOf('vars: {');
   if (startIdx === -1) return [];
   // Scan from the opening brace, tracking depth. A top-level key is an
   // identifier immediately followed by ':' that appears at depth 1 (directly
   // inside the vars object, not inside a nested IIFE object).
-  let i = src.indexOf("{", startIdx);
+  let i = src.indexOf('{', startIdx);
   if (i === -1) return [];
   let depth = 0;
   const keys = [];
   const keyRe = /(\w+):/g;
   for (let j = i; j < src.length; j++) {
     const ch = src[j];
-    if (ch === "{") depth++;
-    else if (ch === "}") {
+    if (ch === '{') depth++;
+    else if (ch === '}') {
       depth--;
       if (depth === 0) break; // closed the vars object
     }
@@ -160,7 +178,7 @@ export function extractVarsKeysFromOrchestrator(orchestratorJsPath) {
 
 function flowSearchDirs(projectRoot) {
   const dirs = [];
-  const projectFlows = resolve(projectRoot, "missions", "flows");
+  const projectFlows = resolve(projectRoot, 'missions', 'flows');
   if (existsSync(projectFlows)) dirs.push(projectFlows);
   dirs.push(TOOL_FLOWS_DIR);
   return dirs;
@@ -177,7 +195,7 @@ function findFlowFile(name, projectRoot) {
 
 function promptSearchDirs(projectRoot) {
   const dirs = [];
-  const projectPrompts = resolve(projectRoot, "missions", "prompts");
+  const projectPrompts = resolve(projectRoot, 'missions', 'prompts');
   if (existsSync(projectPrompts)) dirs.push(projectPrompts);
   dirs.push(TOOL_PROMPTS_DIR);
   return dirs;
@@ -203,7 +221,7 @@ function readPromptText(promptPath, projectRoot) {
   const abs = resolvePromptPath(promptPath, projectRoot);
   if (!abs) return null;
   try {
-    return readFileSync(abs, "utf8");
+    return readFileSync(abs, 'utf8');
   } catch {
     return null;
   }
@@ -242,10 +260,10 @@ function extractVarNames(text) {
 function extractEdges(steps) {
   const edges = [];
   for (const [stepName, stepDef] of Object.entries(steps)) {
-    const sd = stepDef && typeof stepDef === "object" ? stepDef : {};
-    const transitions = (sd.transitions && typeof sd.transitions === "object") ? sd.transitions : {};
+    const sd = stepDef && typeof stepDef === 'object' ? stepDef : {};
+    const transitions = sd.transitions && typeof sd.transitions === 'object' ? sd.transitions : {};
     for (const [marker, trans] of Object.entries(transitions)) {
-      const t = trans && typeof trans === "object" ? trans : {};
+      const t = trans && typeof trans === 'object' ? trans : {};
       if (t.goto) {
         edges.push({ from: stepName, to: t.goto, marker, retry: !!t.retry });
       } else if (t.done) {
@@ -255,10 +273,18 @@ function extractEdges(steps) {
     // onError is an exceptional path — surface as a dashed "error" edge so the
     // viewer can tell normal transitions from error handling at a glance.
     const oe = sd.onError;
-    if (oe && typeof oe === "object") {
-      if (oe.goto) edges.push({ from: stepName, to: oe.goto, marker: "error", dashed: true });
-      else if (oe.done) edges.push({ from: stepName, to: `done:${oe.done}`, marker: "error", terminal: true, dashed: true });
-      else if (oe.retry) edges.push({ from: stepName, to: oe.retry, marker: "error", retry: true, dashed: true });
+    if (oe && typeof oe === 'object') {
+      if (oe.goto) edges.push({ from: stepName, to: oe.goto, marker: 'error', dashed: true });
+      else if (oe.done)
+        edges.push({
+          from: stepName,
+          to: `done:${oe.done}`,
+          marker: 'error',
+          terminal: true,
+          dashed: true,
+        });
+      else if (oe.retry)
+        edges.push({ from: stepName, to: oe.retry, marker: 'error', retry: true, dashed: true });
     }
   }
   return edges;
@@ -296,17 +322,17 @@ function buildInjectionMapInner(flowName, projectRoot, visited) {
 
   let flow;
   try {
-    flow = JSON.parse(readFileSync(flowFile, "utf8"));
+    flow = JSON.parse(readFileSync(flowFile, 'utf8'));
   } catch (e) {
     return { flowName: safeName, steps: [], edges: [], error: `flow parse error: ${e.message}` };
   }
 
-  const steps = (flow.steps && typeof flow.steps === "object") ? flow.steps : {};
+  const steps = flow.steps && typeof flow.steps === 'object' ? flow.steps : {};
   const entry = flow.entry || null;
   const result = [];
 
   for (const [stepName, stepDef] of Object.entries(steps)) {
-    const sd = stepDef && typeof stepDef === "object" ? stepDef : {};
+    const sd = stepDef && typeof stepDef === 'object' ? stepDef : {};
     const promptPath = sd.promptPath || null;
     const text = promptPath ? readPromptText(promptPath, projectRoot) : null;
     const varNames = extractVarNames(text);
@@ -315,23 +341,25 @@ function buildInjectionMapInner(flowName, projectRoot, visited) {
       const prov = VAR_PROVENANCE[name];
       return {
         name,
-        source: prov ? prov.source : "(unknown — dynamic/forEach/contextual var, not in delegates.vars)",
+        source: prov
+          ? prov.source
+          : '(unknown — dynamic/forEach/contextual var, not in delegates.vars)',
         runtime: prov ? prov.runtime : true,
       };
     });
 
     // Memory blocks: steps that reference the Reflexion index placeholders.
     const memoryBlocks = promptVars
-      .filter((v) => v.name === "selfMemoryIndex" || v.name === "moduleMemoryIndex")
+      .filter((v) => v.name === 'selfMemoryIndex' || v.name === 'moduleMemoryIndex')
       .map((v) => ({ name: v.name, source: v.source }));
 
     // Context files: steps referencing contextDir / moduleContextFile.
     const contextFiles = promptVars
-      .filter((v) => v.name === "contextDir" || v.name === "moduleContextFile")
+      .filter((v) => v.name === 'contextDir' || v.name === 'moduleContextFile')
       .map((v) => ({ name: v.name, source: v.source }));
 
     // sourcePaths flag: whether the prompt surfaces dependency source roots.
-    const usesSourcePaths = varNames.includes("sourcePaths");
+    const usesSourcePaths = varNames.includes('sourcePaths');
 
     const stepEntry = {
       name: stepName,
@@ -346,7 +374,7 @@ function buildInjectionMapInner(flowName, projectRoot, visited) {
 
     // Recurse into subflow steps so nested plan-execution / deep-audit-loop
     // nodes are visible from the top-level flow's injection map.
-    if (sd.type === "subflow" && typeof sd.flow === "string") {
+    if (sd.type === 'subflow' && typeof sd.flow === 'string') {
       stepEntry.subflowName = basename(String(sd.flow));
       const sub = buildInjectionMapInner(sd.flow, projectRoot, nextVisited);
       stepEntry.substeps = sub.steps || [];
@@ -383,12 +411,12 @@ function buildPromptUsedBy(projectRoot) {
       continue;
     }
     for (const fname of names) {
-      if (!fname.endsWith(".json")) continue;
+      if (!fname.endsWith('.json')) continue;
       const name = fname.slice(0, -5);
       if (seen.has(name)) continue;
       seen.add(name);
       try {
-        allFlows.push({ name, data: JSON.parse(readFileSync(join(dir, fname), "utf8")) });
+        allFlows.push({ name, data: JSON.parse(readFileSync(join(dir, fname), 'utf8')) });
       } catch {
         continue;
       }
@@ -396,11 +424,11 @@ function buildPromptUsedBy(projectRoot) {
   }
 
   for (const { name: flowName, data } of allFlows) {
-    const steps = data.steps && typeof data.steps === "object" ? data.steps : {};
+    const steps = data.steps && typeof data.steps === 'object' ? data.steps : {};
     for (const [stepName, sd] of Object.entries(steps)) {
-      const def = sd && typeof sd === "object" ? sd : {};
+      const def = sd && typeof sd === 'object' ? sd : {};
       if (def.promptPath) {
-        const promptName = basename(def.promptPath, ".md");
+        const promptName = basename(def.promptPath, '.md');
         if (!index.has(promptName)) index.set(promptName, []);
         index.get(promptName).push({ flow: flowName, step: stepName });
       }
@@ -424,17 +452,19 @@ export function listPrompts(projectRoot) {
   for (const dir of promptSearchDirs(projectRoot)) {
     let names;
     try {
-      names = readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
+      names = readdirSync(dir)
+        .filter((n) => n.endsWith('.md'))
+        .sort();
     } catch {
       continue;
     }
     for (const fname of names) {
-      const name = basename(fname, ".md");
+      const name = basename(fname, '.md');
       if (seen.has(name)) continue;
       seen.add(name);
-      let text = "";
+      let text = '';
       try {
-        text = readFileSync(join(dir, fname), "utf8");
+        text = readFileSync(join(dir, fname), 'utf8');
       } catch {
         continue;
       }
@@ -442,9 +472,9 @@ export function listPrompts(projectRoot) {
       const summary = text
         .split(/\r?\n/)
         .map((l) => l.trim())
-        .filter((l) => l && !l.startsWith("#") && !l.startsWith(">") && !l.startsWith("<!--"))
+        .filter((l) => l && !l.startsWith('#') && !l.startsWith('>') && !l.startsWith('<!--'))
         .slice(0, 1)
-        .join(" ")
+        .join(' ')
         .slice(0, 160);
       const vars = extractVarNames(text);
       const usedBy = usedByIndex.get(name) || [];
@@ -471,7 +501,7 @@ function parseIndexFrontmatter(text) {
   const lc = block.match(/lesson_count:\s*(\d+)/);
   if (lc) out.lessonCount = Number(lc[1]);
   const up = block.match(/updated:\s*([^\n\r]+)/);
-  if (up) out.updated = up[1].trim().replace(/['"]/g, "");
+  if (up) out.updated = up[1].trim().replace(/['"]/g, '');
   out.raw = block;
   return out;
 }
@@ -481,7 +511,9 @@ function scanMemoryStore(storeName, dir) {
   let indexSummary = null;
   let exists = false;
   try {
-    const names = readdirSync(dir).filter((n) => n.endsWith(".md")).sort();
+    const names = readdirSync(dir)
+      .filter((n) => n.endsWith('.md'))
+      .sort();
     exists = names.length > 0;
     for (const name of names) {
       let sizeBytes = 0;
@@ -489,9 +521,9 @@ function scanMemoryStore(storeName, dir) {
         sizeBytes = statSync(join(dir, name)).size;
       } catch {}
       files.push({ name, sizeBytes });
-      if (name === "_index.md") {
+      if (name === '_index.md') {
         try {
-          indexSummary = parseIndexFrontmatter(readFileSync(join(dir, name), "utf8"));
+          indexSummary = parseIndexFrontmatter(readFileSync(join(dir, name), 'utf8'));
         } catch {}
       }
     }
@@ -513,10 +545,10 @@ export function listMemoryStores(projectRoot) {
   const stores = [];
 
   // Self / engine store (aliased as both "self" and "mission-driver").
-  stores.push(scanMemoryStore("self", SELF_MEMORY_DIR));
+  stores.push(scanMemoryStore('self', SELF_MEMORY_DIR));
 
   // Per-module stores under docs/memory/*.
-  const docsMemoryDir = resolve(projectRoot, "docs", "memory");
+  const docsMemoryDir = resolve(projectRoot, 'docs', 'memory');
   let moduleNames = [];
   try {
     moduleNames = readdirSync(docsMemoryDir, { withFileTypes: true })

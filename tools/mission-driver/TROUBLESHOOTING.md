@@ -32,11 +32,11 @@ Run these four checks. All four together distinguish "working slowly" from "wedg
 ps -o pid,ppid,etime,%cpu,stat,command -p <STEP_PID>
 ```
 
-| Observation | Meaning |
-|---|---|
-| `%cpu` > 0, `R`/`R+` | Actively computing — keep waiting. |
-| `%cpu` = 0, `S`/`Ss`, for many minutes | **Blocked/waiting.** Candidate hang. |
-| process gone | Step ended (check main log for the result). |
+| Observation                            | Meaning                                     |
+| -------------------------------------- | ------------------------------------------- |
+| `%cpu` > 0, `R`/`R+`                   | Actively computing — keep waiting.          |
+| `%cpu` = 0, `S`/`Ss`, for many minutes | **Blocked/waiting.** Candidate hang.        |
+| process gone                           | Step ended (check main log for the result). |
 
 A step at **0% CPU in `S` state for >10 min with no output** is almost certainly wedged, not thinking.
 
@@ -108,15 +108,15 @@ Cross-check with the freeze time: the file's mtime (§1.2) is when this last lin
 
 ## 2. Where the logs live
 
-| Artifact | Path | What it tells you |
-|---|---|---|
-| Mission run dir | `_tmp/<YYYY-MM-DD-HHMMSS>-mission-driver/` | Everything for one mission invocation |
-| Per-step AI log | `<run-dir>/oc-<STEP>-<ts>-<rand>.log` | The `opencode run` stdout/stderr for one step (the watchdog watches this file) |
-| Per-tool log | `<run-dir>/oc-<STEP>-...log` (tool steps use the same scheme) | `pnpm`/`turbo` build/test output |
-| Mission main log | `<run-dir>/<mission-name>.log` | High-level step transitions, markers, retries ("[step N] STEP (visit #M)") |
-| System snapshots | `<run-dir>/sys-snapshot.log` | Periodic process-tree snapshot; keeps appending even while a step is stuck (so its growth does NOT mean the step is progressing) |
-| Global opencode log | `~/.local/share/opencode/log/opencode.log` | Per-event trace of every opencode process on the machine (`run=`, `session.id=`, `stream`, `level=ERROR`) |
-| opencode state | `~/.local/share/opencode/opencode.db` | Sessions, messages (SQLite; shared across all opencode processes) |
+| Artifact            | Path                                                          | What it tells you                                                                                                                |
+| ------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Mission run dir     | `_tmp/<YYYY-MM-DD-HHMMSS>-mission-driver/`                    | Everything for one mission invocation                                                                                            |
+| Per-step AI log     | `<run-dir>/oc-<STEP>-<ts>-<rand>.log`                         | The `opencode run` stdout/stderr for one step (the watchdog watches this file)                                                   |
+| Per-tool log        | `<run-dir>/oc-<STEP>-...log` (tool steps use the same scheme) | `pnpm`/`turbo` build/test output                                                                                                 |
+| Mission main log    | `<run-dir>/<mission-name>.log`                                | High-level step transitions, markers, retries ("[step N] STEP (visit #M)")                                                       |
+| System snapshots    | `<run-dir>/sys-snapshot.log`                                  | Periodic process-tree snapshot; keeps appending even while a step is stuck (so its growth does NOT mean the step is progressing) |
+| Global opencode log | `~/.local/share/opencode/log/opencode.log`                    | Per-event trace of every opencode process on the machine (`run=`, `session.id=`, `stream`, `level=ERROR`)                        |
+| opencode state      | `~/.local/share/opencode/opencode.db`                         | Sessions, messages (SQLite; shared across all opencode processes)                                                                |
 
 > Note: `sys-snapshot.log` growth is **not** progress. It is written by the runner on a timer regardless of step state. Use the per-step `oc-<STEP>-*.log` mtime to judge progress.
 
@@ -151,13 +151,13 @@ Always prefer `oc-<STEP>-*.log` mtime (§1.2) as the progress signal.
 
 ## 3. Failure-mode taxonomy
 
-| Mode | Symptom | Root layer | Recovery |
-|---|---|---|---|
-| **A. Silent sub-agent stream stall** | Step process 0% CPU, `S` state, no socket, step log frozen, one sub-agent session has no `exiting loop` | opencode + model provider (SSE request neither resolves nor rejects) | Wait for runner watchdog (§4) or kill the step PID (§6) |
-| **B. Explicit model error** | `level=ERROR "stream error"` in global log (quota / "socket closed unexpectedly" / `AI_RetryError`) | model provider / quota | Usually self-retries; if exhausted, step fails and flow transitions |
-| **C. Tool/build step stuck** | A non-AI step (`runTool`) hangs (e.g. a `pnpm`/`turbo` process) | project toolchain / deadlocked build | Same watchdog applies; or kill the tool PID |
-| **D. Process-group orphaning** | After a kill, child/agent processes survive detached | kill did not reach the whole group | `src/reap-orphans.mjs` (see §6) |
-| **E. Run dir not created / log empty** | `execute()` could not spawn | bad model id, missing `opencode` on PATH, perms | Check `oc-<STEP>-*.log` header + stderr of mission-driver |
+| Mode                                   | Symptom                                                                                                 | Root layer                                                           | Recovery                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **A. Silent sub-agent stream stall**   | Step process 0% CPU, `S` state, no socket, step log frozen, one sub-agent session has no `exiting loop` | opencode + model provider (SSE request neither resolves nor rejects) | Wait for runner watchdog (§4) or kill the step PID (§6)             |
+| **B. Explicit model error**            | `level=ERROR "stream error"` in global log (quota / "socket closed unexpectedly" / `AI_RetryError`)     | model provider / quota                                               | Usually self-retries; if exhausted, step fails and flow transitions |
+| **C. Tool/build step stuck**           | A non-AI step (`runTool`) hangs (e.g. a `pnpm`/`turbo` process)                                         | project toolchain / deadlocked build                                 | Same watchdog applies; or kill the tool PID                         |
+| **D. Process-group orphaning**         | After a kill, child/agent processes survive detached                                                    | kill did not reach the whole group                                   | `src/reap-orphans.mjs` (see §6)                                     |
+| **E. Run dir not created / log empty** | `execute()` could not spawn                                                                             | bad model id, missing `opencode` on PATH, perms                      | Check `oc-<STEP>-*.log` header + stderr of mission-driver           |
 
 Modes A and B share an upstream cause (the model provider) but differ critically: B throws and is handled; A goes silent and is only bounded by the runner's 60-min watchdog.
 
@@ -168,8 +168,8 @@ Modes A and B share an upstream cause (the model provider) but differ critically
 `src/executor.js` has an **activity-based watchdog**, not a wall-clock timeout:
 
 ```js
-const LIVENESS_CHECK_MS = 5 * 60_000;   // check every 5 min
-const BASE_TIMEOUT_MS  = 60 * 60_000;   // 60 min
+const LIVENESS_CHECK_MS = 5 * 60_000; // check every 5 min
+const BASE_TIMEOUT_MS = 60 * 60_000; // 60 min
 
 // every 5 min, while the child is still running:
 //   if the step LOG FILE grew since last check -> deadline = now + 60min
@@ -193,6 +193,7 @@ Signal-handling: `src/main.js` installs `SIGINT`/`SIGTERM` handlers that call `r
 This is the dominant real-world stall. Recorded from a `DRAFT_PLANS` step on 2026-06-21.
 
 ### Timeline
+
 ```
 09:51:56  DRAFT_PLANS step spawns (opencode run, PID X)
 09:53:41  parent agent spawns 3 explore sub-agents (in-process, agent=explore mode=subagent)
@@ -211,15 +212,19 @@ This is the dominant real-world stall. Recorded from a `DRAFT_PLANS` step on 202
 ```
 
 ### Why it stalled (root cause)
+
 The button sub-agent's model streaming request (SSE to the model provider) **neither resolved nor rejected**. The connection was silently dropped server-side / by an intermediary, but the client never received an event that would reject the promise. With **no stream idle/abort timeout** configured in opencode for that provider, the promise stays pending forever. The provider in question has a known habit of `Cannot connect to API: The socket connection was closed unexpectedly` (visible as `level=ERROR` on other runs); the silent variant is the worse form of the same flakiness.
 
 ### Why the whole step went down with it
+
 The parent step awaits its sub-agents. Two finished; the parent then has nothing left to do but wait for the third. Because the third's model-call promise is pending forever and nothing aborts it, the parent's await never resolves. The process sits at 0% CPU, produces no stdout, and is only terminated by the runner's 60-min watchdog.
 
 This is the canonical **await-without-timeout** failure: one non-rejecting promise defeats an unbounded `await`.
 
 ### Evidence that nails it
+
 Global opencode log, filtered to the step's run id:
+
 - 3 sub-agent sessions present; exactly one has `exiting_loop=0` and `last=stream`.
 - No `level=ERROR`/`WARN` around the stall time for that run (silent, not thrown).
 - Step process: 0% CPU, `S` state, `lsof -i -a -p <PID>` empty (no live socket).
@@ -229,9 +234,11 @@ Global opencode log, filtered to the step's run id:
 ## 6. Recovery procedures
 
 ### Option 1 — Let the watchdog handle it (do nothing)
+
 If the step log has been frozen, the watchdog will kill it within at most 60 min of the freeze. Lowest risk; highest latency.
 
 ### Option 2 — Kill the stuck step and let the flow continue
+
 Kill only the **step's** process group, not the mission-driver node process. The runner's `child.on("close")` will then resolve the step as failed and the flow's transition logic will proceed.
 
 ```sh
@@ -250,6 +257,7 @@ node $MISSION_DRIVER_HOME/src/reap-orphans.mjs --startup _tmp <RUN_PID>
 ```
 
 ### Option 3 — Stop the whole mission
+
 ```sh
 RUN_PID=<mission-driver node main.js PID>
 kill -TERM "$RUN_PID"            # main.js SIGTERM handler -> runner.close() -> tree kill

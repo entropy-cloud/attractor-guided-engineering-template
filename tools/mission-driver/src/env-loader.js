@@ -18,8 +18,8 @@
  *    the tolerant style of `test-config.js`'s `stripJsonc`.
  */
 
-import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /**
  * Load a `.env` file into `process.env` (without overriding existing vars).
@@ -27,13 +27,13 @@ import { resolve } from "node:path";
  * @param {string} [projectRoot]  repo root containing `.env` (defaults to cwd)
  * @returns {number} number of variables loaded (0 if file missing)
  */
-export function loadDotenv(projectRoot = ".") {
-  const envPath = resolve(projectRoot, ".env");
+export function loadDotenv(projectRoot = '.') {
+  const envPath = resolve(projectRoot, '.env');
   if (!existsSync(envPath)) return 0;
 
   let text;
   try {
-    text = readFileSync(envPath, "utf8");
+    text = readFileSync(envPath, 'utf8');
   } catch {
     return 0;
   }
@@ -41,9 +41,9 @@ export function loadDotenv(projectRoot = ".") {
   let count = 0;
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
+    if (!line || line.startsWith('#')) continue;
 
-    const eq = line.indexOf("=");
+    const eq = line.indexOf('=');
     if (eq === -1) continue;
 
     const key = line.slice(0, eq).trim();
@@ -52,7 +52,11 @@ export function loadDotenv(projectRoot = ".") {
     let value = line.slice(eq + 1).trim();
     const firstCh = value[0];
 
-    if ((firstCh === '"' || firstCh === "'") && value[value.length - 1] === firstCh && value.length >= 2) {
+    if (
+      (firstCh === '"' || firstCh === "'") &&
+      value[value.length - 1] === firstCh &&
+      value.length >= 2
+    ) {
       // quoted value — take contents verbatim (no inline-comment stripping)
       value = value.slice(1, -1);
     } else {

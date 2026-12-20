@@ -29,28 +29,32 @@
     </div>
 
     <n-text depth="3" class="footer-text">
-      在终端中执行。Windows 需在 Git Bash 或 WSL 下运行。<br/>
-      环境变量: <n-code code="OPENCODE_MODEL=<id> OPENCODE_AGENT=<agent> MAX_CYCLES=<n>" style="font-size:11px" />
+      在终端中执行。Windows 需在 Git Bash 或 WSL 下运行。<br />
+      环境变量:
+      <n-code
+        code="OPENCODE_MODEL=<id> OPENCODE_AGENT=<agent> MAX_CYCLES=<n>"
+        style="font-size: 11px"
+      />
     </n-text>
   </n-modal>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { NButton, NCode, NDivider, NIcon, NModal, NText, useMessage } from 'naive-ui'
-import { CopyOutline } from '@vicons/ionicons5'
+import { computed } from 'vue';
+import { NButton, NCode, NDivider, NIcon, NModal, NText, useMessage } from 'naive-ui';
+import { CopyOutline } from '@vicons/ionicons5';
 
-const props = defineProps<{ show: boolean; missionName?: string | null }>()
-const emit = defineEmits<{ 'update:show': [value: boolean] }>()
+const props = defineProps<{ show: boolean; missionName?: string | null }>();
+const emit = defineEmits<{ 'update:show': [value: boolean] }>();
 
-const message = useMessage()
+const message = useMessage();
 
-const SH = './tools/mission-driver.sh'
+const SH = './tools/mission-driver.sh';
 
 // 当前 Mission 命令 (FSD §2.2.2 A 区) — 完整命令集
 const missionCommands = computed<string[]>(() => {
-  const name = props.missionName
-  if (!name) return []
+  const name = props.missionName;
+  if (!name) return [];
   return [
     `${SH} ${name}`,
     `${SH} ${name} --dry-run`,
@@ -58,8 +62,8 @@ const missionCommands = computed<string[]>(() => {
     `${SH} ${name} --max-cycles 5`,
     `${SH} ${name} --model <id>`,
     `${SH} ${name} --pure`,
-  ]
-})
+  ];
+});
 
 // 全局命令 (FSD §2.2.2 B 区) — 完整命令集，含子命令形式和旧标志形式
 const globalCommands = computed<string[]>(() => [
@@ -71,14 +75,14 @@ const globalCommands = computed<string[]>(() => [
   `${SH} analyze <run-dir>`,
   `${SH} monitor`,
   `${SH} monitor --dev`,
-])
+]);
 
 async function copyCommand(cmd: string): Promise<void> {
   try {
-    await navigator.clipboard.writeText(cmd)
-    message.success('已复制')
+    await navigator.clipboard.writeText(cmd);
+    message.success('已复制');
   } catch {
-    message.error('复制失败')
+    message.error('复制失败');
   }
 }
 </script>

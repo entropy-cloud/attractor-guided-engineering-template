@@ -43,7 +43,10 @@ export class XNode {
     return this.children.filter((c) => c instanceof XNode && (!tag || c.tag === tag));
   }
   texts() {
-    return this.children.filter((c) => c.text !== undefined).map((c) => c.text).join('');
+    return this.children
+      .filter((c) => c.text !== undefined)
+      .map((c) => c.text)
+      .join('');
   }
 }
 
@@ -64,15 +67,23 @@ export function parseXmlLoose(text, { loose = true, onDuplicate = STDERR_WARN } 
   function decode(s) {
     return s.replace(/&(#[0-9]+|#x[0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);/g, (m, name) => {
       if (name[0] === '#') {
-        const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+        const code =
+          name[1] === 'x' || name[1] === 'X'
+            ? parseInt(name.slice(2), 16)
+            : parseInt(name.slice(1), 10);
         return Number.isFinite(code) ? String.fromCodePoint(code) : m;
       }
       switch (name) {
-        case 'amp': return '&';
-        case 'lt': return '<';
-        case 'gt': return '>';
-        case 'quot': return '"';
-        case 'apos': return "'";
+        case 'amp':
+          return '&';
+        case 'lt':
+          return '<';
+        case 'gt':
+          return '>';
+        case 'quot':
+          return '"';
+        case 'apos':
+          return "'";
         default:
           if (loose) return m; // 未知实体原样保留（nop 行为）
           err(`unknown entity &${name};`);
@@ -188,7 +199,8 @@ export function parseXmlLoose(text, { loose = true, onDuplicate = STDERR_WARN } 
         if (loose && text[pos] === '=') {
           pos++;
           const q = text[pos];
-          if (q !== '"' && q !== "'") err(`malformed loose node <${name}=${text.slice(pos, pos + 10)}…>`);
+          if (q !== '"' && q !== "'")
+            err(`malformed loose node <${name}=${text.slice(pos, pos + 10)}…>`);
           const end = text.indexOf(q, pos + 1);
           if (end < 0) err('unterminated loose node value');
           const value = decodeAttr(text.slice(pos + 1, end));
@@ -238,7 +250,7 @@ export function parseXmlLoose(text, { loose = true, onDuplicate = STDERR_WARN } 
       }
       if (text[pos] === '<') {
         const peek = text[pos + 1];
-        if (peek === '/' || peek === '!' || (peek === '?' )) {
+        if (peek === '/' || peek === '!' || peek === '?') {
           continue; // skipMisc 已处理 ! 与 ?；'/' 交由上分支
         }
         if (!loose && !NAME_START.test(peek ?? '')) err(`unexpected '<' in content of <${name}>`);
@@ -274,7 +286,8 @@ export function parseXmlLoose(text, { loose = true, onDuplicate = STDERR_WARN } 
       if (pos === before) break;
     }
     if (pos >= text.length) break;
-    if (text[pos] !== '<') err(`unexpected content before root element near "${text.slice(pos, pos + 20)}"`);
+    if (text[pos] !== '<')
+      err(`unexpected content before root element near "${text.slice(pos, pos + 20)}"`);
     bump(text, pos + 1);
     roots.push(parseNode(null));
     skipBlank();
@@ -325,7 +338,8 @@ export function formatXml(root, { indent = 2, sortAttrs = false, selfCloseSpace 
       if (c instanceof XNode) {
         out.push(...renderChildren(c, depth + 1));
       } else if (c.comment !== undefined) {
-        for (const l of String(c.comment).split('\n')) out.push(`${pad(depth + 1)}<!-- ${l.trim()} -->`.trimEnd());
+        for (const l of String(c.comment).split('\n'))
+          out.push(`${pad(depth + 1)}<!-- ${l.trim()} -->`.trimEnd());
       } else if (c.cdata !== undefined) {
         out.push(`${pad(depth + 1)}<![CDATA[${c.cdata}]]>`);
       } else if (c.text !== undefined && !isBlankText(c.text)) {
@@ -365,14 +379,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   };
   const { readFile, writeFile } = await import('fs/promises');
   if (!file || !['format', 'check'].includes(cmd)) {
-    console.error('用法: node xml-loose.mjs {format|check} <file> [-i indent] [-o out] [--sort-attrs]');
+    console.error(
+      '用法: node xml-loose.mjs {format|check} <file> [-i indent] [-o out] [--sort-attrs]',
+    );
     process.exit(2);
   }
   try {
     const text = await readFile(file, 'utf8');
     const root = parseXmlLoose(text);
     if (cmd === 'check') {
-      console.log(`OK <${root.tag}> attrs=${root.attrs.length} children=${root.children.length}${root.extraRoots.length ? ` (+${root.extraRoots.length} extra roots)` : ''}`);
+      console.log(
+        `OK <${root.tag}> attrs=${root.attrs.length} children=${root.children.length}${root.extraRoots.length ? ` (+${root.extraRoots.length} extra roots)` : ''}`,
+      );
       process.exit(0);
     }
     const out = formatXml(root, {

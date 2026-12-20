@@ -43,7 +43,7 @@ gates:
   # legality / counting-domain / label grammar), same ①②③ reasoning as the
   # 0815-3 Phase 1 ruling; corpus compatibility pinned by the truth table.
   - id: plan-structure
-    match: "{{plansDir}}/**/*.md"
+    match: '{{plansDir}}/**/*.md'
     rule: plan-structure
     mode: enforce
   # Three hard gates — direct enforce authorization (02 §6 exception clause:
@@ -53,19 +53,19 @@ gates:
   # matters for deny-reason precedence: receipt binding denies (forged /
   # misbound receipts) before the completion formula denies.
   - id: closure-audit-binding
-    match: "{{plansDir}}/**/*.md"
+    match: '{{plansDir}}/**/*.md'
     rule: closure-audit-binding
     mode: enforce
   - id: roadmap-audit-binding
-    match: "{{roadmapPath}}"
+    match: '{{roadmapPath}}'
     rule: roadmap-audit-binding
     mode: enforce
   - id: writer-identity
-    match: "{{plansDir}}/**/*.md"
+    match: '{{plansDir}}/**/*.md'
     rule: writer-identity
     mode: enforce
   - id: plan-completed
-    match: "{{plansDir}}/**/*.md"
+    match: '{{plansDir}}/**/*.md'
     rule: plan-completed
     mode: enforce
   # Supporting gates (0815-3, M2-WI17..WI20) — direct-enforce posture ruling:
@@ -77,30 +77,30 @@ gates:
   # consumer is the M3 supervisor). Decision + rollback trigger recorded in
   # docs/plans/age-autonomy/2026-08-25-0815-3 Phase 1.
   - id: nothing-claim
-    match: "action:terminal-claim"     # terminal claims are actions, not file paths (02 §3)
+    match: 'action:terminal-claim' # terminal claims are actions, not file paths (02 §3)
     rule: nothing-claim-guard
     mode: enforce
   - id: claim-taken
-    match: "{{plansDir}}/**/*.md"
+    match: '{{plansDir}}/**/*.md'
     rule: claim-validity
     mode: enforce
   - id: verify-keys
-    match: "{{plansDir}}/**/*.md"
+    match: '{{plansDir}}/**/*.md'
     rule: verify-keys
     mode: enforce
   - id: meter-guard
-    match: "{{roadmapPath}}"           # roadmap frontmatter budget meter (02 §4.6)
+    match: '{{roadmapPath}}' # roadmap frontmatter budget meter (02 §4.6)
     rule: audit-rounds-overflow
     mode: enforce
   # append-only: direct enforce per the 02 §6 exception clause (net-regression
   # guards; same authorization reference as the three hard gates, 0815-2
   # Phase 3). One rule, two match domains (plans + roadmap DAR section).
   - id: append-only-records
-    match: "{{plansDir}}/**/*.md"
+    match: '{{plansDir}}/**/*.md'
     rule: record-append-only
     mode: enforce
   - id: append-only-records-roadmap
-    match: "{{roadmapPath}}"
+    match: '{{roadmapPath}}'
     rule: record-append-only
     mode: enforce
   # Path & structure guardrails + P8 self-protection (M2-WI21, plan
@@ -113,27 +113,27 @@ gates:
   # (02 §2/§4.7): observe-mode would let the enforced rewrite the enforcer
   # during the ramp itself, so it registers enforce directly.
   - id: path-guardrail
-    match: "action:write"                # plan-shaped .md writes, any location (02 §4.7)
+    match: 'action:write' # plan-shaped .md writes, any location (02 §4.7)
     rule: path-guardrail
     mode: enforce
   - id: roadmap-write-guard
-    match: "{{roadmapPath}}"
+    match: '{{roadmapPath}}'
     rule: roadmap-write-guard
     mode: enforce
   - id: law-self-protection-law
-    match: "{{projectRoot}}/plugin/nop-age/src/law/**"
+    match: '{{projectRoot}}/plugin/nop-age/src/law/**'
     rule: law-self-protection
     mode: enforce
   - id: law-self-protection-policy
-    match: "{{projectRoot}}/missions/autonomy.policy.yml"
+    match: '{{projectRoot}}/missions/autonomy.policy.yml'
     rule: law-self-protection
     mode: enforce
   - id: law-self-protection-plan-check
-    match: "{{projectRoot}}/tools/mission-driver/src/plan-check.mjs"
+    match: '{{projectRoot}}/tools/mission-driver/src/plan-check.mjs'
     rule: law-self-protection
     mode: enforce
   - id: law-self-protection-gate-check
-    match: "{{projectRoot}}/tools/mission-driver/src/gate-check.mjs"
+    match: '{{projectRoot}}/tools/mission-driver/src/gate-check.mjs'
     rule: law-self-protection
     mode: enforce
   # legacy-plan-freeze (M2-WI22, plan docs/plans/age-autonomy/2026-08-25-0950-2):
@@ -144,29 +144,29 @@ gates:
   # PLAN_STATUS_RE), the exceptions are the P8 literal three legs, and the
   # 54-plan frozen legacy corpus has no in-run writer left to false-kill.
   - id: legacy-plan-freeze
-    match: "action:write"                # plan-domain .md writes; the rule self-scopes via ctx.plansRoots
+    match: 'action:write' # plan-domain .md writes; the rule self-scopes via ctx.plansRoots
     rule: legacy-plan-freeze
     mode: enforce
 triggers:
   # Execution semantics belong to M3/WI26 — schema-pinned syntax only.
-  - when: "plan.full-tick and mechanical-verification-missing"
+  - when: 'plan.full-tick and mechanical-verification-missing'
     dispatch: mechanical-verification
-  - when: "plan.full-tick and mechanical-verification-pass and closure-receipt-missing"
+  - when: 'plan.full-tick and mechanical-verification-pass and closure-receipt-missing'
     dispatch: closure-audit
-  - when: "plan.status=draft and review-dispatch-missing"
+  - when: 'plan.status=draft and review-dispatch-missing'
     dispatch: plan-review
-  - when: "plan.status=active and claim-expired"
+  - when: 'plan.status=active and claim-expired'
     action: reclaim-claim
-  - when: "terminal-claim=nothing-to-draft and draftPlans()==0 and activePlans()==0"
+  - when: 'terminal-claim=nothing-to-draft and draftPlans()==0 and activePlans()==0'
     dispatch: deep-audit
-  - when: "deep-audit.accepted-findings=items"
+  - when: 'deep-audit.accepted-findings=items'
     dispatch: draft-plans
-  - when: "deep-audit.accepted-findings=none and draftPlans()==0 and activePlans()==0 and roadmap.unchecked"
+  - when: 'deep-audit.accepted-findings=none and draftPlans()==0 and activePlans()==0 and roadmap.unchecked'
     terminal: partial/blocked
 agents:
   drafter:
     mode: pooled
-    poolKey: "drafter:{projectRoot}"
+    poolKey: 'drafter:{projectRoot}'
     idleTtlMinutes: 30
     rotateEvery: 8
     # fixedPrefix charter (M4-WI33, plan docs/plans/age-autonomy/
@@ -177,15 +177,15 @@ agents:
     # beats forced reads — the "read project-context completely" round
     # disappears from every drafter dispatch.
     fixedPrefix:
-      - { kind: text, ref: "{{projectRoot}}/AGENTS.md" }
-      - { kind: file, ref: "{{projectRoot}}/docs/context/project-context.md", maxFileBytes: 60000 }
+      - { kind: text, ref: '{{projectRoot}}/AGENTS.md' }
+      - { kind: file, ref: '{{projectRoot}}/docs/context/project-context.md', maxFileBytes: 60000 }
       # context-profile block (M4-WI34, plan docs/plans/age-autonomy/
       # 2026-08-27-0558-1 — 04 §4): expands to the profile's top-N stable
       # files (docs/references/context-profile.json, project-owned; first
       # start seeds from the AGENTS.md Read This First list; run-terminal
       # mining updates it with debounce). topN default 5, DSL-overridable
       # per agent. P8 exception = this plan active (the 0433-3 precedent).
-      - { kind: profile, ref: "{{projectRoot}}/docs/references/context-profile.json", topN: 5 }
+      - { kind: profile, ref: '{{projectRoot}}/docs/references/context-profile.json', topN: 5 }
     model: { provider: zhipuai, model: glm-5.2, reasoningEffort: default }
   # reviewer pooled (M4-WI32, plan docs/plans/age-autonomy/2026-08-27-0433-2
   # Phase 1 Decision): mirror the drafter precedent — same-group sequential
@@ -194,7 +194,7 @@ agents:
   # residual backstopped by rotateEvery + the cross-group fresh start.
   reviewer:
     mode: pooled
-    poolKey: "reviewer:{groupId}"
+    poolKey: 'reviewer:{groupId}'
     idleTtlMinutes: 30
     rotateEvery: 8
     model: { provider: zhipuai, model: glm-5.2, reasoningEffort: default }
@@ -209,7 +209,7 @@ agents:
     downgrade: single-model
   executor:
     mode: pooled
-    poolKey: "executor:{projectRoot}"
+    poolKey: 'executor:{projectRoot}'
     model: { provider: zhipuai, model: glm-5.2, reasoningEffort: default }
 dispatch:
   plan-review: reviewer

@@ -20,7 +20,7 @@ brief agent 正确识别出 `"d"` 信息不足，写了一份 gate brief（明�
 
 这不是孤立的"用户输错"，而是 draft 管线在**输入校验、gate 强制、路径解析**三处都缺位共同造成的。本文档分析根因并给出方案。
 
-> **缺陷 4（分析过程中另行发现）**：`mission-check.mjs:106` 的独立 CLI 入口判断 `import.meta.url === \`file://${process.argv[1]}\`` 在 **Windows 上永久失效**——左边是 `file:///C:/...`、右边 `process.argv[1]` 是 `C:\...` 或相对路径，永不相等 → 独立 CLI 块从不执行 → `node mission-check.mjs <file> <root>` 静默 exit 0 什么都没校验。这本身不是 `d` 事故的成因，但让事后用 `mission-check` 复查时得到**假阳性**（误以为校验通过），掩盖了配置问题。与三个 draft 缺陷同属 mission-driver 工具健壮性，一并修（见 §2.6 / §4.5 / WI5）。
+> **缺陷 4（分析过程中另行发现）**：`mission-check.mjs:106` 的独立 CLI 入口判断 `import.meta.url === \`file://${process.argv[1]}\``在 **Windows 上永久失效**——左边是`file:///C:/...`、右边 `process.argv[1]`是`C:\...`或相对路径，永不相等 → 独立 CLI 块从不执行 →`node mission-check.mjs <file> <root>`静默 exit 0 什么都没校验。这本身不是`d`事故的成因，但让事后用`mission-check` 复查时得到**假阳性**（误以为校验通过），掩盖了配置问题。与三个 draft 缺陷同属 mission-driver 工具健壮性，一并修（见 §2.6 / §4.5 / WI5）。
 
 > **缺陷 5（分析 aborted run 时另行发现）**：`engine.js` 的 `_executeSubflowStep` 把 `subflowRuns` 攒在**局部变量**里（`:964`），只在 forEach 全部结束时才通过 return 交给调用方写入主 run-state。父进程中途被杀 → 主 run-state 的 `subflowRuns` 永远是 `_wfOpen`（`:345`）给的初始 `[]`，尽管磁盘上子流程 run-state 文件完好。这叠加 monitor.js:267 旧版的 `status === "running"` gate，造成 dashboard"步骤 1 秒后消失"（monitor 侧已在 commit 06749fa 修固；engine 侧仍需补，见 §2.6 / §4.5 / WI5）。
 
@@ -47,11 +47,11 @@ Stage 2 (draft)   ──mission-draft.md──▶  docs/backlog/<slug>-roadmap.m
 
 ### 1.2 路径来源
 
-| 路径 | 来源 | 解析方式 |
-|------|------|---------|
-| `docs/backlog/<slug>-brief.md` | `mission-brief.md:13,27,30` 字面量 | agent 按 cwd / AGENTS.md 所在地解析（相对） |
-| `docs/backlog/<slug>-roadmap.md` | `mission-draft.md:13` 字面量 | 同上（相对） |
-| `{{missionsDir}}/<slug>.json` | `mission-draft.md:19` 模板变量 | `cmdDraftMission` Stage 2 draft block 的 `resolveTemplateVars` 调用（`main.js:462`）注入绝对路径（`resolveMissionsDir`，`:80-84`） |
+| 路径                             | 来源                               | 解析方式                                                                                                                           |
+| -------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/backlog/<slug>-brief.md`   | `mission-brief.md:13,27,30` 字面量 | agent 按 cwd / AGENTS.md 所在地解析（相对）                                                                                        |
+| `docs/backlog/<slug>-roadmap.md` | `mission-draft.md:13` 字面量       | 同上（相对）                                                                                                                       |
+| `{{missionsDir}}/<slug>.json`    | `mission-draft.md:19` 模板变量     | `cmdDraftMission` Stage 2 draft block 的 `resolveTemplateVars` 调用（`main.js:462`）注入绝对路径（`resolveMissionsDir`，`:80-84`） |
 
 `resolveMissionsDir(opts, projectRoot) = resolve(projectRoot, "missions")`；`projectRoot = opts.dir || process.env.PROJECT_ROOT || process.cwd()`（`resolveProjectRoot`，`:76-78`）。
 
@@ -65,22 +65,22 @@ Stage 2 (draft)   ──mission-draft.md──▶  docs/backlog/<slug>-roadmap.m
 
 `draft-state.json` schema（由 `cmdDraftMission` 多个 `writeDraftState` patch 点合写：`main.js:378-385,397-404,440-445,459,475,483,505-510,520-528`；消费方 `src/monitor.js`）：
 
-| Field | Type | Written by patch point | Notes |
-|-------|------|------------------------|-------|
-| `status` | `"running" \| "completed" \| "blocked" \| "failed"` | start (`:397-404`) / completion (`:520-528`) / gate blocked (`:475`) / failure (`:440-445`, `:505-510`) / WI1 reject (`:378-385`, mdr-remediate-3 A1) | draft job lifecycle state |
-| `phase` | `"brief" \| "brief_done" \| "draft" \| "completed" \| "rejected"` | start (`:401`) / brief done (`:459`) / Stage 2 entry (`:483`) / completion (`:523`) / WI1 input rejection (`:381`, mdr-remediate-3 A1) | coarse progress marker; `"rejected"` is a terminal phase distinct from runtime-failure `"brief"` / `"draft"` (WI1 rejection is pre-Stage-1) |
-| `startedAt` | ISO string | start (`:399`) | this process's start time (re-affirms stale state from prior attempt) |
-| `endedAt` | ISO string | WI1 reject (`:382`, mdr-remediate-3 A1) / gate blocked (`:475`) / failure (`:442`, `:507`) / completion (`:522`) | terminal timestamp |
-| `desc` | string | start (`:400`); preserved by merge across WI1 reject patch (mdr-remediate-3 A1) | the raw draft description argument (for auditability) |
-| `flowHint` | string \| null | start (`:402`) | mdo-4 P2 user/wizard-chosen flow name |
-| `targetFile` | string \| null | start (`:403`) | mdo-4 P2 brief input — project-relative target file path |
-| `briefPath` | string \| null | brief done (`:459`) / completion (`:524`) | resolved brief file path (`extractBriefPath` output, `:160-164`) |
-| `briefGate` | `"pass" \| "blocked" \| null` | brief done (`:459`) | WI2 — `extractBriefGate` output (`:184-189`); `null` distinguishes "Stage 1 ran but AI emitted no marker" from "Stage 1 skipped" |
-| `briefGateReason` | string \| null | brief done (`:459`) | WI2 — paired with `briefGate`; the `s` (dotall) regex flag at `:187` enables multi-line reasons |
-| `missionName` | string \| null | completion (`:525`) | `parseDraftArtifact` output (`:236-307`) |
-| `roadmapPath` | string \| null | completion (`:526`) | `parseDraftArtifact` output |
-| `missionFile` | string \| null | completion (`:527`) | `parseDraftArtifact` output — the resolved mission.json path |
-| `error` | string | WI1 reject (`:383`, mdr-remediate-3 A1) / failure (`:443`, `:508`) | rejection reason (WI1) / agent error message (brief / draft failure) |
+| Field             | Type                                                              | Written by patch point                                                                                                                                | Notes                                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`          | `"running" \| "completed" \| "blocked" \| "failed"`               | start (`:397-404`) / completion (`:520-528`) / gate blocked (`:475`) / failure (`:440-445`, `:505-510`) / WI1 reject (`:378-385`, mdr-remediate-3 A1) | draft job lifecycle state                                                                                                                   |
+| `phase`           | `"brief" \| "brief_done" \| "draft" \| "completed" \| "rejected"` | start (`:401`) / brief done (`:459`) / Stage 2 entry (`:483`) / completion (`:523`) / WI1 input rejection (`:381`, mdr-remediate-3 A1)                | coarse progress marker; `"rejected"` is a terminal phase distinct from runtime-failure `"brief"` / `"draft"` (WI1 rejection is pre-Stage-1) |
+| `startedAt`       | ISO string                                                        | start (`:399`)                                                                                                                                        | this process's start time (re-affirms stale state from prior attempt)                                                                       |
+| `endedAt`         | ISO string                                                        | WI1 reject (`:382`, mdr-remediate-3 A1) / gate blocked (`:475`) / failure (`:442`, `:507`) / completion (`:522`)                                      | terminal timestamp                                                                                                                          |
+| `desc`            | string                                                            | start (`:400`); preserved by merge across WI1 reject patch (mdr-remediate-3 A1)                                                                       | the raw draft description argument (for auditability)                                                                                       |
+| `flowHint`        | string \| null                                                    | start (`:402`)                                                                                                                                        | mdo-4 P2 user/wizard-chosen flow name                                                                                                       |
+| `targetFile`      | string \| null                                                    | start (`:403`)                                                                                                                                        | mdo-4 P2 brief input — project-relative target file path                                                                                    |
+| `briefPath`       | string \| null                                                    | brief done (`:459`) / completion (`:524`)                                                                                                             | resolved brief file path (`extractBriefPath` output, `:160-164`)                                                                            |
+| `briefGate`       | `"pass" \| "blocked" \| null`                                     | brief done (`:459`)                                                                                                                                   | WI2 — `extractBriefGate` output (`:184-189`); `null` distinguishes "Stage 1 ran but AI emitted no marker" from "Stage 1 skipped"            |
+| `briefGateReason` | string \| null                                                    | brief done (`:459`)                                                                                                                                   | WI2 — paired with `briefGate`; the `s` (dotall) regex flag at `:187` enables multi-line reasons                                             |
+| `missionName`     | string \| null                                                    | completion (`:525`)                                                                                                                                   | `parseDraftArtifact` output (`:236-307`)                                                                                                    |
+| `roadmapPath`     | string \| null                                                    | completion (`:526`)                                                                                                                                   | `parseDraftArtifact` output                                                                                                                 |
+| `missionFile`     | string \| null                                                    | completion (`:527`)                                                                                                                                   | `parseDraftArtifact` output — the resolved mission.json path                                                                                |
+| `error`           | string                                                            | WI1 reject (`:383`, mdr-remediate-3 A1) / failure (`:443`, `:508`)                                                                                    | rejection reason (WI1) / agent error message (brief / draft failure)                                                                        |
 
 `CONTEXT.md` 不重复此 schema（已交叉引用本设计文档）。
 
@@ -110,10 +110,14 @@ slug 直接由 AI 从 desc 派生（`mission-brief.md:13`），输入 `"d"` → 
 
 ```js
 // Stage 1 结束（无论 brief 说了什么）
-if (opts.draftJobDir) { writeDraftState({ phase: "brief_done", briefPath }); }
+if (opts.draftJobDir) {
+  writeDraftState({ phase: 'brief_done', briefPath });
+}
 // ── Stage 2: draft (roadmap + mission.json) ──
-if (opts.draftJobDir) { writeDraftState({ phase: "draft" }); }
-const promptFile = resolve(__dirname, "..", "prompts", "mission-draft.md");
+if (opts.draftJobDir) {
+  writeDraftState({ phase: 'draft' });
+}
+const promptFile = resolve(__dirname, '..', 'prompts', 'mission-draft.md');
 // ...直接跑 draft agent...
 ```
 
@@ -127,10 +131,10 @@ brief agent 在 `d` 事件里其实**判断对了**（写了 gate，说"信息�
 
 draft 管线里路径有两种来源，解析基准不同：
 
-| 类型 | 例子 | 解析基准 | 谁定 |
-|------|------|---------|------|
-| 模板变量 | `{{missionsDir}}` | `projectRoot`（绝对） | `main.js` 注入 |
-| 字面量 | `docs/backlog/...` | agent cwd / AGENTS.md 所在地（相对） | agent 自己 |
+| 类型     | 例子               | 解析基准                             | 谁定           |
+| -------- | ------------------ | ------------------------------------ | -------------- |
+| 模板变量 | `{{missionsDir}}`  | `projectRoot`（绝对）                | `main.js` 注入 |
+| 字面量   | `docs/backlog/...` | agent cwd / AGENTS.md 所在地（相对） | agent 自己     |
 
 当 `projectRoot ≠ 仓库根` 时（如本次 `cwd = $MISSION_DRIVER_HOME/`），两者发散：
 
@@ -140,6 +144,7 @@ draft 管线里路径有两种来源，解析基准不同：
 brief agent 自己也观察到了这个分歧（`d-brief.md:31`："Project root 指向 `tools/mission-driver`"），但引擎没有据此对齐。
 
 **影响**：
+
 - mission.json 与 brief/roadmap 落在不同根下，monitor 的 `GET /api/configs` 扫 `{projectRoot}/missions/*.json` 会漏掉放错位置的 mission.json（本次 `d.json` 不在仓库根 `missions/`，`list` 命令也看不到它）。
 - 后续 `run` 该 mission 时，`resolveConfig` 按 mission 文件路径找，但 brief/roadmap 路径是相对的，可能找不到。
 - 用户难以预期文件去向。
@@ -224,12 +229,15 @@ if (import.meta.url === `file://${process.argv[1]}`) { ... }
 
 ```js
 function validateDraftDesc(desc) {
-  const trimmed = String(desc ?? "").trim();
+  const trimmed = String(desc ?? '').trim();
   if (trimmed.length === 0) {
-    return { ok: false, reason: "description is empty" };
+    return { ok: false, reason: 'description is empty' };
   }
   if (trimmed.length < 4) {
-    return { ok: false, reason: `description too short (${trimmed.length} chars); need at least a phrase describing the mission goal` };
+    return {
+      ok: false,
+      reason: `description too short (${trimmed.length} chars); need at least a phrase describing the mission goal`,
+    };
   }
   // 纯占位检测：test / asdf / todo / xxx / 单字符重复
   if (/^(test|asdf|foo|bar|todo|xxx|none|null|n\/a)$/i.test(trimmed)) {
@@ -262,6 +270,7 @@ function validateDraftDesc(desc) {
 ```
 
 gate 判定规则写进 prompt：
+
 - `pass`：描述足以推导出目标 / 范围 / 产物（哪怕粗粒度）。
 - `blocked`：描述信息不足（如裸关键词、纯占位、无目标模块、无验收标准），无法安全生成 roadmap + mission.json。
 
@@ -271,7 +280,7 @@ gate 判定规则写进 prompt：
 
 ```js
 function extractBriefGate(resultText) {
-  if (typeof resultText !== "string") return { gate: null, reason: null };
+  if (typeof resultText !== 'string') return { gate: null, reason: null };
   const m = resultText.match(/<BRIEF_GATE>\s*(pass|blocked)\s*<\/BRIEF_GATE>/i);
   const r = resultText.match(/<BRIEF_GATE_REASON>\s*(.+?)\s*<\/BRIEF_GATE_REASON>/is);
   return { gate: m ? m[1].toLowerCase() : null, reason: r ? r[1] : null };
@@ -284,15 +293,17 @@ Stage 1 之后（`main.js:332` 附近），加分支：
 
 ```js
 const { gate, reason } = extractBriefGate(briefResult.text);
-writeDraftState({ phase: "brief_done", briefPath, briefGate: gate, briefGateReason: reason });
+writeDraftState({ phase: 'brief_done', briefPath, briefGate: gate, briefGateReason: reason });
 
-if (gate === "blocked") {
-  console.log(`\n[BRIEF GATE] blocked: ${reason || "(no reason)"}`);
-  console.log(`Brief written to ${briefPath}. Resolve the open questions there, then re-run draft.`);
+if (gate === 'blocked') {
+  console.log(`\n[BRIEF GATE] blocked: ${reason || '(no reason)'}`);
+  console.log(
+    `Brief written to ${briefPath}. Resolve the open questions there, then re-run draft.`,
+  );
   // 不进 Stage 2，不写 mission.json / roadmap
-  if (opts.draftJobDir) writeDraftState({ status: "blocked", endedAt: new Date().toISOString() });
+  if (opts.draftJobDir) writeDraftState({ status: 'blocked', endedAt: new Date().toISOString() });
   await runner.close();
-  return;  // process.exitCode 0（这不是错误，是 gate 正常工作）
+  return; // process.exitCode 0（这不是错误，是 gate 正常工作）
 }
 // 仅 gate === "pass" 或 null（旧 brief 无 marker，向后兼容）才进 Stage 2
 ```
@@ -313,9 +324,9 @@ if (gate === "blocked") {
 resolveTemplateVars(rawPrompt, {
   missionsDir: resolved.missionsDir,
   projectRoot: resolved.projectRoot,
-  backlogDir: resolve(resolved.projectRoot, "docs/backlog"),   // 新增
-  briefPath: briefPath || "",
-  flowHint: resolved.flowHint || "",
+  backlogDir: resolve(resolved.projectRoot, 'docs/backlog'), // 新增
+  briefPath: briefPath || '',
+  flowHint: resolved.flowHint || '',
 });
 ```
 
@@ -326,6 +337,7 @@ resolveTemplateVars(rawPrompt, {
 `mission-brief.md`：把所有字面量 `docs/backlog/<slug>-brief.md` 换成 `{{backlogDir}}/<slug>-brief.md`（`:13,27,30` 三处）。
 
 `mission-draft.md`：
+
 - `:13`：一行内**三处**字面量 `docs/backlog/` 全部替换为 `{{backlogDir}}/`：`docs/backlog/{mission-name}-roadmap.md`（存在性检查）、`docs/guides/roadmap-authoring.md`（编写指南引用）、`docs/backlog/{mission-name}-roadmap.md`（保存目标）。早期版本遗漏了 `docs/guides/roadmap-authoring.md` 这一处——它会被 grep 锚点（test/draft-path-consistency.test.js Case E）抓出，故一并替换。
 - `:19`：`{{missionsDir}}/{mission-name}.json`（已经是变量，不变）
 
@@ -336,14 +348,14 @@ resolveTemplateVars(rawPrompt, {
 `parseDraftArtifact`（`main.js:180-234`）在 `<MISSION_FILE>` 命中后，加一段校验。**用 `path.relative + startsWith("..")` 而非字符串 `startsWith`**（避免 `/foo/bar` 前缀误匹配 `/foo/barbaz` 这类边界，以及 Windows drive-letter 大小写歧义）：
 
 ```js
-import { relative, isAbsolute } from "node:path";  // 与 resolve/dirname 同 module
+import { relative, isAbsolute } from 'node:path'; // 与 resolve/dirname 同 module
 // ... parseDraftArtifact 内 <MISSION_FILE> 命中分支，out.missionFile 赋值之后：
 const rel = relative(resolve(missionsDir), resolve(dirname(file)));
-if (rel.startsWith("..") || isAbsolute(rel)) {
+if (rel.startsWith('..') || isAbsolute(rel)) {
   process.stderr.write(
     `[WARN] mission.json landed outside expected missionsDir: ` +
-    `got ${file}, expected under ${resolve(missionsDir)}. ` +
-    `This usually means projectRoot / cwd mismatch.\n`
+      `got ${file}, expected under ${resolve(missionsDir)}. ` +
+      `This usually means projectRoot / cwd mismatch.\n`,
   );
 }
 ```
@@ -435,29 +447,29 @@ mdr-remediate-4 后扩展到非 forEach 分支：`_executeSubflowStep` 在 `awai
 
 ### 5.1 代码改动清单（仅评估，不实施）
 
-| 文件 | 改动 | 风险 |
-|------|------|------|
-| `src/main.js` `cmdDraftMission` 入口 (:244) | 加 `validateDraftDesc` 调用 | 低；纯前置校验，不改主流程 |
-| `src/main.js` Stage 1 后 (:332 附近) | 加 `extractBriefGate` + blocked 分支 | 中；改变 Stage 2 进入条件，需测试 gate=pass/blocked/null 三分支 |
-| `src/main.js` `extractBriefGate` 新增 | 镜像 `extractBriefPath` | 低 |
-| `src/main.js` 模板渲染 (:301, :340) | 注入 `backlogDir` 变量 | 低 |
-| `src/main.js` `parseDraftArtifact` (:180) | 加路径校验 warn | 低；只打 warn 不改返回 |
-| `prompts/mission-brief.md` (:13,27,30) | `docs/backlog/` → `{{backlogDir}}/`；加 `<BRIEF_GATE>` marker 要求 | 中；prompt 改动需验证 AI 稳定输出 gate marker |
-| `prompts/mission-draft.md` (:13) | `docs/backlog/` → `{{backlogDir}}/` | 低 |
-| `missions/base.json` | （可选）加 `draft.minDescLength: 4` | 低；有默认值 |
-| `src/mission-check.mjs` (:106) | 入口判断 `` import.meta.url === `file://${process.argv[1]}` `` 改用 `pathToFileURL(process.argv[1]).href` | 低；一行替换，零新依赖（`node:url` 内置） |
-| `src/engine.js` `_executeSubflowStep` (:941) + 新增 `_wfAppendSubflowRun` | forEach 每项完成后增量追加 subflowRuns 到主 run-state（镜像 `_onAgentStepUpdate` 模式） | 中；并发路径增量顺序非 forEachIndex（最终 sort 在 return 时修正）；每项多一次原子写 |
-| `src/monitor.js` `mergeSubflowChildren` (:267) | （已修）移除 `status === "running"` gate，fallback 扫描磁盘文件不再受 status 限制 | 已完成，commit 06749fa |
-| 新增测试 | `draft-desc-validate.test.js`、`brief-gate.test.js`（mock runner 注入 blocked/pass/null 三种输出）、`draft-path-consistency.test.js`、`mission-check-cli.test.js`（spawnSync 验证独立 CLI 真执行校验）、`subflow-incremental.test.js`（mock 父中断，断言已完成的 subflowRuns 已落盘） | — |
+| 文件                                                                      | 改动                                                                                                                                                                                                                                                                                  | 风险                                                                                |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `src/main.js` `cmdDraftMission` 入口 (:244)                               | 加 `validateDraftDesc` 调用                                                                                                                                                                                                                                                           | 低；纯前置校验，不改主流程                                                          |
+| `src/main.js` Stage 1 后 (:332 附近)                                      | 加 `extractBriefGate` + blocked 分支                                                                                                                                                                                                                                                  | 中；改变 Stage 2 进入条件，需测试 gate=pass/blocked/null 三分支                     |
+| `src/main.js` `extractBriefGate` 新增                                     | 镜像 `extractBriefPath`                                                                                                                                                                                                                                                               | 低                                                                                  |
+| `src/main.js` 模板渲染 (:301, :340)                                       | 注入 `backlogDir` 变量                                                                                                                                                                                                                                                                | 低                                                                                  |
+| `src/main.js` `parseDraftArtifact` (:180)                                 | 加路径校验 warn                                                                                                                                                                                                                                                                       | 低；只打 warn 不改返回                                                              |
+| `prompts/mission-brief.md` (:13,27,30)                                    | `docs/backlog/` → `{{backlogDir}}/`；加 `<BRIEF_GATE>` marker 要求                                                                                                                                                                                                                    | 中；prompt 改动需验证 AI 稳定输出 gate marker                                       |
+| `prompts/mission-draft.md` (:13)                                          | `docs/backlog/` → `{{backlogDir}}/`                                                                                                                                                                                                                                                   | 低                                                                                  |
+| `missions/base.json`                                                      | （可选）加 `draft.minDescLength: 4`                                                                                                                                                                                                                                                   | 低；有默认值                                                                        |
+| `src/mission-check.mjs` (:106)                                            | 入口判断 `` import.meta.url === `file://${process.argv[1]}` `` 改用 `pathToFileURL(process.argv[1]).href`                                                                                                                                                                             | 低；一行替换，零新依赖（`node:url` 内置）                                           |
+| `src/engine.js` `_executeSubflowStep` (:941) + 新增 `_wfAppendSubflowRun` | forEach 每项完成后增量追加 subflowRuns 到主 run-state（镜像 `_onAgentStepUpdate` 模式）                                                                                                                                                                                               | 中；并发路径增量顺序非 forEachIndex（最终 sort 在 return 时修正）；每项多一次原子写 |
+| `src/monitor.js` `mergeSubflowChildren` (:267)                            | （已修）移除 `status === "running"` gate，fallback 扫描磁盘文件不再受 status 限制                                                                                                                                                                                                     | 已完成，commit 06749fa                                                              |
+| 新增测试                                                                  | `draft-desc-validate.test.js`、`brief-gate.test.js`（mock runner 注入 blocked/pass/null 三种输出）、`draft-path-consistency.test.js`、`mission-check-cli.test.js`（spawnSync 验证独立 CLI 真执行校验）、`subflow-incremental.test.js`（mock 父中断，断言已完成的 subflowRuns 已落盘） | —                                                                                   |
 
 ### 5.2 关键风险
 
-| 风险 | 对策 |
-|------|------|
-| AI 不稳定输出 `<BRIEF_GATE>` marker | `gate === null` 时退化为旧行为（继续 Stage 2），不强制阻塞；prompt 里给正面+反面例子。可叠加 `extractTagTolerant` 风格的容错正则。 |
-| 描述校验阈值误伤合法短描述 | 阈值设为 4 字符（覆盖 `"add X"` 级别），并通过 base.json 可配置；黑名单只列明显占位词。 |
-| `{{backlogDir}}` 注入后，旧 prompt 缓存仍用字面量 | prompt 是运行时读取（`readFileSync`，无缓存），同批发布即一致。 |
-| monitor draft-job UI 未识别 `briefGate` 字段 | `draft-state.json` 是 patch 合并（`:271-279`），新字段对旧 UI 透明（忽略未知字段）；UI 升级非阻塞。 |
+| 风险                                              | 对策                                                                                                                               |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| AI 不稳定输出 `<BRIEF_GATE>` marker               | `gate === null` 时退化为旧行为（继续 Stage 2），不强制阻塞；prompt 里给正面+反面例子。可叠加 `extractTagTolerant` 风格的容错正则。 |
+| 描述校验阈值误伤合法短描述                        | 阈值设为 4 字符（覆盖 `"add X"` 级别），并通过 base.json 可配置；黑名单只列明显占位词。                                            |
+| `{{backlogDir}}` 注入后，旧 prompt 缓存仍用字面量 | prompt 是运行时读取（`readFileSync`，无缓存），同批发布即一致。                                                                    |
+| monitor draft-job UI 未识别 `briefGate` 字段      | `draft-state.json` 是 patch 合并（`:271-279`），新字段对旧 UI 透明（忽略未知字段）；UI 升级非阻塞。                                |
 
 ### 5.3 向后兼容
 
@@ -524,6 +536,6 @@ mdr-remediate-4 后扩展到非 forEach 分支：`_executeSubflowStep` 在 `awai
 - **缺陷 1（输入无校验）**：`cmdDraftMission`（`main.js:244`）对 desc 零校验，`"d"` 一路通过 → 方案 A：CLI 层长度/占位校验。
 - **缺陷 2（gate 不强制）**：`mission-draft.md:7` 声明 brief 是 gate，但 `main.js:334+` 无条件进 Stage 2 → 方案 B：brief 输出 `<BRIEF_GATE>pass|blocked` marker，引擎据 marker 决定是否继续。
 - **缺陷 3（路径双轨）**：`{{missionsDir}}` 绝对解析 vs prompt 里 `docs/backlog/` 字面量相对解析，projectRoot ≠ 仓库根时发散 → 方案 C：所有路径走 `{{backlogDir}}` 等模板变量 + 产物路径校验 warn。
-- **缺陷 4（校验 CLI Windows 失效）**：`mission-check.mjs:106` 的 `import.meta.url === \`file://${process.argv[1]}\`` 在 Windows 永不相等，独立 CLI 静默 no-op、exit 0，给假阳性 → 方案 D：改用 `pathToFileURL(process.argv[1]).href` 比较。
+- **缺陷 4（校验 CLI Windows 失效）**：`mission-check.mjs:106` 的 `import.meta.url === \`file://${process.argv[1]}\``在 Windows 永不相等，独立 CLI 静默 no-op、exit 0，给假阳性 → 方案 D：改用`pathToFileURL(process.argv[1]).href` 比较。
 - **缺陷 5（subflowRuns 不增量落盘）**：`engine.js:964` 把 subflowRuns 攒在局部变量、只在 forEach 结束 return 时写主 run-state，父进程中途被杀则永远 `[]` → 方案 E：镜像 `_onAgentStepUpdate` 模式，每项完成后增量追加并 `_writeWorkflow`。（monitor 侧渲染已修，commit 06749fa。）
 - 五者独立、可并行；与 `mission-driver-step-audit` 优化无依赖。

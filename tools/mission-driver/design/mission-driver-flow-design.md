@@ -5,6 +5,7 @@
 **Status**: active
 **Replaces**: v3 `execute-all-active-plans` subflow + `plan-router` script
 **Changes**:
+
 - 2026-07-20 (WI4): DRAFT_PLANS exit restructured — removed the `done` exit so the AI can no longer unilaterally declare the mission complete. `onMaxRetries` changed from `{ goto: "DEEP_AUDIT" }` to `{ done: "failed" }` (retry exhaustion = failure). The `markerAliases["done"]` alias was removed. Mission completion is now decided by the engine's audit-gate when `DRAFT_PLANS` emits `nothing` and the per-run audit budget is exhausted with no active plans or open audits (see `step-execution-and-audit-count-design.md` §4.2). Section 3 mermaid + DRAFT_PLANS step description + Exit Mechanism updated.
 - 2026-07-22 (mdc-1, convergence): two coupled changes to stop pure-audit-mode runs from always burning `maxAuditRounds`. (a) **Clean short-circuit** — the engine audit-gate `_shouldCompleteOnAuditQuota` now completes when `auditRound >= 1` (DEEP_AUDIT ran at least once) AND `activePlans()`/`openAudits()` are both empty, instead of requiring `auditRound >= maxAuditRounds`. `maxAuditRounds` stays as the safety **ceiling** in the `run()` entry gate. This restores the old first-round clean exit while keeping engine-enforced termination. (b) **Priority drafting gate** — audit findings are graded `[P0]`/`[P1]`/`[P2]` in the report; `draft-from-audit` drafts remediation plans only for `P0`+`P1`, moves `P2` to the follow-up backlog, and closes `P2`-only audits with `> Audit Status: triaged` (a terminal, non-open status excluded by `openAudits()`). Net effect: a run whose only findings are `P2` converges in ≤1 confirmation audit round with zero remediation plans.
 - 2026-06-21: Reordered main cycle from `CHECK -> EXEC -> DRAFT -> REVIEW -> EXEC` to `CHECK -> REVIEW -> EXEC -> DRAFT -> REVIEW`. Single transition change: `CHECK.pass` now goes to `REVIEW_PLANS` instead of `EXEC_PLANS`. Rationale: on resume (restart with state on disk), the previous order ran `DRAFT_PLANS` before `REVIEW_PLANS`, which risks re-drafting plans that already exist as `draft` from a previous run. New order ensures any `draft` backlog is reviewed and promoted to `active` before `DRAFT_PLANS` is allowed to create new work. Steady-state cycle is unchanged in shape (3-step), just rotated. Empty `draftPlans()` forEach short-circuits to `all_complete` without an AI call, so the extra REVIEW on fresh start is one cheap file scan. Also brought Section 3 mermaid in line with the actual JSON transitions (REVIEW_PLANS is `type: "agent"` with `forEach: draftPlans()`, not the doc's old "group + scan-reviewed-plans script" — that broader drift is not fully cleaned up here, only the arrows relevant to this reorder).
@@ -28,13 +29,13 @@
 
 Problems with the old flow:
 
-| Problem | Impact |
-|---------|--------|
-| `DETECT_START` all transitions pointed to `HEALTH_CHECK` | Wasted a subprocess, result unused |
-| `HEALTH_CHECK` was a tool step (only ran `mvnw`) | Build failure could only go to `FIX_BUILD`, no self-healing |
-| `FIX_BUILD` had no retry loop | One fix failure ended everything |
-| No active plan detection | Entire flow processed one plan at a time, no "process all active plans first" logic |
-| `DEEP_AUDIT` was single-step | Audit -> draft -> execute -> no re-audit, couldn't ensure all issues were addressed |
+| Problem                                                  | Impact                                                                              |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `DETECT_START` all transitions pointed to `HEALTH_CHECK` | Wasted a subprocess, result unused                                                  |
+| `HEALTH_CHECK` was a tool step (only ran `mvnw`)         | Build failure could only go to `FIX_BUILD`, no self-healing                         |
+| `FIX_BUILD` had no retry loop                            | One fix failure ended everything                                                    |
+| No active plan detection                                 | Entire flow processed one plan at a time, no "process all active plans first" logic |
+| `DEEP_AUDIT` was single-step                             | Audit -> draft -> execute -> no re-audit, couldn't ensure all issues were addressed |
 
 v2 introduced subflows and PLAN_ROUTER, but PLAN_ROUTER's goto jumps caused ping-pong semantics: "execute one plan -> jump back to router -> jump again", which didn't match the intuitive "execute all plans first" expectation.
 
@@ -65,18 +66,20 @@ flowchart TD
 
 Steady-state cycle: `REVIEW_PLANS -> EXEC_PLANS -> DRAFT_PLANS -> REVIEW_PLANS -> ...`
 
-Entry point is now `REVIEW_PLANS` (right after `CHECK`), not `EXEC_PLANS`. This ensures that on resume (restart with `draft` plans left over from a previous run), the backlog is reviewed and promoted to `active` *before* `DRAFT_PLANS` gets a chance to create duplicate plans for the same roadmap items. On a fresh start with empty queues, `REVIEW_PLANS` runs with `draftPlans() -> []`, the engine short-circuits the empty forEach to `all_complete` without invoking the AI, and the flow falls through to `EXEC_PLANS` -> `DRAFT_PLANS` normally.
+Entry point is now `REVIEW_PLANS` (right after `CHECK`), not `EXEC_PLANS`. This ensures that on resume (restart with `draft` plans left over from a previous run), the backlog is reviewed and promoted to `active` _before_ `DRAFT_PLANS` gets a chance to create duplicate plans for the same roadmap items. On a fresh start with empty queues, `REVIEW_PLANS` runs with `draftPlans() -> []`, the engine short-circuits the empty forEach to `all_complete` without invoking the AI, and the flow falls through to `EXEC_PLANS` -> `DRAFT_PLANS` normally.
 
-> **WI4 — DRAFT_PLANS exit change**: the `done` exit was removed; the AI can no longer unilaterally declare the mission complete. Mission completion is decided by the engine's audit-gate: when `DRAFT_PLANS` emits `nothing` AND `auditRound >= maxAuditRounds` AND `activePlans()`/`openAudits()` are both empty, the run completes via the audit-gate (emits a `transition` event with `via: "audit_gate"`). In all other `nothing` cases the flow goes to `DEEP_AUDIT` as before. See `step-execution-and-audit-count-design.md` §4.2. *(M2-WI22 note: the engine gate is unchanged, but its `openAudits()` leg is retired — the expression key is deleted from the registry, so production runs see `[]` (no open audits) from the optional-chained consumer; the gate reduces to the `activePlans()` leg.)*
+> **WI4 — DRAFT_PLANS exit change**: the `done` exit was removed; the AI can no longer unilaterally declare the mission complete. Mission completion is decided by the engine's audit-gate: when `DRAFT_PLANS` emits `nothing` AND `auditRound >= maxAuditRounds` AND `activePlans()`/`openAudits()` are both empty, the run completes via the audit-gate (emits a `transition` event with `via: "audit_gate"`). In all other `nothing` cases the flow goes to `DEEP_AUDIT` as before. See `step-execution-and-audit-count-design.md` §4.2. _(M2-WI22 note: the engine gate is unchanged, but its `openAudits()` leg is retired — the expression key is deleted from the registry, so production runs see `[]` (no open audits) from the optional-chained consumer; the gate reduces to the `activePlans()` leg.)_
 
 ### Step Descriptions
 
 **CHECK** (`prompts/health-check.md`)
+
 - AI agent step, runs build command, on failure AI self-diagnoses and fixes.
 - `fail` transition configured with `retry: CHECK, maxRetries: 3`, no append buffer, so each retry is **empty context + new session**.
 - On continued failure, exits via `onMaxRetries`.
 
 **EXEC_PLANS** (`type: "group"`, `maxRounds: 1`)
+
 - Two internal steps: `SCAN_PLANS` (`scan-active-plans` script) -> `EXECUTE_EACH_PLAN` (`forEach: "items"`).
 - `SCAN_PLANS` scans `plansDir`, collects all active plan paths into a JSON array in `flowVars.items`.
 - No active plans -> `exit: "done"`, skips execution.
@@ -86,6 +89,7 @@ Entry point is now `REVIEW_PLANS` (right after `CHECK`), not `EXEC_PLANS`. This 
 - See Section 4.
 
 **DRAFT_PLANS** (`prompts/draft-from-roadmap.md`)
+
 - Merges drafting and self-audit (v5): agent writes the plan, then switches to coordinator mode, spawns independent sub-agent for adversarial review (max 2 rounds), outputs `created` after passing (zero Blocker/Major).
 - Review loop completes within a single step, no engine-level PLAN_AUDIT step.
 - On failure to pass: degraded mode, still outputs `created`, plan proceeds to execution, downstream closure/deep audit provides fallback.
@@ -93,13 +97,16 @@ Entry point is now `REVIEW_PLANS` (right after `CHECK`), not `EXEC_PLANS`. This 
 - **Exits (post-WI4, mdc-1; openAudits leg retired M2-WI22 — the registry key is gone, production `openAudits()` reads as `[]`)**: `created` → REVIEW_PLANS; `nothing` → DEEP_AUDIT, OR audit-gate short-circuit to `completed` when `auditRound >= 1 && openAudits().length === 0 && activePlans().length === 0` (mdc-1 clean short-circuit — engine decision, not AI; `maxAuditRounds` remains the safety ceiling in the `run()` entry gate). The legacy `done` exit was removed in WI4 — the AI can no longer unilaterally declare the mission complete. `onMaxRetries` was changed to `done: "failed"` (retry exhaustion = failure, not escape into audit).
 
 **REVIEW_PLANS** (`type: "group"`, `maxRounds: 1`)
+
 - Pure mechanical step: `scan-reviewed-plans` script finds `reviewed` plans -> `PROMOTE_EACH_PLAN` promotes each to `active` via `plan-promote` subflow.
 - Zero AI calls.
 
 **AUDIT** (subflow `deep-audit-loop.json`)
+
 - See Section 6.
 
 **Exit Mechanism**
+
 - `EXEC_PLANS` `done` -> `DRAFT_PLANS` `nothing` -> `AUDIT` -> `DRAFT_PLANS` -> ...
 - WI4 (post-change) + mdc-1 (openAudits leg retired M2-WI22): when `DRAFT_PLANS` emits `nothing` and `auditRound >= 1 && openAudits().length === 0 && activePlans().length === 0`, the engine's audit-gate short-circuits the run to `completed` without entering another DEEP_AUDIT round (mdc-1 clean short-circuit; `auditRound >= maxAuditRounds` still fires independently in the `run()` entry gate as the safety ceiling).
 - Engine's `maxCycleVisits` (default 30) or `maxTotalSteps` (default 500) triggers natural termination.
@@ -165,18 +172,21 @@ flowchart TD
 ### Step Descriptions
 
 **EXECUTE** (`prompts/execute.md`)
+
 - AI executes each Phase of the plan file (from the first `- [ ]` to all `[x]`).
 - Runs tests after each Phase to confirm.
 - Updates roadmap item status; does NOT write closure receipts or `completed` (completion is derived, 01 §5.2).
 - Returns `success` (alias -> `pass`) or `failed`.
 
 **CLOSURE_SCRIPT_CHECK** (`closureScriptCheck` script function)
+
 - Calls `plan-check.mjs`'s `inspectPlan()` to check:
   - All checklist items are checked `[x]`
   - The 01 §5.2 completion formula (receipt-aware, M2-WI41)
 - Both outcomes route to CLOSURE_AUDIT: `fail` carries the derivation reasons into the closer; `pass` (formula already satisfied, e.g. on resume) still gets the mandatory independent closer visit, which takes the light path (suite + semantics + commits; receipts already in place).
 
 **CLOSURE_AUDIT** (`prompts/closure-audit.md`) — the single independent closer
+
 - Runs the real verification suite (mission typecheck/build/lint/test, sequential; incremental-Maven scoping), fixes failures itself (bounded), re-runs until green.
 - Performs the semantic closure audit (Exit Criteria vs live repo, anti-hollow, deferred honesty, docs sync).
 - Records `## Verification` pass lines (only for keys that ran green in this visit) and the `## Closure` dispatch/accepted receipt — verify-then-record, never receipts for unrun commands.
@@ -185,11 +195,11 @@ flowchart TD
 
 ### Retry Strategy
 
-| Step | On Failure | Max Retries |
-|------|-----------|-------------|
-| EXECUTE | retry EXECUTE | 3 |
-| CLOSURE_AUDIT issues/fail | retry EXECUTE | 3 (with audit feedback appended on issues) |
-| CLOSURE_AUDIT onMaxRetries | done: failed | -- |
+| Step                       | On Failure    | Max Retries                                |
+| -------------------------- | ------------- | ------------------------------------------ |
+| EXECUTE                    | retry EXECUTE | 3                                          |
+| CLOSURE_AUDIT issues/fail  | retry EXECUTE | 3 (with audit feedback appended on issues) |
+| CLOSURE_AUDIT onMaxRetries | done: failed  | --                                         |
 
 ---
 
@@ -225,12 +235,12 @@ Subflow steps (`type: "subflow"`) use **transparent passthrough** -- the subflow
 
 ### Impact on Flow
 
-| Step Type | Returned Marker | Consumer |
-|-----------|----------------|----------|
-| `EXEC_PLANS` (group) | `"done"` (SCAN_PLANS finds no active plans or execution complete) | Main flow -> `REVIEW_PLANS` |
-| `plan-execution` (subflow) | `"pass"` (BUILD_VERIFY passed) | `EXECUTE_EACH_PLAN` (forEach) |
-| `plan-execution` (subflow) | `"failed"` (BUILD_VERIFY or EXECUTE exceeded limit) | `EXECUTE_EACH_PLAN` (forEach) |
-| `deep-audit-loop` (subflow) | `"completed"` (subflow finished) | `AUDIT` step in main flow |
+| Step Type                   | Returned Marker                                                   | Consumer                      |
+| --------------------------- | ----------------------------------------------------------------- | ----------------------------- |
+| `EXEC_PLANS` (group)        | `"done"` (SCAN_PLANS finds no active plans or execution complete) | Main flow -> `REVIEW_PLANS`   |
+| `plan-execution` (subflow)  | `"pass"` (BUILD_VERIFY passed)                                    | `EXECUTE_EACH_PLAN` (forEach) |
+| `plan-execution` (subflow)  | `"failed"` (BUILD_VERIFY or EXECUTE exceeded limit)               | `EXECUTE_EACH_PLAN` (forEach) |
+| `deep-audit-loop` (subflow) | `"completed"` (subflow finished)                                  | `AUDIT` step in main flow     |
 
 ---
 
@@ -238,12 +248,12 @@ Subflow steps (`type: "subflow"`) use **transparent passthrough** -- the subflow
 
 ### Recovery Chain for Unexpected AI Markers
 
-| Layer | Mechanism | Effect |
-|-------|-----------|--------|
-| **markerAliases** | `none->created`, `revised->created` alias mapping | Old markers or common variants auto-normalized |
-| **Correction retry** | `onUnknownMaxRetries: 2`, system prompt asks AI for valid value | Novel marker values corrected via retry |
+| Layer                           | Mechanism                                                                                      | Effect                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **markerAliases**               | `none->created`, `revised->created` alias mapping                                              | Old markers or common variants auto-normalized                                                 |
+| **Correction retry**            | `onUnknownMaxRetries: 2`, system prompt asks AI for valid value                                | Novel marker values corrected via retry                                                        |
 | **Subflow failure propagation** | Subflow internal `no_transition` -> subflow `failed` -> parent transition `failed->EXEC_PLANS` | Unexpected output from any subflow step doesn't deadlock; parent routes to plan execution loop |
-| **onError fallback** | For killed agent/subprocess (`ok:false`), routes to `EXEC_PLANS` | Process-level failures also recoverable |
+| **onError fallback**            | For killed agent/subprocess (`ok:false`), routes to `EXEC_PLANS`                               | Process-level failures also recoverable                                                        |
 
 ### Subflow Failure Propagation Example
 
@@ -269,15 +279,15 @@ DRAFT (inside deep-audit-loop subflow)
 
 ## 9. Rejected Alternatives
 
-| Alternative | Rejection Reason |
-|-------------|-----------------|
-| `HEALTH_CHECK` stays as tool step | AI has diagnosis and fix capability; tool step only runs build command, cannot auto-fix |
-| `DEEP_AUDIT` linear in main flow | Cannot form audit-execute-re-audit closed loop |
-| `execute-all-active-plans` subflow keeps internal loop | PLAN_ROUTER <-> EXECUTE_PLAN jumping violates stack-nesting semantics; group + forEach executes all active plans in one pass, external loop (DRAFT_PLANS/AUDIT) handles re-scanning |
-| v2 `PLAN_ROUTER` goto jumps | PLAN_ROUTER mixed scanning + routing responsibilities; goto semantics caused "execute one plan -> jump to router -> jump again" ping-pong |
-| `plan-router` script keeps single-plan scan | Replaced with `scan-active-plans` that scans all active plans into `items`, paired with `forEach` to execute multiple in one pass |
-| PLAN_DRAFT keeps `none`/`revised` branches | AI frequently picked wrong branch, plans got skipped; single `created` output forces plan creation always |
-| Inline `plan-execution` logic into main flow | Used in two places (EXEC_PLANS + deep-audit-loop), extracted as subflow to avoid duplication |
+| Alternative                                            | Rejection Reason                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HEALTH_CHECK` stays as tool step                      | AI has diagnosis and fix capability; tool step only runs build command, cannot auto-fix                                                                                                                                                                                                                    |
+| `DEEP_AUDIT` linear in main flow                       | Cannot form audit-execute-re-audit closed loop                                                                                                                                                                                                                                                             |
+| `execute-all-active-plans` subflow keeps internal loop | PLAN_ROUTER <-> EXECUTE_PLAN jumping violates stack-nesting semantics; group + forEach executes all active plans in one pass, external loop (DRAFT_PLANS/AUDIT) handles re-scanning                                                                                                                        |
+| v2 `PLAN_ROUTER` goto jumps                            | PLAN_ROUTER mixed scanning + routing responsibilities; goto semantics caused "execute one plan -> jump to router -> jump again" ping-pong                                                                                                                                                                  |
+| `plan-router` script keeps single-plan scan            | Replaced with `scan-active-plans` that scans all active plans into `items`, paired with `forEach` to execute multiple in one pass                                                                                                                                                                          |
+| PLAN_DRAFT keeps `none`/`revised` branches             | AI frequently picked wrong branch, plans got skipped; single `created` output forces plan creation always                                                                                                                                                                                                  |
+| Inline `plan-execution` logic into main flow           | Used in two places (EXEC_PLANS + deep-audit-loop), extracted as subflow to avoid duplication                                                                                                                                                                                                               |
 | PLAN_AUDIT as independent engine step (v4 and earlier) | In continuous auto-loop, review only follows draft; independent orchestration step adds round-trip overhead without information gain; review independence comes from independent session sub-agent (not independent orchestration step); merged degraded fallback handled by downstream closure/deep audit |
 
 ---
@@ -313,8 +323,9 @@ DRAFT (inside deep-audit-loop subflow)
 **Supersedes**: §5 pre-2026-09-07 topology; the writer split wording ("BUILD_VERIFY records Verification / CLOSURE_AUDIT records Closure") in consumer-repo plan guides (nop-app-iot guide rule 11 updated in step). `runner.js` keeps the `BUILD_VERIFY` prompt-map entry for custom flows; `prompts/build-verify.md` is retained but unreferenced by stock flows.
 
 **Rejected alternatives**:
-| Alternative | Rejection Reason |
-|---|---|
-| Let EXECUTE run the closure audit itself | Destroys the independence law (self-closing must stay structurally impossible); loses the issues→EXECUTE enforcement loop; executor-asserted completion is exactly what the gate exists to check |
-| Reorder to BUILD_VERIFY before CLOSURE_AUDIT (keep both steps) | Keeps 3 visits and the duplicate suite run; the audit would still need to re-run the suite to trust it, so no cost is removed |
-| CLOSURE_SCRIPT_CHECK `pass` → done directly (skip closer when formula satisfied) | The suite/commit duties would have no owner on the resume path; the mandatory closer visit is cheap insurance and keeps one uniform post-EXECUTE shape |
+
+| Alternative                                                                      | Rejection Reason                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Let EXECUTE run the closure audit itself                                         | Destroys the independence law (self-closing must stay structurally impossible); loses the issues→EXECUTE enforcement loop; executor-asserted completion is exactly what the gate exists to check |
+| Reorder to BUILD_VERIFY before CLOSURE_AUDIT (keep both steps)                   | Keeps 3 visits and the duplicate suite run; the audit would still need to re-run the suite to trust it, so no cost is removed                                                                    |
+| CLOSURE_SCRIPT_CHECK `pass` → done directly (skip closer when formula satisfied) | The suite/commit duties would have no owner on the resume path; the mandatory closer visit is cheap insurance and keeps one uniform post-EXECUTE shape                                           |

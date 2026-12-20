@@ -19,21 +19,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, markRaw, provide } from 'vue'
-import { VueFlow, type Node, type NodeMouseEvent } from '@vue-flow/core'
-import { Background } from '@vue-flow/background'
-import { Controls } from '@vue-flow/controls'
-import { MiniMap } from '@vue-flow/minimap'
+import { computed, markRaw, provide } from 'vue';
+import { VueFlow, type Node, type NodeMouseEvent } from '@vue-flow/core';
+import { Background } from '@vue-flow/background';
+import { Controls } from '@vue-flow/controls';
+import { MiniMap } from '@vue-flow/minimap';
 
-import '@vue-flow/core/dist/style.css'
-import '@vue-flow/core/dist/theme-default.css'
-import '@vue-flow/controls/dist/style.css'
-import '@vue-flow/minimap/dist/style.css'
+import '@vue-flow/core/dist/style.css';
+import '@vue-flow/core/dist/theme-default.css';
+import '@vue-flow/controls/dist/style.css';
+import '@vue-flow/minimap/dist/style.css';
 
-import FlowStepNode from './FlowStepNode.vue'
-import BundleEdge from './BundleEdge.vue'
-import { computeFlowLayout, type FlowNodeData } from './flowLayout'
-import type { InjectionMap } from '@/api'
+import FlowStepNode from './FlowStepNode.vue';
+import BundleEdge from './BundleEdge.vue';
+import { computeFlowLayout, type FlowNodeData } from './flowLayout';
+import type { InjectionMap } from '@/api';
 
 // State-machine graph view for a flow. Uses the vue-flow graph pattern
 // (dark canvas, minimap) driven by the injection map's steps + edges.
@@ -48,39 +48,39 @@ import type { InjectionMap } from '@/api'
 // REVIEW_PLANS → EXEC_PLANS via all_complete/some_failed/all_failed) are fanned
 // out by the custom `bundle` edge type — see BundleEdge.vue + flowLayout grouping.
 const props = defineProps<{
-  map: InjectionMap
-  selectedStep?: string | null
-  onViewPrompt?: (name: string) => void
-}>()
+  map: InjectionMap;
+  selectedStep?: string | null;
+  onViewPrompt?: (name: string) => void;
+}>();
 
 const emit = defineEmits<{
-  'select-step': [stepName: string]
-}>()
+  'select-step': [stepName: string];
+}>();
 
-const nodeTypes = { flowStep: markRaw(FlowStepNode) }
-const edgeTypes = { bundle: markRaw(BundleEdge) }
+const nodeTypes = { flowStep: markRaw(FlowStepNode) };
+const edgeTypes = { bundle: markRaw(BundleEdge) };
 
 const layout = computed(() =>
   computeFlowLayout(props.map.steps, props.map.edges || [], props.map.entry),
-)
-const nodes = computed(() => layout.value.nodes)
-const edges = computed(() => layout.value.edges)
+);
+const nodes = computed(() => layout.value.nodes);
+const edges = computed(() => layout.value.edges);
 
 // Forward prompt deep-links from the custom node (Vue Flow doesn't pass custom
 // props to node components, so this goes through provide/inject).
-provide('flowViewPrompt', (name: string) => props.onViewPrompt?.(name))
+provide('flowViewPrompt', (name: string) => props.onViewPrompt?.(name));
 
 function onNodeClick(evt: NodeMouseEvent): void {
   // Synthetic terminal nodes (done:*) have no injection detail — ignore.
-  if (evt.node.id.startsWith('done:')) return
-  emit('select-step', evt.node.id)
+  if (evt.node.id.startsWith('done:')) return;
+  emit('select-step', evt.node.id);
 }
 
 function miniMapNodeColor(n: Node<FlowNodeData>): string {
-  if (n.data?.isTerminal) return '#64748b'
-  if (n.data?.isEntry) return '#60a5fa'
-  if (n.data?.isSubflow) return '#38bdf8'
-  return '#475569'
+  if (n.data?.isTerminal) return '#64748b';
+  if (n.data?.isEntry) return '#60a5fa';
+  if (n.data?.isSubflow) return '#38bdf8';
+  return '#475569';
 }
 </script>
 

@@ -8,62 +8,55 @@
 // Polling is owned by the store (not the component) so the modal can re-render
 // on state changes; stopPolling() is called on component unmount.
 
-import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import {
-  postDraft,
-  getDraftJob,
-  type DraftState,
-  type DraftJobDetail,
-} from '@/api'
+import { defineStore } from 'pinia';
+import { computed, ref } from 'vue';
+import { postDraft, getDraftJob, type DraftState, type DraftJobDetail } from '@/api';
 
-const POLL_INTERVAL_MS = 5000
+const POLL_INTERVAL_MS = 5000;
 
-const TERMINAL_STATUSES = new Set(['completed', 'failed'])
+const TERMINAL_STATUSES = new Set(['completed', 'failed']);
 
 export const useDraftStore = defineStore('draft', () => {
-  const currentJobId = ref<string | null>(null)
-  const state = ref<DraftState | null>(null)
-  const logTail = ref<string | null>(null)
-  const error = ref<string | null>(null)
-  const submitting = ref(false)
-  let timer: ReturnType<typeof setInterval> | null = null
+  const currentJobId = ref<string | null>(null);
+  const state = ref<DraftState | null>(null);
+  const logTail = ref<string | null>(null);
+  const error = ref<string | null>(null);
+  const submitting = ref(false);
+  let timer: ReturnType<typeof setInterval> | null = null;
 
-  const status = computed(() => state.value?.status ?? null)
-  const isRunning = computed(() => status.value === 'running')
-  const isTerminal = computed(() =>
-    status.value != null && TERMINAL_STATUSES.has(status.value),
-  )
-  const isCompleted = computed(() => status.value === 'completed')
-  const isFailed = computed(() => status.value === 'failed')
+  const status = computed(() => state.value?.status ?? null);
+  const isRunning = computed(() => status.value === 'running');
+  const isTerminal = computed(() => status.value != null && TERMINAL_STATUSES.has(status.value));
+  const isCompleted = computed(() => status.value === 'completed');
+  const isFailed = computed(() => status.value === 'failed');
 
   function clear(): void {
-    currentJobId.value = null
-    state.value = null
-    logTail.value = null
-    error.value = null
+    currentJobId.value = null;
+    state.value = null;
+    logTail.value = null;
+    error.value = null;
   }
 
   function stopPolling(): void {
     if (timer) {
-      clearInterval(timer)
-      timer = null
+      clearInterval(timer);
+      timer = null;
     }
   }
 
   /** Fetch once immediately (used by startPolling + manual refresh). */
   async function pollOnce(jobId: string): Promise<void> {
     try {
-      const detail: DraftJobDetail = await getDraftJob(jobId)
-      state.value = detail.state
-      logTail.value = detail.logTail
+      const detail: DraftJobDetail = await getDraftJob(jobId);
+      state.value = detail.state;
+      logTail.value = detail.logTail;
       if (detail.state && TERMINAL_STATUSES.has(detail.state.status)) {
-        stopPolling()
+        stopPolling();
       }
     } catch (err: unknown) {
       // Keep the last-known state; surface the error for the UI. A transient
       // fetch failure does NOT stop polling (the job may still complete later).
-      error.value = err instanceof Error ? err.message : String(err)
+      error.value = err instanceof Error ? err.message : String(err);
     }
   }
 
@@ -72,15 +65,15 @@ export const useDraftStore = defineStore('draft', () => {
    * POLL_INTERVAL_MS until the job reaches completed/failed (or stopPolling).
    */
   function startPolling(jobId: string): void {
-    stopPolling()
-    currentJobId.value = jobId
-    error.value = null
-    void pollOnce(jobId)
+    stopPolling();
+    currentJobId.value = jobId;
+    error.value = null;
+    void pollOnce(jobId);
     timer = setInterval(() => {
       if (currentJobId.value && !isTerminal.value) {
-        void pollOnce(currentJobId.value)
+        void pollOnce(currentJobId.value);
       }
-    }, POLL_INTERVAL_MS)
+    }, POLL_INTERVAL_MS);
   }
 
   /**
@@ -96,24 +89,24 @@ export const useDraftStore = defineStore('draft', () => {
     desc: string,
     opts?: { flowHint?: string; targetFile?: string; skipBrief?: boolean },
   ): Promise<string> {
-    submitting.value = true
+    submitting.value = true;
     try {
-      clear()
-      const { jobId } = await postDraft(desc, opts)
+      clear();
+      const { jobId } = await postDraft(desc, opts);
       state.value = {
         status: 'running',
         desc,
         phase: opts?.skipBrief ? 'draft' : 'brief',
         flowHint: opts?.flowHint ?? null,
         targetFile: opts?.targetFile ?? null,
-      }
-      startPolling(jobId)
-      return jobId
+      };
+      startPolling(jobId);
+      return jobId;
     } catch (err: unknown) {
-      error.value = err instanceof Error ? err.message : String(err)
-      throw err
+      error.value = err instanceof Error ? err.message : String(err);
+      throw err;
     } finally {
-      submitting.value = false
+      submitting.value = false;
     }
   }
 
@@ -133,5 +126,5 @@ export const useDraftStore = defineStore('draft', () => {
     startPolling,
     submit,
     pollOnce,
-  }
-})
+  };
+});

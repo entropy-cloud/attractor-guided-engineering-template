@@ -49,12 +49,12 @@ placeholder page while all APIs keep working (FSD §8).
 
 ## Scripts
 
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Vite dev server (HMR) on `:5173`. |
-| `npm run build` | Type-check (`vue-tsc --noEmit`) + production build → `dist/`. |
-| `npm run typecheck` | Type-check only (no emit). |
-| `npm run preview` | Preview the production build locally. |
+| Script              | Description                                                   |
+| ------------------- | ------------------------------------------------------------- |
+| `npm run dev`       | Vite dev server (HMR) on `:5173`.                             |
+| `npm run build`     | Type-check (`vue-tsc --noEmit`) + production build → `dist/`. |
+| `npm run typecheck` | Type-check only (no emit).                                    |
+| `npm run preview`   | Preview the production build locally.                         |
 
 ## Directory structure
 

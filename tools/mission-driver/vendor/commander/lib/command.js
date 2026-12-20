@@ -63,14 +63,10 @@ export class Command extends EventEmitter {
       writeOut: (str) => process.stdout.write(str),
       writeErr: (str) => process.stderr.write(str),
       outputError: (str, write) => write(str),
-      getOutHelpWidth: () =>
-        process.stdout.isTTY ? process.stdout.columns : undefined,
-      getErrHelpWidth: () =>
-        process.stderr.isTTY ? process.stderr.columns : undefined,
-      getOutHasColors: () =>
-        useColor() ?? (process.stdout.isTTY && process.stdout.hasColors?.()),
-      getErrHasColors: () =>
-        useColor() ?? (process.stderr.isTTY && process.stderr.hasColors?.()),
+      getOutHelpWidth: () => (process.stdout.isTTY ? process.stdout.columns : undefined),
+      getErrHelpWidth: () => (process.stderr.isTTY ? process.stderr.columns : undefined),
+      getOutHasColors: () => useColor() ?? (process.stdout.isTTY && process.stdout.hasColors?.()),
+      getErrHasColors: () => useColor() ?? (process.stderr.isTTY && process.stderr.hasColors?.()),
       stripColor: (str) => stripVTControlCharacters(str),
     };
 
@@ -104,8 +100,7 @@ export class Command extends EventEmitter {
     this._helpConfiguration = sourceCommand._helpConfiguration;
     this._exitCallback = sourceCommand._exitCallback;
     this._storeOptionsAsProperties = sourceCommand._storeOptionsAsProperties;
-    this._combineFlagAndOptionalValue =
-      sourceCommand._combineFlagAndOptionalValue;
+    this._combineFlagAndOptionalValue = sourceCommand._combineFlagAndOptionalValue;
     this._allowExcessArguments = sourceCommand._allowExcessArguments;
     this._enablePositionalOptions = sourceCommand._enablePositionalOptions;
     this._showHelpAfterError = sourceCommand._showHelpAfterError;
@@ -376,9 +371,7 @@ export class Command extends EventEmitter {
   addArgument(argument) {
     const previousArgument = this.registeredArguments.slice(-1)[0];
     if (previousArgument?.variadic) {
-      throw new Error(
-        `only the last argument can be variadic '${previousArgument.name()}'`,
-      );
+      throw new Error(`only the last argument can be variadic '${previousArgument.name()}'`);
     }
     if (
       argument.required &&
@@ -464,9 +457,7 @@ export class Command extends EventEmitter {
   _getHelpCommand() {
     const hasImplicitHelpCommand =
       this._addImplicitHelpCommand ??
-      (this.commands.length &&
-        !this._actionHandler &&
-        !this._findCommand('help'));
+      (this.commands.length && !this._actionHandler && !this._findCommand('help'));
 
     if (hasImplicitHelpCommand) {
       if (this._helpCommand === undefined) {
@@ -623,9 +614,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       (option.long && this._findOption(option.long));
     if (matchingOption) {
       const matchingFlag =
-        option.long && this._findOption(option.long)
-          ? option.long
-          : option.short;
+        option.long && this._findOption(option.long) ? option.long : option.short;
       throw new Error(`Cannot add option '${option.flags}'${this._name && ` to command '${this._name}'`} due to conflicting flag '${matchingFlag}'
 -  already used by option '${matchingOption.flags}'`);
     }
@@ -647,15 +636,11 @@ Expecting one of '${allowedValues.join("', '")}'`);
       return [cmd.name()].concat(cmd.aliases());
     };
 
-    const alreadyUsed = knownBy(command).find((name) =>
-      this._findCommand(name),
-    );
+    const alreadyUsed = knownBy(command).find((name) => this._findCommand(name));
     if (alreadyUsed) {
       const existingCmd = knownBy(this._findCommand(alreadyUsed)).join('|');
       const newCmd = knownBy(command).join('|');
-      throw new Error(
-        `cannot add command '${newCmd}' as already have command '${existingCmd}'`,
-      );
+      throw new Error(`cannot add command '${newCmd}' as already have command '${existingCmd}'`);
     }
 
     this._initCommandGroup(command);
@@ -794,13 +779,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
    */
 
   requiredOption(flags, description, parseArg, defaultValue) {
-    return this._optionEx(
-      { mandatory: true },
-      flags,
-      description,
-      parseArg,
-      defaultValue,
-    );
+    return this._optionEx({ mandatory: true }, flags, description, parseArg, defaultValue);
   }
 
   /**
@@ -874,11 +853,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
    */
 
   _checkForBrokenPassThrough() {
-    if (
-      this.parent &&
-      this._passThroughOptions &&
-      !this.parent._enablePositionalOptions
-    ) {
+    if (this.parent && this._passThroughOptions && !this.parent._enablePositionalOptions) {
       throw new Error(
         `passThroughOptions cannot be used for '${this._name}' without turning on enablePositionalOptions for parent command(s)`,
       );
@@ -898,9 +873,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       throw new Error('call .storeOptionsAsProperties() before adding options');
     }
     if (Object.keys(this._optionValues).length) {
-      throw new Error(
-        'call .storeOptionsAsProperties() before setting option values',
-      );
+      throw new Error('call .storeOptionsAsProperties() before setting option values');
     }
     this._storeOptionsAsProperties = !!storeAsProperties;
     return this;
@@ -1042,14 +1015,11 @@ Expecting one of '${allowedValues.join("', '")}'`);
         userArgs = argv.slice(1);
         break;
       default:
-        throw new Error(
-          `unexpected parse option { from: '${parseOptions.from}' }`,
-        );
+        throw new Error(`unexpected parse option { from: '${parseOptions.from}' }`);
     }
 
     // Find default name for program from arguments.
-    if (!this._name && this._scriptPath)
-      this.nameFromFilename(this._scriptPath);
+    if (!this._name && this._scriptPath) this.nameFromFilename(this._scriptPath);
     this._name = this._name || 'program';
 
     return userArgs;
@@ -1131,11 +1101,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
           // check for lone negated option: --no-foo without a --foo option
           const positiveLongFlag = option.long.replace(/^--no-/, '--');
           if (!this._findOption(positiveLongFlag)) {
-            this.setOptionValueWithSource(
-              option.attributeName(),
-              true,
-              'default',
-            );
+            this.setOptionValueWithSource(option.attributeName(), true, 'default');
           }
         });
 
@@ -1225,9 +1191,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       if (sourceExt.includes(path.extname(baseName))) return undefined;
 
       // Try all the extensions.
-      const foundExt = sourceExt.find((ext) =>
-        fs.existsSync(`${localBin}${ext}`),
-      );
+      const foundExt = sourceExt.find((ext) => fs.existsSync(`${localBin}${ext}`));
       if (foundExt) return `${localBin}${foundExt}`;
 
       return undefined;
@@ -1238,8 +1202,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
     this._checkForConflictingOptions();
 
     // executableFile and executableDir might be full path, or just a name
-    let executableFile =
-      subcommand._executableFile || `${this._name}-${subcommand._name}`;
+    let executableFile = subcommand._executableFile || `${this._name}-${subcommand._name}`;
     let executableDir = this._executableDir || '';
     if (this._scriptPath) {
       let resolvedScriptPath; // resolve possible symlink for installed npm binary
@@ -1248,10 +1211,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       } catch {
         resolvedScriptPath = this._scriptPath;
       }
-      executableDir = path.resolve(
-        path.dirname(resolvedScriptPath),
-        executableDir,
-      );
+      executableDir = path.resolve(path.dirname(resolvedScriptPath), executableDir);
     }
 
     // Look for a local file in preference to a command in PATH.
@@ -1260,15 +1220,9 @@ Expecting one of '${allowedValues.join("', '")}'`);
 
       // Legacy search using prefix of script name instead of command name
       if (!localFile && !subcommand._executableFile && this._scriptPath) {
-        const legacyName = path.basename(
-          this._scriptPath,
-          path.extname(this._scriptPath),
-        );
+        const legacyName = path.basename(this._scriptPath, path.extname(this._scriptPath));
         if (legacyName !== this._name) {
-          localFile = findFile(
-            executableDir,
-            `${legacyName}-${subcommand._name}`,
-          );
+          localFile = findFile(executableDir, `${legacyName}-${subcommand._name}`);
         }
       }
       executableFile = localFile || executableFile;
@@ -1288,11 +1242,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
         proc = childProcess.spawn(executableFile, args, { stdio: 'inherit' });
       }
     } else {
-      this._checkForMissingExecutable(
-        executableFile,
-        executableDir,
-        subcommand._name,
-      );
+      this._checkForMissingExecutable(executableFile, executableDir, subcommand._name);
       args.unshift(executableFile);
       // add executable arguments to spawn
       args = incrementNodeInspectorPort(process.execArgv).concat(args);
@@ -1319,23 +1269,13 @@ Expecting one of '${allowedValues.join("', '")}'`);
       if (!exitCallback) {
         process.exit(code);
       } else {
-        exitCallback(
-          new CommanderError(
-            code,
-            'commander.executeSubCommandAsync',
-            '(close)',
-          ),
-        );
+        exitCallback(new CommanderError(code, 'commander.executeSubCommandAsync', '(close)'));
       }
     });
     proc.on('error', (err) => {
       // @ts-ignore: because err.code is an unknown property
       if (err.code === 'ENOENT') {
-        this._checkForMissingExecutable(
-          executableFile,
-          executableDir,
-          subcommand._name,
-        );
+        this._checkForMissingExecutable(executableFile, executableDir, subcommand._name);
         // @ts-ignore: because err.code is an unknown property
       } else if (err.code === 'EACCES') {
         throw new Error(`'${executableFile}' not executable`);
@@ -1343,11 +1283,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       if (!exitCallback) {
         process.exit(1);
       } else {
-        const wrappedError = new CommanderError(
-          1,
-          'commander.executeSubCommandAsync',
-          '(error)',
-        );
+        const wrappedError = new CommanderError(1, 'commander.executeSubCommandAsync', '(error)');
         wrappedError.nestedError = err;
         exitCallback(wrappedError);
       }
@@ -1367,11 +1303,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
 
     subCommand._prepareForParse();
     let promiseChain;
-    promiseChain = this._chainOrCallSubCommandHook(
-      promiseChain,
-      subCommand,
-      'preSubcommand',
-    );
+    promiseChain = this._chainOrCallSubCommandHook(promiseChain, subCommand, 'preSubcommand');
     promiseChain = this._chainOrCall(promiseChain, () => {
       if (subCommand._executableHandler) {
         this._executeSubCommand(subCommand, operands.concat(unknown));
@@ -1443,12 +1375,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       let parsedValue = value;
       if (value !== null && argument.parseArg) {
         const invalidValueMessage = `error: command-argument value '${value}' is invalid for argument '${argument.name()}'.`;
-        parsedValue = this._callParseArg(
-          argument,
-          value,
-          previous,
-          invalidValueMessage,
-        );
+        parsedValue = this._callParseArg(argument, value, previous, invalidValueMessage);
       }
       return parsedValue;
     };
@@ -1570,19 +1497,12 @@ Expecting one of '${allowedValues.join("', '")}'`);
     if (operands && this._findCommand(operands[0])) {
       return this._dispatchSubcommand(operands[0], operands.slice(1), unknown);
     }
-    if (
-      this._getHelpCommand() &&
-      operands[0] === this._getHelpCommand().name()
-    ) {
+    if (this._getHelpCommand() && operands[0] === this._getHelpCommand().name()) {
       return this._dispatchHelpCommand(operands[1]);
     }
     if (this._defaultCommandName) {
       this._outputHelpIfRequested(unknown); // Run the help for default command from parent rather than passing to default command
-      return this._dispatchSubcommand(
-        this._defaultCommandName,
-        operands,
-        unknown,
-      );
+      return this._dispatchSubcommand(this._defaultCommandName, operands, unknown);
     }
     if (
       this.commands.length &&
@@ -1612,9 +1532,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
 
       let promiseChain;
       promiseChain = this._chainOrCallHooks(promiseChain, 'preAction');
-      promiseChain = this._chainOrCall(promiseChain, () =>
-        this._actionHandler(this.processedArgs),
-      );
+      promiseChain = this._chainOrCall(promiseChain, () => this._actionHandler(this.processedArgs));
       if (this.parent) {
         promiseChain = this._chainOrCall(promiseChain, () => {
           this.parent.emit(commandEvent, operands, unknown); // legacy
@@ -1660,9 +1578,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
    */
   _findCommand(name) {
     if (!name) return undefined;
-    return this.commands.find(
-      (cmd) => cmd._name === name || cmd._aliases.includes(name),
-    );
+    return this.commands.find((cmd) => cmd._name === name || cmd._aliases.includes(name));
   }
 
   /**
@@ -1688,10 +1604,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
     // Walk up hierarchy so can call in subcommand after checking for displaying help.
     this._getCommandAndAncestors().forEach((cmd) => {
       cmd.options.forEach((anOption) => {
-        if (
-          anOption.mandatory &&
-          cmd.getOptionValue(anOption.attributeName()) === undefined
-        ) {
+        if (anOption.mandatory && cmd.getOptionValue(anOption.attributeName()) === undefined) {
           cmd.missingMandatoryOptionValue(anOption);
         }
       });
@@ -1771,9 +1684,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       if (!/^-(\d+|\d*\.\d+)(e[+-]?\d+)?$/.test(arg)) return false;
       // negative number is ok unless digit used as an option in command hierarchy
       return !this._getCommandAndAncestors().some((cmd) =>
-        cmd.options
-          .map((opt) => opt.short)
-          .some((short) => /^-\d$/.test(short)),
+        cmd.options.map((opt) => opt.short).some((short) => /^-\d$/.test(short)),
       );
     };
 
@@ -1792,10 +1703,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
         break;
       }
 
-      if (
-        activeVariadicOption &&
-        (!maybeOption(arg) || negativeNumberArg(arg))
-      ) {
+      if (activeVariadicOption && (!maybeOption(arg) || negativeNumberArg(arg))) {
         this.emit(`option:${activeVariadicOption.name()}`, arg);
         continue;
       }
@@ -1812,10 +1720,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
           } else if (option.optional) {
             let value = null;
             // historical behaviour is optional value is following arg unless an option
-            if (
-              i < args.length &&
-              (!maybeOption(args[i]) || negativeNumberArg(args[i]))
-            ) {
+            if (i < args.length && (!maybeOption(args[i]) || negativeNumberArg(args[i]))) {
               value = args[i++];
             }
             this.emit(`option:${option.name()}`, value);
@@ -1832,10 +1737,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       if (arg.length > 2 && arg[0] === '-' && arg[1] !== '-') {
         const option = this._findOption(`-${arg[1]}`);
         if (option) {
-          if (
-            option.required ||
-            (option.optional && this._combineFlagAndOptionalValue)
-          ) {
+          if (option.required || (option.optional && this._combineFlagAndOptionalValue)) {
             // option with value following in same argument
             this.emit(`option:${option.name()}`, arg.slice(2));
           } else {
@@ -1881,10 +1783,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
           operands.push(arg);
           unknown.push(...args.slice(i));
           break;
-        } else if (
-          this._getHelpCommand() &&
-          arg === this._getHelpCommand().name()
-        ) {
+        } else if (this._getHelpCommand() && arg === this._getHelpCommand().name()) {
           operands.push(arg, ...args.slice(i));
           break;
         } else if (this._defaultCommandName) {
@@ -1919,8 +1818,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
 
       for (let i = 0; i < len; i++) {
         const key = this.options[i].attributeName();
-        result[key] =
-          key === this._versionOptionName ? this._version : this[key];
+        result[key] = key === this._versionOptionName ? this._version : this[key];
       }
       return result;
     }
@@ -1951,10 +1849,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
    */
   error(message, errorOptions) {
     // output handling
-    this._outputConfiguration.outputError(
-      `${message}\n`,
-      this._outputConfiguration.writeErr,
-    );
+    this._outputConfiguration.outputError(`${message}\n`, this._outputConfiguration.writeErr);
     if (typeof this._showHelpAfterError === 'string') {
       this._outputConfiguration.writeErr(`${this._showHelpAfterError}\n`);
     } else if (this._showHelpAfterError) {
@@ -1982,9 +1877,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
         // Priority check. Do not overwrite cli or options from unknown source (client-code).
         if (
           this.getOptionValue(optionKey) === undefined ||
-          ['default', 'config', 'env'].includes(
-            this.getOptionValueSource(optionKey),
-          )
+          ['default', 'config', 'env'].includes(this.getOptionValueSource(optionKey))
         ) {
           if (option.required || option.optional) {
             // option can take a value
@@ -2018,20 +1911,13 @@ Expecting one of '${allowedValues.join("', '")}'`);
         (option) =>
           option.implied !== undefined &&
           hasCustomOptionValue(option.attributeName()) &&
-          dualHelper.valueFromOption(
-            this.getOptionValue(option.attributeName()),
-            option,
-          ),
+          dualHelper.valueFromOption(this.getOptionValue(option.attributeName()), option),
       )
       .forEach((option) => {
         Object.keys(option.implied)
           .filter((impliedKey) => !hasCustomOptionValue(impliedKey))
           .forEach((impliedKey) => {
-            this.setOptionValueWithSource(
-              impliedKey,
-              option.implied[impliedKey],
-              'implied',
-            );
+            this.setOptionValueWithSource(impliedKey, option.implied[impliedKey], 'implied');
           });
       });
   }
@@ -2094,8 +1980,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       if (
         negativeOption &&
         ((negativeOption.presetArg === undefined && optionValue === false) ||
-          (negativeOption.presetArg !== undefined &&
-            optionValue === negativeOption.presetArg))
+          (negativeOption.presetArg !== undefined && optionValue === negativeOption.presetArg))
       ) {
         return negativeOption;
       }
@@ -2230,8 +2115,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
    * @return {(string|Command)}
    */
   description(str, argsDescription) {
-    if (str === undefined && argsDescription === undefined)
-      return this._description;
+    if (str === undefined && argsDescription === undefined) return this._description;
     this._description = str;
     if (argsDescription) {
       this._argsDescription = argsDescription;
@@ -2266,22 +2150,16 @@ Expecting one of '${allowedValues.join("', '")}'`);
     /** @type {Command} */
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     let command = this;
-    if (
-      this.commands.length !== 0 &&
-      this.commands[this.commands.length - 1]._executableHandler
-    ) {
+    if (this.commands.length !== 0 && this.commands[this.commands.length - 1]._executableHandler) {
       // assume adding alias for last added executable subcommand, rather than this
       command = this.commands[this.commands.length - 1];
     }
 
-    if (alias === command._name)
-      throw new Error("Command alias can't be the same as its name");
+    if (alias === command._name) throw new Error("Command alias can't be the same as its name");
     const matchingCommand = this.parent?._findCommand(alias);
     if (matchingCommand) {
       // c.f. _registerCommand
-      const existingCmd = [matchingCommand.name()]
-        .concat(matchingCommand.aliases())
-        .join('|');
+      const existingCmd = [matchingCommand.name()].concat(matchingCommand.aliases()).join('|');
       throw new Error(
         `cannot add alias '${alias}' to command '${this.name()}' as already have command '${existingCmd}'`,
       );
@@ -2413,8 +2291,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
    * @private
    */
   _initCommandGroup(cmd) {
-    if (this._defaultCommandGroup && !cmd.helpGroup())
-      cmd.helpGroup(this._defaultCommandGroup);
+    if (this._defaultCommandGroup && !cmd.helpGroup()) cmd.helpGroup(this._defaultCommandGroup);
   }
 
   /**
@@ -2539,10 +2416,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
     let helpInformation = this.helpInformation({ error: outputContext.error });
     if (deprecatedCallback) {
       helpInformation = deprecatedCallback(helpInformation);
-      if (
-        typeof helpInformation !== 'string' &&
-        !Buffer.isBuffer(helpInformation)
-      ) {
+      if (typeof helpInformation !== 'string' && !Buffer.isBuffer(helpInformation)) {
         throw new Error('outputHelp callback must return a string or a Buffer');
       }
     }
@@ -2552,9 +2426,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
       this.emit(this._getHelpOption().long); // deprecated
     }
     this.emit('afterHelp', eventContext);
-    this._getCommandAndAncestors().forEach((command) =>
-      command.emit('afterAllHelp', eventContext),
-    );
+    this._getCommandAndAncestors().forEach((command) => command.emit('afterAllHelp', eventContext));
   }
 
   /**
@@ -2732,9 +2604,7 @@ function incrementNodeInspectorPort(args) {
     if ((match = arg.match(/^(--inspect(-brk)?)$/)) !== null) {
       // e.g. --inspect
       debugOption = match[1];
-    } else if (
-      (match = arg.match(/^(--inspect(-brk|-port)?)=([^:]+)$/)) !== null
-    ) {
+    } else if ((match = arg.match(/^(--inspect(-brk|-port)?)=([^:]+)$/)) !== null) {
       debugOption = match[1];
       if (/^\d+$/.test(match[3])) {
         // e.g. --inspect=1234
@@ -2743,9 +2613,7 @@ function incrementNodeInspectorPort(args) {
         // e.g. --inspect=localhost
         debugHost = match[3];
       }
-    } else if (
-      (match = arg.match(/^(--inspect(-brk|-port)?)=([^:]+):(\d+)$/)) !== null
-    ) {
+    } else if ((match = arg.match(/^(--inspect(-brk|-port)?)=([^:]+):(\d+)$/)) !== null) {
       // e.g. --inspect=localhost:1234
       debugOption = match[1];
       debugHost = match[3];
@@ -2784,7 +2652,6 @@ export function useColor() {
     process.env.FORCE_COLOR === 'false'
   )
     return false;
-  if (process.env.FORCE_COLOR || process.env.CLICOLOR_FORCE !== undefined)
-    return true;
+  if (process.env.FORCE_COLOR || process.env.CLICOLOR_FORCE !== undefined) return true;
   return undefined;
 }

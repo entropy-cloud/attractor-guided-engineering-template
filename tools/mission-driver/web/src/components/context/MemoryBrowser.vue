@@ -4,20 +4,14 @@
       <n-alert v-if="error" type="error" :title="error" style="margin-bottom: 12px" />
       <n-layout has-sider style="height: 70vh">
         <!-- Left: store / file tree -->
-        <n-layout-sider
-          bordered
-          :width="240"
-          content-style="padding: 8px; overflow: auto"
-        >
-          <div
-            v-for="store in stores"
-            :key="store.store"
-            class="store-group"
-          >
+        <n-layout-sider bordered :width="240" content-style="padding: 8px; overflow: auto">
+          <div v-for="store in stores" :key="store.store" class="store-group">
             <div class="store-head" @click="toggleStore(store.store)">
               <n-icon :component="store.open ? ChevronDown : ChevronForward" size="14" />
               <n-text class="store-label">{{ store.store }}</n-text>
-              <n-text depth="3" class="store-count">{{ store.exists ? store.files.length : 0 }}</n-text>
+              <n-text depth="3" class="store-count">{{
+                store.exists ? store.files.length : 0
+              }}</n-text>
             </div>
             <template v-if="store.open">
               <div v-if="store.indexSummary" class="store-meta">
@@ -51,18 +45,18 @@
         <!-- Right: preview / edit -->
         <n-layout-content content-style="padding: 12px 16px; overflow: auto">
           <template v-if="!selectedKey">
-            <n-empty description="Select a memory file to preview or edit." style="padding: 48px 0" />
+            <n-empty
+              description="Select a memory file to preview or edit."
+              style="padding: 48px 0"
+            />
           </template>
           <template v-else>
             <div class="detail-head">
-              <n-text class="detail-title"><code>{{ selectedKey }}</code></n-text>
+              <n-text class="detail-title"
+                ><code>{{ selectedKey }}</code></n-text
+              >
               <div class="detail-actions">
-                <n-button
-                  v-if="!editing"
-                  size="small"
-                  secondary
-                  @click="startEdit"
-                >
+                <n-button v-if="!editing" size="small" secondary @click="startEdit">
                   Edit
                 </n-button>
                 <template v-else>
@@ -104,118 +98,118 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import { ChevronDown, ChevronForward } from '@vicons/ionicons5'
-import { useMessage } from 'naive-ui'
-import { getMemoryStores, getMemoryFile, putMemoryFile } from '@/api'
-import type { MemoryStore } from '@/api'
+import { ref, watch, onMounted } from 'vue';
+import { ChevronDown, ChevronForward } from '@vicons/ionicons5';
+import { useMessage } from 'naive-ui';
+import { getMemoryStores, getMemoryFile, putMemoryFile } from '@/api';
+import type { MemoryStore } from '@/api';
 
 interface UiStore extends MemoryStore {
-  open: boolean
+  open: boolean;
 }
 
 // Optional deep-link hint from the Flow Injection Map: { store, file, n }. An
 // empty store means "the target is module-scoped but the module can't be known
 // statically" — we just ensure the panel is loaded so the user can pick.
-const props = defineProps<{ selectHint?: { store: string; file: string; n: number } | null }>()
+const props = defineProps<{ selectHint?: { store: string; file: string; n: number } | null }>();
 
-const loading = ref(false)
-const error = ref<string | null>(null)
-const stores = ref<UiStore[]>([])
-const selectedKey = ref<string | null>(null)
-const content = ref<string>('')
-const editing = ref(false)
-const draft = ref<string>('')
-const saving = ref(false)
-const runWarning = ref<string | null>(null)
-const message = useMessage()
+const loading = ref(false);
+const error = ref<string | null>(null);
+const stores = ref<UiStore[]>([]);
+const selectedKey = ref<string | null>(null);
+const content = ref<string>('');
+const editing = ref(false);
+const draft = ref<string>('');
+const saving = ref(false);
+const runWarning = ref<string | null>(null);
+const message = useMessage();
 
-let currentStore = ''
-let currentFile = ''
+let currentStore = '';
+let currentFile = '';
 
 function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes}B`
-  return `${(bytes / 1024).toFixed(1)}KB`
+  if (bytes < 1024) return `${bytes}B`;
+  return `${(bytes / 1024).toFixed(1)}KB`;
 }
 
 function toggleStore(name: string) {
-  const s = stores.value.find((x) => x.store === name)
-  if (s) s.open = !s.open
+  const s = stores.value.find((x) => x.store === name);
+  if (s) s.open = !s.open;
 }
 
 async function loadStores() {
-  loading.value = true
-  error.value = null
+  loading.value = true;
+  error.value = null;
   try {
-    const { stores: list } = await getMemoryStores()
+    const { stores: list } = await getMemoryStores();
     // Default-open the self store (most commonly browsed).
-    stores.value = list.map((s) => ({ ...s, open: s.store === 'self' }) as UiStore)
+    stores.value = list.map((s) => ({ ...s, open: s.store === 'self' }) as UiStore);
   } catch (e) {
-    error.value = String((e as Error).message || e)
+    error.value = String((e as Error).message || e);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function selectFile(store: string, file: string) {
-  currentStore = store
-  currentFile = file
-  selectedKey.value = `${store}/${file}`
-  editing.value = false
-  draft.value = ''
-  runWarning.value = null
-  error.value = null
+  currentStore = store;
+  currentFile = file;
+  selectedKey.value = `${store}/${file}`;
+  editing.value = false;
+  draft.value = '';
+  runWarning.value = null;
+  error.value = null;
   try {
-    const res = await getMemoryFile(store, file)
-    content.value = res.content
+    const res = await getMemoryFile(store, file);
+    content.value = res.content;
   } catch (e) {
-    content.value = ''
-    error.value = String((e as Error).message || e)
+    content.value = '';
+    error.value = String((e as Error).message || e);
   }
 }
 
 function startEdit() {
-  draft.value = content.value
-  editing.value = true
+  draft.value = content.value;
+  editing.value = true;
 }
 
 function cancelEdit() {
-  editing.value = false
-  draft.value = ''
+  editing.value = false;
+  draft.value = '';
 }
 
 async function save() {
-  if (!draft.value.trim()) return
-  saving.value = true
-  runWarning.value = null
+  if (!draft.value.trim()) return;
+  saving.value = true;
+  runWarning.value = null;
   try {
-    const res = await putMemoryFile(currentStore, currentFile, draft.value)
-    content.value = draft.value
-    editing.value = false
-    if (res.warning) runWarning.value = res.warning
-    message.success(`Saved ${currentStore}/${currentFile}`)
+    const res = await putMemoryFile(currentStore, currentFile, draft.value);
+    content.value = draft.value;
+    editing.value = false;
+    if (res.warning) runWarning.value = res.warning;
+    message.success(`Saved ${currentStore}/${currentFile}`);
     // Refresh store sizes (file may have grown).
-    await loadStores()
+    await loadStores();
   } catch (e) {
-    message.error(`Save failed: ${(e as Error).message}`)
+    message.error(`Save failed: ${(e as Error).message}`);
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 
 onMounted(async () => {
-  await loadStores()
+  await loadStores();
   // Pick up a pending hint set before this panel mounted (n-tabs default
   // display-directive='if' → fresh mount on tab switch → non-immediate watch
   // won't fire). Mirrors the PromptLibrary deep-link fix.
-  const hint = props.selectHint
+  const hint = props.selectHint;
   if (hint) {
-    if (!hint.store) return
-    const s = stores.value.find((x) => x.store === hint.store)
-    if (s) s.open = true
-    if (hint.file) await selectFile(hint.store, hint.file)
+    if (!hint.store) return;
+    const s = stores.value.find((x) => x.store === hint.store);
+    if (s) s.open = true;
+    if (hint.file) await selectFile(hint.store, hint.file);
   }
-})
+});
 
 // React to subsequent deep-link hints while already mounted. Opens the target
 // store and selects the file. An empty store (moduleMemoryIndex — module
@@ -224,14 +218,14 @@ onMounted(async () => {
 watch(
   () => props.selectHint,
   async (hint) => {
-    if (!hint) return
-    if (!stores.value.length) await loadStores()
-    if (!hint.store) return
-    const s = stores.value.find((x) => x.store === hint.store)
-    if (s) s.open = true
-    if (hint.file) await selectFile(hint.store, hint.file)
+    if (!hint) return;
+    if (!stores.value.length) await loadStores();
+    if (!hint.store) return;
+    const s = stores.value.find((x) => x.store === hint.store);
+    if (s) s.open = true;
+    if (hint.file) await selectFile(hint.store, hint.file);
   },
-)
+);
 </script>
 
 <style scoped>

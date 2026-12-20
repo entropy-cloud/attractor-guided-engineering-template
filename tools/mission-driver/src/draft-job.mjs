@@ -14,17 +14,10 @@
  * 零 npm 依赖（仅 node:fs / node:path / node:child_process）。
  */
 
-import {
-  mkdirSync,
-  writeFileSync,
-  readFileSync,
-  existsSync,
-  readdirSync,
-  statSync,
-} from "node:fs";
-import { resolve, basename, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { getSpawner, __setSpawnerForTest } from "./spawner.mjs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { resolve, basename, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getSpawner, __setSpawnerForTest } from './spawner.mjs';
 
 // Re-export the shared testability seam so draft-job.test.js can inject a fake
 // spawner directly (mirrors monitor.js). ONE seam covers both the run-launch
@@ -38,7 +31,7 @@ export { __setSpawnerForTest };
 // monitor.js → draft-job.mjs reference chain is unchanged. No cycle: the
 // orchestrator import graph never touches draft-job.mjs / spawner.mjs /
 // monitor.js.
-export { validateDraftDesc } from "./orchestrator.js";
+export { validateDraftDesc } from './orchestrator.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -54,7 +47,7 @@ const LOG_TAIL_LINES = 200;
  * keeps the `draft-` prefix / `-mission-draft` suffix that listDraftJobs keys on.
  */
 function tsForJobId(now = new Date()) {
-  const pad = (n, w = 2) => String(n).padStart(w, "0");
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
   return (
     `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-` +
     `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-` +
@@ -74,9 +67,16 @@ function tsForJobId(now = new Date()) {
  * @param {boolean} [opts.skipBrief]      可选：跳过 brief 阶段，直接 draft（向后兼容）
  * @returns {{ jobId: string, pid: number|null, jobDir: string }}
  */
-export function startDraftJob({ projectRoot, desc, draftJobDir, flowHint, targetFile, skipBrief } = {}) {
+export function startDraftJob({
+  projectRoot,
+  desc,
+  draftJobDir,
+  flowHint,
+  targetFile,
+  skipBrief,
+} = {}) {
   let jobId = `draft-${tsForJobId()}-mission-draft`;
-  let jobDir = draftJobDir || resolve(projectRoot, "_tmp", jobId);
+  let jobDir = draftJobDir || resolve(projectRoot, '_tmp', jobId);
   // Same-millisecond double-submit guard: two startDraftJob calls within one ms
   // produce identical ms-precision jobIds and the second jobDir silently
   // overwrites the first (listDraftJobs then undercounts). Retry with a random
@@ -85,24 +85,24 @@ export function startDraftJob({ projectRoot, desc, draftJobDir, flowHint, target
   // caller-managed (test) semantics untouched.
   while (!draftJobDir && existsSync(jobDir)) {
     jobId = `draft-${tsForJobId()}-${Math.random().toString(36).slice(2, 6)}-mission-draft`;
-    jobDir = resolve(projectRoot, "_tmp", jobId);
+    jobDir = resolve(projectRoot, '_tmp', jobId);
   }
   mkdirSync(jobDir, { recursive: true });
 
   const startedAt = new Date().toISOString();
   const state = {
     jobId,
-    status: "running",
+    status: 'running',
     startedAt,
     desc,
     // mdo-4 P2: phase starts at "brief" (two-stage) unless skipBrief collapses
     // to the legacy single "draft" stage. flowHint/targetFile are surfaced so
     // the wizard can display what was submitted.
-    phase: skipBrief ? "draft" : "brief",
+    phase: skipBrief ? 'draft' : 'brief',
     flowHint: flowHint || null,
     targetFile: targetFile || null,
   };
-  writeFileSync(resolve(jobDir, "draft-state.json"), JSON.stringify(state, null, 2));
+  writeFileSync(resolve(jobDir, 'draft-state.json'), JSON.stringify(state, null, 2));
 
   // Spawn `node main.js draft <desc> --draft-job-dir <jobDir> [...]` detached so
   // the draft outlives the monitor process. process.execPath = current node
@@ -110,19 +110,20 @@ export function startDraftJob({ projectRoot, desc, draftJobDir, flowHint, target
   // + log. mdo-4 P2: conditionally append --flow-hint / --target-file / --skip-brief
   // so cmdDraftMission receives the wizard's selections (argv is explicit + testable,
   // mirroring the existing --draft-job-dir pattern).
-  const mainJsPath = resolve(__dirname, "main.js");
-  const argv = [mainJsPath, "draft", desc, "--draft-job-dir", jobDir];
-  if (flowHint) argv.push("--flow-hint", flowHint);
-  if (targetFile) argv.push("--target-file", targetFile);
-  if (skipBrief) argv.push("--skip-brief");
-  const child = getSpawner()(
-    process.execPath,
-    argv,
-    { shell: false, detached: true, stdio: "ignore", windowsHide: true },
-  );
+  const mainJsPath = resolve(__dirname, 'main.js');
+  const argv = [mainJsPath, 'draft', desc, '--draft-job-dir', jobDir];
+  if (flowHint) argv.push('--flow-hint', flowHint);
+  if (targetFile) argv.push('--target-file', targetFile);
+  if (skipBrief) argv.push('--skip-brief');
+  const child = getSpawner()(process.execPath, argv, {
+    shell: false,
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
   child.unref();
 
-  return { jobId, pid: typeof child.pid === "number" ? child.pid : null, jobDir };
+  return { jobId, pid: typeof child.pid === 'number' ? child.pid : null, jobDir };
 }
 
 /**
@@ -132,8 +133,8 @@ export function startDraftJob({ projectRoot, desc, draftJobDir, flowHint, target
  */
 function resolveJobDir(projectRoot, jobId) {
   const safe = basename(jobId);
-  if (!safe || safe === "." || safe === ".." || safe.includes("..")) return null;
-  const candidate = resolve(projectRoot, "_tmp", safe);
+  if (!safe || safe === '.' || safe === '..' || safe.includes('..')) return null;
+  const candidate = resolve(projectRoot, '_tmp', safe);
   if (existsSync(candidate) && statSync(candidate).isDirectory()) return candidate;
   return null;
 }
@@ -151,10 +152,10 @@ export function readDraftJob(projectRoot, jobId) {
   if (!jobDir) return { state: null, logTail: null, jobId: basename(jobId) };
 
   let state = null;
-  const stateFile = resolve(jobDir, "draft-state.json");
+  const stateFile = resolve(jobDir, 'draft-state.json');
   if (existsSync(stateFile)) {
     try {
-      state = JSON.parse(readFileSync(stateFile, "utf8"));
+      state = JSON.parse(readFileSync(stateFile, 'utf8'));
     } catch {
       state = null;
     }
@@ -164,17 +165,16 @@ export function readDraftJob(projectRoot, jobId) {
   // draftMission branch → logFile = runDir/mission-draft.log). Prefer the real
   // artifact name; fall back to the shorthand `draft.log` for robustness.
   let logTail = null;
-  const logFile =
-    existsSync(resolve(jobDir, "mission-draft.log"))
-      ? resolve(jobDir, "mission-draft.log")
-      : existsSync(resolve(jobDir, "draft.log"))
-        ? resolve(jobDir, "draft.log")
-        : null;
+  const logFile = existsSync(resolve(jobDir, 'mission-draft.log'))
+    ? resolve(jobDir, 'mission-draft.log')
+    : existsSync(resolve(jobDir, 'draft.log'))
+      ? resolve(jobDir, 'draft.log')
+      : null;
   if (logFile) {
     try {
-      const content = readFileSync(logFile, "utf8");
+      const content = readFileSync(logFile, 'utf8');
       const lines = content.split(/\r?\n/);
-      logTail = lines.slice(Math.max(0, lines.length - LOG_TAIL_LINES)).join("\n");
+      logTail = lines.slice(Math.max(0, lines.length - LOG_TAIL_LINES)).join('\n');
     } catch {
       logTail = null;
     }
@@ -191,11 +191,13 @@ export function readDraftJob(projectRoot, jobId) {
  * @returns {{ jobs: Array<{ jobId: string, status: string, startedAt: string|null, desc: string|null, mtime: number }> }}
  */
 export function listDraftJobs(projectRoot, limit = 9) {
-  const tmpDir = resolve(projectRoot, "_tmp");
+  const tmpDir = resolve(projectRoot, '_tmp');
   if (!existsSync(tmpDir)) return { jobs: [] };
   let names;
   try {
-    names = readdirSync(tmpDir).filter((f) => f.startsWith("draft-") && f.endsWith("-mission-draft"));
+    names = readdirSync(tmpDir).filter(
+      (f) => f.startsWith('draft-') && f.endsWith('-mission-draft'),
+    );
   } catch {
     return { jobs: [] };
   }
@@ -209,12 +211,12 @@ export function listDraftJobs(projectRoot, limit = 9) {
         mtime = 0;
       }
       // Surface lightweight summary fields; full state via readDraftJob.
-      let status = "unknown";
+      let status = 'unknown';
       let startedAt = null;
       let desc = null;
       try {
-        const st = JSON.parse(readFileSync(resolve(dir, "draft-state.json"), "utf8"));
-        status = st.status || "unknown";
+        const st = JSON.parse(readFileSync(resolve(dir, 'draft-state.json'), 'utf8'));
+        status = st.status || 'unknown';
         startedAt = st.startedAt || null;
         desc = st.desc || null;
       } catch {

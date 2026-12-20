@@ -9,14 +9,14 @@ The mission driver is an **AI development loop engine**. It reads a **mission** 
 
 Generality is **layered**, not absolute:
 
-| Layer | Generality | Notes |
-|-------|-----------|-------|
-| `engine.js` (flow state machine) | **Fully generic** | Runs any flow definition, zero project assumptions, this design does not change it |
-| `plan-check.mjs` (plan format validation) | **Fully generic** | Fixed contract, validates any project's plans against the plan guide |
-| `flow-loader.js` (plans scanning) | **Config-driven** | Plans directory comes from mission.json, no longer hardcoded |
-| `config.js` (reads mission) | **Config-driven** | Reads mission.json, provides paths/commands |
-| `flows/*.json` (development loop flow) | **Generic flow** | CHECK->EXEC_PLANS->DRAFT_PLANS->REVIEW_PLANS->AUDIT is a universal development loop |
-| `prompts/*.md` (AI instructions) | **Semi-generic** | Paths/commands use mission.json variables; but audit/commit still contain project semantics, need adaptation during mission-draft |
+| Layer                                     | Generality        | Notes                                                                                                                             |
+| ----------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `engine.js` (flow state machine)          | **Fully generic** | Runs any flow definition, zero project assumptions, this design does not change it                                                |
+| `plan-check.mjs` (plan format validation) | **Fully generic** | Fixed contract, validates any project's plans against the plan guide                                                              |
+| `flow-loader.js` (plans scanning)         | **Config-driven** | Plans directory comes from mission.json, no longer hardcoded                                                                      |
+| `config.js` (reads mission)               | **Config-driven** | Reads mission.json, provides paths/commands                                                                                       |
+| `flows/*.json` (development loop flow)    | **Generic flow**  | CHECK->EXEC_PLANS->DRAFT_PLANS->REVIEW_PLANS->AUDIT is a universal development loop                                               |
+| `prompts/*.md` (AI instructions)          | **Semi-generic**  | Paths/commands use mission.json variables; but audit/commit still contain project semantics, need adaptation during mission-draft |
 
 **Does not claim "zero project assumptions"** -- the prompts layer still contains project semantics (source directory, commit format, roadmap data model). These are resolved via mission.json fields + mission-draft adaptation, not by pretending they don't exist.
 
@@ -95,11 +95,11 @@ Expressions are evaluated with scoped access to flow vars (from mission.json + r
 
 **Available expression functions** (registered in `src/flow-loader.js` `createExpressionFunctions`):
 
-| Function | Returns | Description |
-|----------|---------|-------------|
-| `activePlans()` | `string[]` | Plan file paths with status: active |
-| `draftPlans()` | `string[]` | Plan file paths with status matching any draft/active variant |
-| ~~`openAudits()`~~ | — | RETIRED (M2-WI22): the legacy `> Audit Status:` header scan is deleted; open audit state lives in the roadmap `## Deep Audit Record` pairing |
+| Function           | Returns    | Description                                                                                                                                  |
+| ------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activePlans()`    | `string[]` | Plan file paths with status: active                                                                                                          |
+| `draftPlans()`     | `string[]` | Plan file paths with status matching any draft/active variant                                                                                |
+| ~~`openAudits()`~~ | —          | RETIRED (M2-WI22): the legacy `> Audit Status:` header scan is deleted; open audit state lives in the roadmap `## Deep Audit Record` pairing |
 
 These eliminate dedicated scan-script steps. For example, `forEach: "activePlans()"` replaces the two-step pattern (script scan -> set items var -> forEach reads items).
 
@@ -119,6 +119,7 @@ missions/
 ```
 
 **Loading priority** (same chain for flows and prompts):
+
 1. `<missionsDir>/flows/<name>.json` or `<missionsDir>/prompts/<name>.md` — project override
 2. `<toolDir>/flows/<name>.json` or `<toolDir>/prompts/<name>.md` — built-in default
 
@@ -184,6 +185,7 @@ AI reads project structure + user intent -> generates `missions/<name>.json`. Se
 ### 6.1 Current Architecture
 
 Top-level flow (`mission-driver.json`):
+
 ```
 CHECK (health check)
   -> EXEC_PLANS (group: SCAN_PLANS scans incomplete plans -> EXECUTE_EACH_PLAN forEach runs plan-execution subflow)
@@ -194,14 +196,17 @@ CHECK (health check)
 ```
 
 plan-execution subflow (`plan-execution.json`, called by EXEC_PLANS forEach):
+
 ```
 EXECUTE -> CLOSURE_SCRIPT_CHECK (plan-check.mjs) -> CLOSURE_AUDIT (AI closure) -> BUILD_VERIFY (build+commit)
 ```
 
 deep-audit-loop subflow (`deep-audit-loop.json`, triggered when DRAFT_PLANS has nothing to draft):
+
 ```
 MULTI_AUDIT -> OPEN_AUDIT
 ```
+
 (Pre-WI22 this was CHECK_OPEN_AUDITS -> MULTI_AUDIT -> OPEN_AUDIT -> SCAN_NEW_RESULTS -> DRAFT_FROM_AUDITS; the open-audit scan channel was retired M2-WI22 — plan `docs/plans/age-autonomy/2026-08-25-0950-2`.)
 
 **Audit steps are independent**: MULTI_AUDIT and OPEN_AUDIT run sequentially with no data dependency. Each is conditionally executed via `when` (skipped if the corresponding prompt is not configured in mission.json); OPEN_AUDIT terminates directly (`done: completed`).
@@ -213,29 +218,29 @@ MULTI_AUDIT -> OPEN_AUDIT
 
 ## 7. Component Responsibilities
 
-| Component | Responsibility | Generality | Changed by This Design |
-|-----------|---------------|-----------|----------------------|
-| `engine.js` | Flow state machine | Fully generic | No |
-| `plan-check.mjs` | Plan format validation | Fully generic | No |
-| `config.js` | Reads mission.json; provides all fields + runDir/timestamp/maxSteps (engine needs) | Config-driven | Yes (remove findModuleDir, add mission reading) |
-| `runner.js` | Calls opencode + runTool | Generic | No (already executes commands verbatim) |
-| `flow-loader.js` | scanActivePlans uses mission.plansDir | Config-driven | Yes (plansDir from mission) |
-| `prompts/*.md` | AI instructions | Semi-generic | Yes (variable-ize) |
-| `flows/*.json` | Flow definitions | Generic flow | Yes (exit conditions + step names) |
+| Component        | Responsibility                                                                     | Generality    | Changed by This Design                          |
+| ---------------- | ---------------------------------------------------------------------------------- | ------------- | ----------------------------------------------- |
+| `engine.js`      | Flow state machine                                                                 | Fully generic | No                                              |
+| `plan-check.mjs` | Plan format validation                                                             | Fully generic | No                                              |
+| `config.js`      | Reads mission.json; provides all fields + runDir/timestamp/maxSteps (engine needs) | Config-driven | Yes (remove findModuleDir, add mission reading) |
+| `runner.js`      | Calls opencode + runTool                                                           | Generic       | No (already executes commands verbatim)         |
+| `flow-loader.js` | scanActivePlans uses mission.plansDir                                              | Config-driven | Yes (plansDir from mission)                     |
+| `prompts/*.md`   | AI instructions                                                                    | Semi-generic  | Yes (variable-ize)                              |
+| `flows/*.json`   | Flow definitions                                                                   | Generic flow  | Yes (exit conditions + step names)              |
 
 ## 8. Fixed Contracts vs Project-Specific
 
 | Fixed Contract (existing or migration deliverable) | Project/Mission-Specific (mission.json fixed values) |
-|---|---|
-| Plan format -- plan guide + `plan-check.mjs` | roadmapPath |
-| Status values draft/active/completed | plansDir |
-| Work item granularity = one plan's scope | planGuide |
-| | auditsDir |
-| | contextDir |
-| | moduleDir |
-| | commands |
-| | commitFormat |
-| | prompts (multiAudit, openAudit) |
+| -------------------------------------------------- | ---------------------------------------------------- |
+| Plan format -- plan guide + `plan-check.mjs`       | roadmapPath                                          |
+| Status values draft/active/completed               | plansDir                                             |
+| Work item granularity = one plan's scope           | planGuide                                            |
+|                                                    | auditsDir                                            |
+|                                                    | contextDir                                           |
+|                                                    | moduleDir                                            |
+|                                                    | commands                                             |
+|                                                    | commitFormat                                         |
+|                                                    | prompts (multiAudit, openAudit)                      |
 
 ## 9. Mission Draft Step (AI)
 

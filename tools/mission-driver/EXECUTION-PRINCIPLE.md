@@ -71,14 +71,14 @@ graph TB
     class ENG,FLOW core;
 ```
 
-| 组件 | 职责 | 文件 |
-|---|---|---|
-| **FlowEngine** | 状态机主循环：取 step → 执行 → 抠 marker → 转换；持久化 workflow 状态 | `src/engine.js` |
-| **flow-loader** | 加载 flow JSON、注入 prompt 文本、注册表达式函数（`activePlans()` 等） | `src/flow-loader.js` |
-| **runner** | 拼装 `opencode run` 命令行；从日志读回文本、抠 session id | `src/runner.js` |
-| **executor** | `child_process.spawn`；活动看门狗（60min 无输出则杀）；进程组清理 | `src/executor.js` |
-| **platform** | 跨平台进程枚举/杀死（Unix 信号 vs Windows taskkill） | `src/platform.mjs` |
-| **mission-check / plan-check** | 固定契约校验器 | `src/mission-check.mjs`、`src/plan-check.mjs` |
+| 组件                           | 职责                                                                   | 文件                                          |
+| ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------- |
+| **FlowEngine**                 | 状态机主循环：取 step → 执行 → 抠 marker → 转换；持久化 workflow 状态  | `src/engine.js`                               |
+| **flow-loader**                | 加载 flow JSON、注入 prompt 文本、注册表达式函数（`activePlans()` 等） | `src/flow-loader.js`                          |
+| **runner**                     | 拼装 `opencode run` 命令行；从日志读回文本、抠 session id              | `src/runner.js`                               |
+| **executor**                   | `child_process.spawn`；活动看门狗（60min 无输出则杀）；进程组清理      | `src/executor.js`                             |
+| **platform**                   | 跨平台进程枚举/杀死（Unix 信号 vs Windows taskkill）                   | `src/platform.mjs`                            |
+| **mission-check / plan-check** | 固定契约校验器                                                         | `src/mission-check.mjs`、`src/plan-check.mjs` |
 
 ---
 
@@ -239,6 +239,7 @@ sequenceDiagram
 ```
 
 **时序图关键点**：
+
 - **步骤 1-9**：bootstrap，读 mission.json → 加载 flow 文件 → 注入 prompt 文本 → 构造 FlowEngine。
 - **主循环**：每个 step 按 `type` 分发到不同的执行路径，但最终都产出 `marker`。
 - **agent step**（蓝框）：spawn opencode 子进程 → 等它结束 → 从日志文件读全文 → 正则抠 marker 与 flowVars。
@@ -309,6 +310,7 @@ sequenceDiagram
 ```
 
 **通信方式总结**：
+
 - **父→子**：命令行参数（prompt 作为最后一个 argv 传入，加 `[MISSION_DRIVER:<runId>]` 前缀；runId 让 startup reaper 识别该 opencode 属于哪个 run，从而 spare 并行的活跃 run 而非误杀）。
 - **子→父**：子进程 stdout 写到日志文件，父进程 `readFileSync` **事后全文读取**；**stderr 经独立管道**（`stdio:["ignore",fd,"pipe"]`）实时捕获到滚动 buffer，即使子进程在写任何输出前崩溃，stderr tail 仍可用于诊断与签名匹配（mdr-1）。没有流式 stdout 管道、没有 stdin 交互。
 - **session 续跑**：从输出文本里正则抠 `ses_xxx`，下一次 `opencode run --session ses_xxx` 传回去。若抠不到则 fallback 到 `opencode session list -n 1`。
@@ -362,6 +364,7 @@ sequenceDiagram
 ```
 
 **子流程关键特性**：
+
 - **进程隔离 vs 状态隔离**：subflow 不开新进程，但开新的 `FlowEngine` 实例（独立的 `flowVars`、`visitCounts`、`retryCounts`）。父子通过 `flowArgs` + `delegates.vars` 传数据。
 - **forEach 模式**：`forEach: "activePlans()"` 调用表达式函数（在 `flow-loader.js` 注册），返回路径数组；引擎对每个 item 跑一次子流程，`{{forEachItem}}` 在每次迭代中重新解析。
 - **marker 透传**：子流程返回它最后一个 step 的实际 marker（如 `"completed"`），父流程的 subflow step 再把它映射成自己的 transition marker。
@@ -393,6 +396,7 @@ graph TD
 ```
 
 **进程边界**（`TROUBLESHOOTING.md §0`）：
+
 - 整个 mission 是**一个 Node 主进程**（`main.js`），它串行 spawn 多个 `opencode run` 子进程（每个 AI step 一个）。
 - 子代理（subagent）是 opencode **进程内**的，不是独立 OS 进程 —— 一个子代理挂住会让整个 step 子进程挂住。
 - MCP server 是 opencode 启动的独立进程，step 结束后可能残留为孤儿（`reap-orphans.mjs` 负责清理）。
@@ -424,6 +428,7 @@ sequenceDiagram
 ```
 
 **断点恢复原理**：mission-driver **不保存"当前执行到哪个 step"来驱动恢复**。重跑时引擎从头进 `CHECK`，然后：
+
 1. `REVIEW_PLANS` 扫 `draftPlans()` —— 把上一次留下来的 `draft` 计划审查提升。
 2. `EXEC_PLANS` 扫 `activePlans()` —— 执行未完成的 `active` 计划（计划内的 `[ ]`/`[x]` 复选框就是断点）。
 3. `DRAFT_PLANS` 只在 active 都执行完且 roadmap 还有 `todo` 时才起草新计划。
@@ -464,6 +469,7 @@ flowchart TD
 ```
 
 **保护机制**：
+
 - **markerAliases**（`engine.js:211`）：容忍 AI 输出的近义词。顶层流程的别名表在 `flows/mission-driver.json` 的 `markerAliases` 字段。
 - **correction retry**（`engine.js:281`）：AI 输出非法 marker 时，再 spawn 一个子进程，prompt 只让它输出合法值，最多 2 次。
 - **retry 计数**（`engine.js:646`）：`retry: TARGET, maxRetries: 3` 达到上限走 `onMaxRetries`，避免无限重试。retry 时可通过 `append` 把反馈拼到下次 prompt。
@@ -511,14 +517,14 @@ graph LR
     class WF,LOGS,SNAP rt;
 ```
 
-| 写入位置 | 谁写 | 何时写 | 作用 |
-|---|---|---|---|
-| `missions/<name>.json` 的 `workflow` | `engine._wfClose()` | 每个 step 结束 + 终止时 | 审计/观察用，**不驱动恢复** |
-| `docs/plans/<USER>/*.md` | AI 子进程（DRAFT_PLANS / EXECUTE） | 起草时建、执行时勾 `[x]` | **真正的进度持久化**，恢复靠扫它 |
-| `docs/plans/*.md` 的 `> Plan Status:` | AI 子进程 | 草案审查通过→active；闭包→completed | `activePlans()`/`draftPlans()` 扫它决定 forEach |
-| `docs/audits/*.md` 的 `> Audit Status:` | AI 子进程 | MULTI/OPEN_AUDIT 写 open；起草后改 planned | `openAudits()` 扫它 |
-| `docs/roadmaps/*-roadmap.md` | AI 子进程（EXECUTE 末尾） | 工作项 done 时 | 全局状态表面 |
-| `_tmp/<ts>-mission-driver/*.log` | `executor.execute()` | 子进程 stdout/stderr | 排障与抠 marker/sessionId |
+| 写入位置                                | 谁写                               | 何时写                                     | 作用                                            |
+| --------------------------------------- | ---------------------------------- | ------------------------------------------ | ----------------------------------------------- |
+| `missions/<name>.json` 的 `workflow`    | `engine._wfClose()`                | 每个 step 结束 + 终止时                    | 审计/观察用，**不驱动恢复**                     |
+| `docs/plans/<USER>/*.md`                | AI 子进程（DRAFT_PLANS / EXECUTE） | 起草时建、执行时勾 `[x]`                   | **真正的进度持久化**，恢复靠扫它                |
+| `docs/plans/*.md` 的 `> Plan Status:`   | AI 子进程                          | 草案审查通过→active；闭包→completed        | `activePlans()`/`draftPlans()` 扫它决定 forEach |
+| `docs/audits/*.md` 的 `> Audit Status:` | AI 子进程                          | MULTI/OPEN_AUDIT 写 open；起草后改 planned | `openAudits()` 扫它                             |
+| `docs/roadmaps/*-roadmap.md`            | AI 子进程（EXECUTE 末尾）          | 工作项 done 时                             | 全局状态表面                                    |
+| `_tmp/<ts>-mission-driver/*.log`        | `executor.execute()`               | 子进程 stdout/stderr                       | 排障与抠 marker/sessionId                       |
 
 **workflow 字段原子写**（`engine.js:130-141`）：用 `tmp` 文件 + `rename` 保证不会写一半崩溃留下损坏的 JSON。
 
@@ -564,17 +570,17 @@ flowchart LR
 
 ## 11. 终止条件与退出码
 
-| 触发 | 状态 | exit code | 含义 |
-|---|---|---|---|
-| `done: completed`（如 DRAFT_PLANS 无可起草 + 审计无发现 + 达 maxAuditRounds） | `completed` | 0 | 正常完成 |
-| `done: failed`（如 CHECK 重试 3 次仍 fail） | `failed` | 1 | 不可恢复失败 |
-| 单 step 访问 > maxCycleVisits(8) | `max_cycles` | 2 | 循环上限 |
-| 总步数 > maxTotalSteps(500) | `max_total_steps` | 2 | 总量上限 |
-| 某 retry 链达 maxRetries | `max_retries` | 2 | 重试上限 |
-| 检测到两步 ping-pong | `ping_pong` | 2 | 死循环保护 |
-| 未知 step / 类型 / 非法转换 | `unknown_step` / `unknown_type` / `no_transition` / `invalid_transition` | 1 | 流程定义错误 |
-| 守夜人终态词 `partial` 经独立形态暴露（03 §8 R1 预算耗尽未全 done / R3 无草无活未全勾） | `partial` | 3 | 终态非完成、需人工处置（unlock/dispose） |
-| 守夜人终态词 `blocked` 经独立形态暴露（03 §8 R3∧held>0 / R4 停滞熔断） | `blocked` | 3 | 终态非完成、需人工处置（unlock/dispose） |
+| 触发                                                                                    | 状态                                                                     | exit code | 含义                                     |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------- | ---------------------------------------- |
+| `done: completed`（如 DRAFT_PLANS 无可起草 + 审计无发现 + 达 maxAuditRounds）           | `completed`                                                              | 0         | 正常完成                                 |
+| `done: failed`（如 CHECK 重试 3 次仍 fail）                                             | `failed`                                                                 | 1         | 不可恢复失败                             |
+| 单 step 访问 > maxCycleVisits(8)                                                        | `max_cycles`                                                             | 2         | 循环上限                                 |
+| 总步数 > maxTotalSteps(500)                                                             | `max_total_steps`                                                        | 2         | 总量上限                                 |
+| 某 retry 链达 maxRetries                                                                | `max_retries`                                                            | 2         | 重试上限                                 |
+| 检测到两步 ping-pong                                                                    | `ping_pong`                                                              | 2         | 死循环保护                               |
+| 未知 step / 类型 / 非法转换                                                             | `unknown_step` / `unknown_type` / `no_transition` / `invalid_transition` | 1         | 流程定义错误                             |
+| 守夜人终态词 `partial` 经独立形态暴露（03 §8 R1 预算耗尽未全 done / R3 无草无活未全勾） | `partial`                                                                | 3         | 终态非完成、需人工处置（unlock/dispose） |
+| 守夜人终态词 `blocked` 经独立形态暴露（03 §8 R3∧held>0 / R4 停滞熔断）                  | `blocked`                                                                | 3         | 终态非完成、需人工处置（unlock/dispose） |
 
 `partial`/`blocked` 词源守夜人终态规则（`docs/design/age-autonomy/03-supervisor.md` §8 R1–R4；M5-WI38 独立立项增补，plan `2026-08-27-1023-2`）。引擎存续期 `_result` 不发射这两个词——DSH 形态走回执不依赖退出码；入表 = 前瞻防护独立形态暴露面落入「未映射词 → exit 0」通道（不得把未完成 roadmap 静默记为 completed）。exit 3 = 新退出码类「终态非完成、需人工处置」，与 2（预算/上限保护族，补救 = 重跑）与 1（不可恢复失败）分离。`skipped` 与动态 done 词仍有意不映射（Node 默认 exit 0）。
 
@@ -582,11 +588,11 @@ flowchart LR
 
 ## 12. 延伸阅读
 
-| 想了解 | 读 |
-|---|---|
-| 流程编排细节（为何 CHECK→REVIEW 而非 CHECK→EXEC） | `design/mission-driver-flow-design.md` |
-| mission.json 字段语义 | `design/mission-design.md` |
-| 卡住时怎么诊断（进程、日志、socket） | `TROUBLESHOOTING.md` |
-| group step / 表达式引擎细节 | `design/flow-engine-design.md`、`design/group-step-design.md` |
-| roadmap/plan 格式契约 | `docs/guides/roadmap-authoring.md`、`docs/guides/plan-authoring-and-execution.md` |
-| 如何用 skill 创建 roadmap 与 mission | `.agents/skills/mission-driver/SKILL.md` |
+| 想了解                                            | 读                                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 流程编排细节（为何 CHECK→REVIEW 而非 CHECK→EXEC） | `design/mission-driver-flow-design.md`                                            |
+| mission.json 字段语义                             | `design/mission-design.md`                                                        |
+| 卡住时怎么诊断（进程、日志、socket）              | `TROUBLESHOOTING.md`                                                              |
+| group step / 表达式引擎细节                       | `design/flow-engine-design.md`、`design/group-step-design.md`                     |
+| roadmap/plan 格式契约                             | `docs/guides/roadmap-authoring.md`、`docs/guides/plan-authoring-and-execution.md` |
+| 如何用 skill 创建 roadmap 与 mission              | `.agents/skills/mission-driver/SKILL.md`                                          |

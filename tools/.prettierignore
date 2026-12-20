@@ -1,2 +1,6 @@
 node_modules/
 report/
+vendor/
+mission-driver/vendor/
+mission-driver/web/dist/
+pnpm-lock.yaml

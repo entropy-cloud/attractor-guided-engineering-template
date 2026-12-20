@@ -9,13 +9,7 @@ const execFileAsync = promisify(execFile);
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const rootDir = path.join(__dirname, '..');
 
-const ignoredPathParts = [
-  'dist/',
-  'node_modules/',
-  'coverage/',
-  'test-results/',
-  '.opencode/',
-];
+const ignoredPathParts = ['dist/', 'node_modules/', 'coverage/', 'test-results/', '.opencode/'];
 const rootPrefixes = ['src/', 'lib/', 'tools/', 'tests/', 'packages/', 'apps/', 'docs/'];
 
 const CODE_EXT = {
@@ -406,9 +400,7 @@ ${[...docsCategories.entries()]
 
   printSection('Largest Files (by code lines, top 20)');
   const topFiles = fileSizes
-    .filter((f) =>
-      ['.ts', '.tsx', '.js', '.jsx', '.mjs'].includes(f.ext),
-    )
+    .filter((f) => ['.ts', '.tsx', '.js', '.jsx', '.mjs'].includes(f.ext))
     .filter((f) => !isTestFile(f.path))
     .sort((a, b) => b.code - a.code)
     .slice(0, 20);

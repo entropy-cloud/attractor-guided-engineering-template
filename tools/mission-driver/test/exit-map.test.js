@@ -40,13 +40,13 @@
 // exit 0 channel. The `skipped`/dynamic-word fall-through carve-out is
 // unchanged and still pinned by the dedicated describe blocks below.
 
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 // Hoisted home (dsh-plugin M1-WI2): exit-map.js owns the table; main.js
 // re-exports it for compatibility. The pin targets the definition module.
-import { EXIT_MAP } from "../src/exit-map.js";
+import { EXIT_MAP } from '../src/exit-map.js';
 
 // Single source of truth for the documented contract. Each row: status →
 // documented exit code per `EXECUTION-PRINCIPLE.md §11` (+ the
@@ -65,12 +65,12 @@ const DOCUMENTED = {
   max_cycles: 2,
   max_total_steps: 2,
   max_retries: 2,
-  ping_pong: 2,  // Phase 1 Decision alternative 1 — loop-guard alignment
-  partial: 3,   // M5-WI38 — supervisor terminal word, human disposition
-  blocked: 3,   // M5-WI38 — supervisor terminal word, human disposition
+  ping_pong: 2, // Phase 1 Decision alternative 1 — loop-guard alignment
+  partial: 3, // M5-WI38 — supervisor terminal word, human disposition
+  blocked: 3, // M5-WI38 — supervisor terminal word, human disposition
 };
 
-describe("O7 — EXIT_MAP documented-status mapping (EXECUTION-PRINCIPLE.md §11)", () => {
+describe('O7 — EXIT_MAP documented-status mapping (EXECUTION-PRINCIPLE.md §11)', () => {
   for (const [status, expected] of Object.entries(DOCUMENTED)) {
     it(`maps ${status} → exit ${expected}`, () => {
       assert.equal(
@@ -82,8 +82,8 @@ describe("O7 — EXIT_MAP documented-status mapping (EXECUTION-PRINCIPLE.md §11
   }
 });
 
-describe("O7 — no documented status maps to undefined (sweep, scoped to §11 set)", () => {
-  it("every documented status has an explicit EXIT_MAP entry", () => {
+describe('O7 — no documented status maps to undefined (sweep, scoped to §11 set)', () => {
+  it('every documented status has an explicit EXIT_MAP entry', () => {
     const unmapped = Object.keys(DOCUMENTED).filter((s) => EXIT_MAP[s] === undefined);
     assert.deepEqual(
       unmapped,
@@ -94,14 +94,14 @@ describe("O7 — no documented status maps to undefined (sweep, scoped to §11 s
     );
   });
 
-  it("DOCUMENTED table covers exactly the 13 §11 statuses (guard against accidental table drift)", () => {
+  it('DOCUMENTED table covers exactly the 13 §11 statuses (guard against accidental table drift)', () => {
     assert.equal(
       Object.keys(DOCUMENTED).length,
       13,
-      "DOCUMENTED must list exactly the 13 statuses named in the plan Exit Criteria " +
-        "(completed, single_step_done, failed, unknown_step, unknown_type, no_transition, " +
-        "invalid_transition, max_cycles, max_total_steps, max_retries, ping_pong, " +
-        "partial, blocked — M5-WI38 added the last two)",
+      'DOCUMENTED must list exactly the 13 statuses named in the plan Exit Criteria ' +
+        '(completed, single_step_done, failed, unknown_step, unknown_type, no_transition, ' +
+        'invalid_transition, max_cycles, max_total_steps, max_retries, ping_pong, ' +
+        'partial, blocked — M5-WI38 added the last two)',
     );
   });
 });
@@ -112,26 +112,26 @@ describe("O7 — no documented status maps to undefined (sweep, scoped to §11 s
 // (03-supervisor.md §8 R1–R4); the engine never emits them, so their
 // absence would be invisible to any engine-driven test — these cases pin
 // the table rows directly.
-describe("M5-WI38 — EXIT_MAP partial/blocked rows (supervisor terminal words → exit 3)", () => {
-  it("maps partial → exit 3 (terminal, not completed, needs human disposition)", () => {
+describe('M5-WI38 — EXIT_MAP partial/blocked rows (supervisor terminal words → exit 3)', () => {
+  it('maps partial → exit 3 (terminal, not completed, needs human disposition)', () => {
     assert.equal(
       EXIT_MAP.partial,
       3,
-      "partial must map to exit 3 per EXECUTION-PRINCIPLE.md §11 M5-WI38 row " +
-        "(not 0 — an unfinished roadmap must never silently read as completed)",
+      'partial must map to exit 3 per EXECUTION-PRINCIPLE.md §11 M5-WI38 row ' +
+        '(not 0 — an unfinished roadmap must never silently read as completed)',
     );
   });
 
-  it("maps blocked → exit 3 (terminal, not completed, needs human disposition)", () => {
+  it('maps blocked → exit 3 (terminal, not completed, needs human disposition)', () => {
     assert.equal(
       EXIT_MAP.blocked,
       3,
-      "blocked must map to exit 3 per EXECUTION-PRINCIPLE.md §11 M5-WI38 row " +
-        "(not 2 — remedy is human disposition (unlock/dispose), not a budget re-run)",
+      'blocked must map to exit 3 per EXECUTION-PRINCIPLE.md §11 M5-WI38 row ' +
+        '(not 2 — remedy is human disposition (unlock/dispose), not a budget re-run)',
     );
   });
 
-  it("regresses the pre-existing 11 rows byte-for-byte (single_step_done → 0 and the four-key 2-code family included)", () => {
+  it('regresses the pre-existing 11 rows byte-for-byte (single_step_done → 0 and the four-key 2-code family included)', () => {
     assert.deepEqual(
       {
         completed: EXIT_MAP.completed,
@@ -159,31 +159,34 @@ describe("M5-WI38 — EXIT_MAP partial/blocked rows (supervisor terminal words �
         max_retries: 2,
         ping_pong: 2,
       },
-      "the M5-WI38 addition must be purely additive — every pre-existing exit code stays byte-identical",
+      'the M5-WI38 addition must be purely additive — every pre-existing exit code stays byte-identical',
     );
   });
 
-  it("keeps skipped / unmapped dynamic words falling through to exit 0, and the exit-map.js header note says so (note-consistency pin)", () => {
+  it('keeps skipped / unmapped dynamic words falling through to exit 0, and the exit-map.js header note says so (note-consistency pin)', () => {
     assert.equal(
       EXIT_MAP.skipped,
       undefined,
-      "skipped is intentionally NOT mapped (Node default exit 0) — plan 2026-07-22-1223-2 Deferred But Adjudicated; M5-WI38 must not change this",
+      'skipped is intentionally NOT mapped (Node default exit 0) — plan 2026-07-22-1223-2 Deferred But Adjudicated; M5-WI38 must not change this',
     );
     assert.equal(
-      EXIT_MAP["some-dynamic-done-value"],
+      EXIT_MAP['some-dynamic-done-value'],
       undefined,
-      "dynamic done values stay unmapped (fall through to exit 0)",
+      'dynamic done values stay unmapped (fall through to exit 0)',
     );
-    const header = readFileSync(fileURLToPath(new URL("../src/exit-map.js", import.meta.url)), "utf8");
+    const header = readFileSync(
+      fileURLToPath(new URL('../src/exit-map.js', import.meta.url)),
+      'utf8',
+    );
     assert.match(
       header,
       /`skipped` and dynamic `done` values[\s\S]*?intentionally NOT mapped[\s\S]*?fall[\s\S]*?through to Node's default exit 0/,
-      "exit-map.js header must keep documenting the skipped/dynamic-word fall-through carve-out",
+      'exit-map.js header must keep documenting the skipped/dynamic-word fall-through carve-out',
     );
     assert.match(
       header,
       /`partial`\/`blocked`[\s\S]*?SUPERVISOR[\s\S]*?never emits/i,
-      "exit-map.js header must document that partial/blocked are supervisor words the engine never emits (M5-WI38 entry rationale)",
+      'exit-map.js header must document that partial/blocked are supervisor words the engine never emits (M5-WI38 entry rationale)',
     );
   });
 });

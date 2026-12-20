@@ -30,47 +30,48 @@
 // Using `process.execPath` (not the literal `'node'`) avoids dev-machine Node
 // version ambiguity.
 
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { tmpdir } from "node:os";
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const PLAN_CHECK = resolve(__dirname, "..", "src", "plan-check.mjs");
+const PLAN_CHECK = resolve(__dirname, '..', 'src', 'plan-check.mjs');
 
 // Spawn the standalone plan-check CLI with the given args. Returns
 // { code, stdout, stderr }. Mirrors the runCli helper in mission-check-cli.test.js.
 function runCli(...args) {
   const res = spawnSync(process.execPath, [PLAN_CHECK, ...args], {
-    encoding: "utf8",
+    encoding: 'utf8',
     timeout: 15000,
   });
-  return { code: res.status ?? 0, stdout: res.stdout || "", stderr: res.stderr || "" };
+  return { code: res.status ?? 0, stdout: res.stdout || '', stderr: res.stderr || '' };
 }
 
 // ── Case A: bad plan path → exit 1 ──────────────────────────────────────────
 
-describe("O6 plan-check CLI — Case A: nonexistent plan path exits 1", () => {
-  it("plan-check.mjs <nonexistent.md> → exit 1 + stderr mentions ENOENT/read error", () => {
+describe('O6 plan-check CLI — Case A: nonexistent plan path exits 1', () => {
+  it('plan-check.mjs <nonexistent.md> → exit 1 + stderr mentions ENOENT/read error', () => {
     // This is the auditor's exact repro. NOTE: on POSIX the broken guard
     // `` `file://${abs}` `` happens to equal `import.meta.url` for an absolute
     // script path, so this case only catches the broken guard ON WINDOWS. The
     // cross-platform regression anchor is Case E.
-    const tmp = mkdtempSync(join(tmpdir(), "pc-cli-A-"));
+    const tmp = mkdtempSync(join(tmpdir(), 'pc-cli-A-'));
     try {
-      const missingPlan = join(tmp, "definitely-nonexistent-plan.md");
+      const missingPlan = join(tmp, 'definitely-nonexistent-plan.md');
 
       const r = runCli(missingPlan);
 
-      assert.notEqual(r.code, 0,
-        "CLI must exit non-zero when the plan path does not exist");
-      assert.equal(r.code, 1,
-        `CLI must exit with code 1 (got ${r.code}); stderr: ${r.stderr}`);
-      assert.match(r.stderr, /ENOENT|no such file or directory|readFile/i,
-        "stderr must mention an ENOENT / read error (the CLI body ran readFileSync and threw)");
+      assert.notEqual(r.code, 0, 'CLI must exit non-zero when the plan path does not exist');
+      assert.equal(r.code, 1, `CLI must exit with code 1 (got ${r.code}); stderr: ${r.stderr}`);
+      assert.match(
+        r.stderr,
+        /ENOENT|no such file or directory|readFile/i,
+        'stderr must mention an ENOENT / read error (the CLI body ran readFileSync and threw)',
+      );
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -79,28 +80,32 @@ describe("O6 plan-check CLI — Case A: nonexistent plan path exits 1", () => {
 
 // ── Case B: missing CLI arg → exit 2 + Usage ────────────────────────────────
 
-describe("O6 plan-check CLI — Case B: missing positional arg exits 2 with Usage", () => {
+describe('O6 plan-check CLI — Case B: missing positional arg exits 2 with Usage', () => {
   it("plan-check.mjs (no positional) → exit 2 + stderr contains 'Usage:'", () => {
     // Pins the `if (!file)` branch at plan-check.mjs:146-149. This case also
     // depends on Phase 1 on Windows (the `if (!file)` branch lives inside the
     // guard block — if the guard never fires, the Usage branch is unreachable).
     const r = runCli();
 
-    assert.equal(r.code, 2,
-      `CLI must exit 2 when no plan path is given (got ${r.code}); stderr: ${r.stderr}`);
-    assert.match(r.stderr, /Usage:/,
-      "stderr must contain 'Usage:' (pins the no-arg branch)");
+    assert.equal(
+      r.code,
+      2,
+      `CLI must exit 2 when no plan path is given (got ${r.code}); stderr: ${r.stderr}`,
+    );
+    assert.match(r.stderr, /Usage:/, "stderr must contain 'Usage:' (pins the no-arg branch)");
   });
 });
 
 // ── Case C: valid plan → exit 0 + stdout JSON `"passed": true` ──────────────
 
-describe("O6 plan-check CLI — Case C: valid plan exits 0 with passing JSON", () => {
-  it("completed plan with all items checked + Closure evidence → exit 0 + '\"passed\": true'", () => {
-    const tmp = mkdtempSync(join(tmpdir(), "pc-cli-C-"));
+describe('O6 plan-check CLI — Case C: valid plan exits 0 with passing JSON', () => {
+  it('completed plan with all items checked + Closure evidence → exit 0 + \'"passed": true\'', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'pc-cli-C-'));
     try {
-      const planFile = join(tmp, "ok.md");
-      writeFileSync(planFile, `# ok plan
+      const planFile = join(tmp, 'ok.md');
+      writeFileSync(
+        planFile,
+        `# ok plan
 
 > Plan Status: completed
 > Last Reviewed: 2026-07-22
@@ -122,14 +127,21 @@ Closure Audit Evidence:
 
 - all tests green
 - typecheck clean
-`);
+`,
+      );
 
       const r = runCli(planFile);
 
-      assert.equal(r.code, 0,
-        `CLI must exit 0 for a valid completed plan (got ${r.code}); stderr: ${r.stderr}`);
-      assert.match(r.stdout, /"passed":\s*true/,
-        "stdout must contain '\"passed\": true' JSON marker printed by the CLI body");
+      assert.equal(
+        r.code,
+        0,
+        `CLI must exit 0 for a valid completed plan (got ${r.code}); stderr: ${r.stderr}`,
+      );
+      assert.match(
+        r.stdout,
+        /"passed":\s*true/,
+        'stdout must contain \'"passed": true\' JSON marker printed by the CLI body',
+      );
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -138,12 +150,14 @@ Closure Audit Evidence:
 
 // ── Case D: failing plan → exit 1 + stdout JSON `"passed": false` ───────────
 
-describe("O6 plan-check CLI — Case D: failing plan exits 1 with failing JSON", () => {
-  it("active plan with unchecked items + no closure evidence → exit 1 + '\"passed\": false'", () => {
-    const tmp = mkdtempSync(join(tmpdir(), "pc-cli-D-"));
+describe('O6 plan-check CLI — Case D: failing plan exits 1 with failing JSON', () => {
+  it('active plan with unchecked items + no closure evidence → exit 1 + \'"passed": false\'', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'pc-cli-D-'));
     try {
-      const planFile = join(tmp, "failing.md");
-      writeFileSync(planFile, `# failing plan
+      const planFile = join(tmp, 'failing.md');
+      writeFileSync(
+        planFile,
+        `# failing plan
 
 > Plan Status: active
 
@@ -155,14 +169,21 @@ Exit Criteria:
 
 - [ ] task one
 - [ ] task two
-`);
+`,
+      );
 
       const r = runCli(planFile);
 
-      assert.equal(r.code, 1,
-        `CLI must exit 1 for a plan with unchecked items (got ${r.code}); stderr: ${r.stderr}`);
-      assert.match(r.stdout, /"passed":\s*false/,
-        "stdout must contain '\"passed\": false' JSON marker (pins the inspectPlan verdict path through the CLI)");
+      assert.equal(
+        r.code,
+        1,
+        `CLI must exit 1 for a plan with unchecked items (got ${r.code}); stderr: ${r.stderr}`,
+      );
+      assert.match(
+        r.stdout,
+        /"passed":\s*false/,
+        'stdout must contain \'"passed": false\' JSON marker (pins the inspectPlan verdict path through the CLI)',
+      );
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
@@ -171,18 +192,24 @@ Exit Criteria:
 
 // ── Case E: cross-platform regression anchor (source inspection) ────────────
 
-describe("O6 plan-check CLI — Case E: guard uses pathToFileURL (cross-platform anchor)", () => {
-  it("plan-check.mjs source uses `import.meta.url === pathToFileURL(...)` for the CLI guard", () => {
+describe('O6 plan-check CLI — Case E: guard uses pathToFileURL (cross-platform anchor)', () => {
+  it('plan-check.mjs source uses `import.meta.url === pathToFileURL(...)` for the CLI guard', () => {
     // This is the cross-platform regression anchor: it inspects the SOURCE
     // TEXT of plan-check.mjs, so it fires identically on Windows / macOS /
     // Linux (unlike Case A, which only catches the broken guard on Windows).
     // The broken form `` `file://${process.argv[1]}` `` produces a match for
     // the negative regex and no match for the positive regex.
-    const src = readFileSync(PLAN_CHECK, "utf8");
+    const src = readFileSync(PLAN_CHECK, 'utf8');
 
-    assert.match(src, /import\.meta\.url\s*===\s*pathToFileURL\(/,
-      "guard must use the pathToFileURL(...) form (mirrors mission-check.mjs:107, WI4 / design §2.5)");
-    assert.doesNotMatch(src, /import\.meta\.url\s*===\s*`file:\/\/\$\{/,
-      "guard must NOT use the broken template-string concatenation `file://${...}` (O6 defect class, design §2.5 缺陷 4)");
+    assert.match(
+      src,
+      /import\.meta\.url\s*===\s*pathToFileURL\(/,
+      'guard must use the pathToFileURL(...) form (mirrors mission-check.mjs:107, WI4 / design §2.5)',
+    );
+    assert.doesNotMatch(
+      src,
+      /import\.meta\.url\s*===\s*`file:\/\/\$\{/,
+      'guard must NOT use the broken template-string concatenation `file://${...}` (O6 defect class, design §2.5 缺陷 4)',
+    );
   });
 });

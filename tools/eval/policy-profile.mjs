@@ -4,8 +4,8 @@
 // eval tooling consumes; promotion into the shipped policy + law layer is a
 // Phase 4 adjudication decision.
 
-export const PROFILE_FIELDS = ["defaultMode", "keepEnforce", "summaryReport"];
-export const PROFILE_MODES = ["enforce", "warn", "observe"];
+export const PROFILE_FIELDS = ['defaultMode', 'keepEnforce', 'summaryReport'];
+export const PROFILE_MODES = ['enforce', 'warn', 'observe'];
 
 export function resolvePolicyProfile(policy, profileName) {
   const profiles = policy?.profiles;
@@ -23,20 +23,22 @@ export function resolvePolicyProfile(policy, profileName) {
   const gates = (policy.gates || []).map((gate) => ({
     ...gate,
     baselineMode: gate.mode,
-    mode: keep.has(gate.id) ? "enforce" : profile.defaultMode,
-    downgraded: !keep.has(gate.id) && gate.mode === "enforce" && profile.defaultMode !== "enforce",
+    mode: keep.has(gate.id) ? 'enforce' : profile.defaultMode,
+    downgraded: !keep.has(gate.id) && gate.mode === 'enforce' && profile.defaultMode !== 'enforce',
   }));
   return {
     profile: profileName,
     gates,
     summaryReport: profile.summaryReport === true,
-    warnCount: gates.filter((g) => g.mode === "warn").length,
-    enforceCount: gates.filter((g) => g.mode === "enforce").length,
+    warnCount: gates.filter((g) => g.mode === 'warn').length,
+    enforceCount: gates.filter((g) => g.mode === 'enforce').length,
   };
 }
 
 export function summaryReportLines(resolved) {
-  const lines = [`policy profile: ${resolved.profile} (enforce=${resolved.enforceCount}, warn=${resolved.warnCount})`];
+  const lines = [
+    `policy profile: ${resolved.profile} (enforce=${resolved.enforceCount}, warn=${resolved.warnCount})`,
+  ];
   for (const gate of resolved.gates.filter((g) => g.downgraded)) {
     lines.push(`warn: ${gate.id} (${gate.baselineMode} → warn)`);
   }

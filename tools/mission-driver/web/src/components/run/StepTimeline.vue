@@ -1,10 +1,6 @@
 <template>
   <div class="step-timeline">
-    <n-empty
-      v-if="steps.length === 0"
-      description="No steps yet."
-      size="small"
-    />
+    <n-empty v-if="steps.length === 0" description="No steps yet." size="small" />
     <n-timeline v-else size="medium">
       <n-timeline-item
         v-for="(step, idx) in steps"
@@ -18,7 +14,9 @@
           <span class="tl-title" @click.stop="onSelect(step, `p${idx}`, logFileArg(step))">
             {{ step.name }}
           </span>
-          <span v-if="step.durationMs != null" class="tl-duration">{{ fmtDuration(step.durationMs) }}</span>
+          <span v-if="step.durationMs != null" class="tl-duration">{{
+            fmtDuration(step.durationMs)
+          }}</span>
           <n-tag
             v-if="step.marker"
             :type="markerTagType(step.marker)"
@@ -29,13 +27,7 @@
           >
             {{ step.marker }}
           </n-tag>
-          <n-tag
-            v-if="step.suspended"
-            type="warning"
-            size="tiny"
-            round
-            :title="suspendTitle(step)"
-          >
+          <n-tag v-if="step.suspended" type="warning" size="tiny" round :title="suspendTitle(step)">
             ⚠ suspended
           </n-tag>
           <n-button
@@ -54,8 +46,12 @@
 
         <!-- Footer: error reason + visit count + log/session badges -->
         <template #footer>
-          <span v-if="step.error" class="tl-error" :title="step.error">⚠ {{ step.error.slice(0, 120) }}</span>
-          <span v-if="step.visits != null && step.visits > 1" class="tl-meta">visit {{ step.visits }}</span>
+          <span v-if="step.error" class="tl-error" :title="step.error"
+            >⚠ {{ step.error.slice(0, 120) }}</span
+          >
+          <span v-if="step.visits != null && step.visits > 1" class="tl-meta"
+            >visit {{ step.visits }}</span
+          >
           <n-button
             v-if="logFileArg(step)"
             size="tiny"
@@ -104,13 +100,10 @@
                      show only the status tag. -->
               <div class="subflow-label">
                 <span v-if="step.forEach || group.forEachItem" :title="group.forEachItem ?? ''">
-                  📋 Plan {{ group.forEachIndex + 1 }}{{ group.forEachItem ? `: ${shortPlanName(group.forEachItem)}` : '' }}
+                  📋 Plan {{ group.forEachIndex + 1
+                  }}{{ group.forEachItem ? `: ${shortPlanName(group.forEachItem)}` : '' }}
                 </span>
-                <n-tag
-                  :type="timelineType(group.status)"
-                  size="tiny"
-                  round
-                >
+                <n-tag :type="timelineType(group.status)" size="tiny" round>
                   {{ group.status }}
                 </n-tag>
               </div>
@@ -130,7 +123,9 @@
                     >
                       {{ cs.name }}
                     </span>
-                    <span v-if="cs.durationMs != null" class="tl-duration">{{ fmtDuration(cs.durationMs) }}</span>
+                    <span v-if="cs.durationMs != null" class="tl-duration">{{
+                      fmtDuration(cs.durationMs)
+                    }}</span>
                     <n-tag
                       v-if="cs.marker"
                       :type="markerTagType(cs.marker)"
@@ -143,8 +138,12 @@
                     </n-tag>
                   </template>
                   <template #footer>
-                    <span v-if="cs.error" class="tl-error" :title="cs.error">⚠ {{ cs.error.slice(0, 120) }}</span>
-                    <span v-if="cs.visits != null && cs.visits > 1" class="tl-meta">visit {{ cs.visits }}</span>
+                    <span v-if="cs.error" class="tl-error" :title="cs.error"
+                      >⚠ {{ cs.error.slice(0, 120) }}</span
+                    >
+                    <span v-if="cs.visits != null && cs.visits > 1" class="tl-meta"
+                      >visit {{ cs.visits }}</span
+                    >
                     <n-button
                       v-if="logFileArg(cs)"
                       size="tiny"
@@ -183,70 +182,75 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { NButton, NEmpty, NIcon, NTag, NTimeline, NTimelineItem, useMessage } from 'naive-ui'
-import { CopyOutline, DocumentTextOutline, ChevronDownOutline, ChevronForwardOutline } from '@vicons/ionicons5'
-import type { Step, StepStatus } from '@/types/run'
+import { ref } from 'vue';
+import { NButton, NEmpty, NIcon, NTag, NTimeline, NTimelineItem, useMessage } from 'naive-ui';
+import {
+  CopyOutline,
+  DocumentTextOutline,
+  ChevronDownOutline,
+  ChevronForwardOutline,
+} from '@vicons/ionicons5';
+import type { Step, StepStatus } from '@/types/run';
 
 const props = defineProps<{
-  steps: Step[]
+  steps: Step[];
   /** Currently-selected step keys (parent `pN`, child `cN_M_K`), driven by
    *  missionStore.selectedStepKey so selection highlights survive re-renders. */
-  selectedKey?: string | null
-}>()
+  selectedKey?: string | null;
+}>();
 
 /** Collapsed parent step indices (by position in steps array). */
-const collapsedParents = ref(new Set<number>())
+const collapsedParents = ref(new Set<number>());
 function toggleCollapse(idx: number): void {
-  const s = new Set(collapsedParents.value)
-  if (s.has(idx)) s.delete(idx)
-  else s.add(idx)
-  collapsedParents.value = s
+  const s = new Set(collapsedParents.value);
+  if (s.has(idx)) s.delete(idx);
+  else s.add(idx);
+  collapsedParents.value = s;
 }
 function isCollapsed(idx: number): boolean {
-  return collapsedParents.value.has(idx)
+  return collapsedParents.value.has(idx);
 }
 
 const emit = defineEmits<{
-  (e: 'select', payload: { step: Step; key: string; logFile: string }): void
-}>()
+  (e: 'select', payload: { step: Step; key: string; logFile: string }): void;
+}>();
 
-const message = useMessage()
+const message = useMessage();
 
 // status → Naive UI timeline type (FSD §4.4 icon mapping).
 function timelineType(
   status: StepStatus | string | null | undefined,
 ): 'success' | 'info' | 'error' | 'warning' | 'default' {
-  const s = status
-  if (s === 'completed') return 'success'
-  if (s === 'running') return 'info'
-  if (s === 'failed') return 'error'
-  if (s === 'skipped') return 'warning'
-  return 'default'
+  const s = status;
+  if (s === 'completed') return 'success';
+  if (s === 'running') return 'info';
+  if (s === 'failed') return 'error';
+  if (s === 'skipped') return 'warning';
+  return 'default';
 }
 
 // marker → tag type. pass→success, fail/failed→error, else default.
 function markerTagType(marker: string): 'success' | 'error' | 'default' {
-  if (marker === 'pass') return 'success'
-  if (marker === 'fail' || marker === 'failed') return 'error'
-  return 'default'
+  if (marker === 'pass') return 'success';
+  if (marker === 'fail' || marker === 'failed') return 'error';
+  return 'default';
 }
 
 function fmtDuration(ms: number | null | undefined): string {
-  if (ms == null || Number.isNaN(ms)) return ''
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  if (h > 0) return `${h}h${String(m).padStart(2, '0')}m`
-  if (m > 0) return `${m}m${String(s).padStart(2, '0')}s`
-  return `${s}s`
+  if (ms == null || Number.isNaN(ms)) return '';
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}h${String(m).padStart(2, '0')}m`;
+  if (m > 0) return `${m}m${String(s).padStart(2, '0')}s`;
+  return `${s}s`;
 }
 
 function shortPlanName(path: string): string {
-  if (!path) return ''
-  const parts = path.replace(/\\/g, '/').split('/')
-  return parts[parts.length - 1].replace(/\.md$/, '')
+  if (!path) return '';
+  const parts = path.replace(/\\/g, '/').split('/');
+  return parts[parts.length - 1].replace(/\.md$/, '');
 }
 
 /**
@@ -257,40 +261,40 @@ function shortPlanName(path: string): string {
  * viewer omits `?file=` and the server falls back to step-name prefix search.
  */
 function logFileArg(step: { logFile?: string | null }): string {
-  const lf = step.logFile
-  if (!lf) return ''
-  const base = lf.replace(/\\/g, '/').split('/').pop() ?? ''
-  return /^oc-.*\.log$/.test(base) ? base : ''
+  const lf = step.logFile;
+  if (!lf) return '';
+  const base = lf.replace(/\\/g, '/').split('/').pop() ?? '';
+  return /^oc-.*\.log$/.test(base) ? base : '';
 }
 
 function suspendTitle(step: Step): string {
   if (step.suspendGapMs != null) {
-    return `系统挂起（墙钟跳变约 ${Math.round(step.suspendGapMs / 60000)} min）`
+    return `系统挂起（墙钟跳变约 ${Math.round(step.suspendGapMs / 60000)} min）`;
   }
-  return '系统挂起（墙钟跳变）'
+  return '系统挂起（墙钟跳变）';
 }
 
 function stepKey(step: Step, idx: number): string {
-  return `${step.name}-${idx}`
+  return `${step.name}-${idx}`;
 }
 
 function isSelected(idx: number): boolean {
-  return props.selectedKey === `p${idx}`
+  return props.selectedKey === `p${idx}`;
 }
 function isChildSelected(idx: number, gi: number, csi: number): boolean {
-  return props.selectedKey === `c${idx}_${gi}_${csi}`
+  return props.selectedKey === `c${idx}_${gi}_${csi}`;
 }
 
 function onSelect(step: Step, key: string, logFile: string): void {
-  emit('select', { step, key, logFile })
+  emit('select', { step, key, logFile });
 }
 
 async function copySession(sessionId: string): Promise<void> {
   try {
-    await navigator.clipboard.writeText('opencode --session ' + sessionId)
-    message.success(`Copied: opencode --session ${sessionId.slice(0, 12)}…`)
+    await navigator.clipboard.writeText('opencode --session ' + sessionId);
+    message.success(`Copied: opencode --session ${sessionId.slice(0, 12)}…`);
   } catch {
-    message.error('Copy failed — clipboard unavailable')
+    message.error('Copy failed — clipboard unavailable');
   }
 }
 </script>

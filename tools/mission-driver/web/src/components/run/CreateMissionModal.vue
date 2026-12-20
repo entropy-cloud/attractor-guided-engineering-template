@@ -7,7 +7,12 @@
     :mask-closable="false"
     @update:show="(v: boolean) => emit('update:show', v)"
   >
-    <n-alert v-if="draftStore.error" type="warning" :title="draftStore.error" style="margin-bottom: 12px" />
+    <n-alert
+      v-if="draftStore.error"
+      type="warning"
+      :title="draftStore.error"
+      style="margin-bottom: 12px"
+    />
 
     <!-- ── Wizard step: form entry (before a dev job is started) ──────────── -->
     <n-form v-if="!draftStore.currentJobId" label-placement="top" size="small">
@@ -22,62 +27,64 @@
       </n-form-item>
 
       <!-- Mission goal + optional target file (the flow above defines the nature) -->
-        <n-form-item label="Mission Description">
-          <n-input
-            v-model:value="desc"
-            type="textarea"
-            :rows="5"
-            :maxlength="MAX_DESC"
-            show-count
-            placeholder="Describe the mission, e.g. 'Build a fraud-detection mission covering the rule engine + daily aggregation batch'"
-          />
-        </n-form-item>
+      <n-form-item label="Mission Description">
+        <n-input
+          v-model:value="desc"
+          type="textarea"
+          :rows="5"
+          :maxlength="MAX_DESC"
+          show-count
+          placeholder="Describe the mission, e.g. 'Build a fraud-detection mission covering the rule engine + daily aggregation batch'"
+        />
+      </n-form-item>
 
-        <!-- Target input: browse or manual -->
-        <n-form-item label="Target">
-          <n-radio-group v-model:value="targetMode" style="margin-bottom: 8px">
-            <n-radio value="manual">手写目标</n-radio>
-            <n-radio value="browse">选目标文件</n-radio>
-          </n-radio-group>
-        </n-form-item>
+      <!-- Target input: browse or manual -->
+      <n-form-item label="Target">
+        <n-radio-group v-model:value="targetMode" style="margin-bottom: 8px">
+          <n-radio value="manual">手写目标</n-radio>
+          <n-radio value="browse">选目标文件</n-radio>
+        </n-radio-group>
+      </n-form-item>
 
-        <!-- Manual target textarea -->
-        <n-form-item v-if="targetMode === 'manual'" :show-label="false">
-          <n-input
-            v-model:value="targetFile"
-            type="textarea"
-            :rows="2"
-            placeholder="Project-relative path, e.g. docs/backlog/my-feature-fsd.md (optional)"
-          />
-        </n-form-item>
+      <!-- Manual target textarea -->
+      <n-form-item v-if="targetMode === 'manual'" :show-label="false">
+        <n-input
+          v-model:value="targetFile"
+          type="textarea"
+          :rows="2"
+          placeholder="Project-relative path, e.g. docs/backlog/my-feature-fsd.md (optional)"
+        />
+      </n-form-item>
 
-        <!-- File browser -->
-        <div v-else class="browse-box">
-          <div class="browse-crumbs">
-            <n-text depth="3" class="browse-prefix">/{{ browsePrefix || '' }}</n-text>
-            <n-button v-if="browsePrefix" size="tiny" quaternary @click="goUp">↑ Up</n-button>
-          </div>
-          <div class="browse-list">
-            <n-spin v-if="loadingBrowse" size="small" />
-            <n-empty v-else-if="browseEntries.length === 0" description="No entries" size="small" />
-            <template v-else>
-              <div
-                v-for="e in browseEntries"
-                :key="e.path"
-                class="browse-row"
-                :class="{ selected: selectedFile === e.path }"
-                @click="onBrowseClick(e)"
-              >
-                <span class="browse-icon">{{ e.isDir ? '📁' : '📄' }}</span>
-                <span>{{ e.name }}</span>
-                <n-tag v-if="selectedFile === e.path" size="tiny" type="success" round>selected</n-tag>
-              </div>
-            </template>
-          </div>
-          <n-text v-if="selectedFile" depth="3" class="browse-selected">
-            Target: <code>{{ selectedFile }}</code>
-          </n-text>
+      <!-- File browser -->
+      <div v-else class="browse-box">
+        <div class="browse-crumbs">
+          <n-text depth="3" class="browse-prefix">/{{ browsePrefix || '' }}</n-text>
+          <n-button v-if="browsePrefix" size="tiny" quaternary @click="goUp">↑ Up</n-button>
         </div>
+        <div class="browse-list">
+          <n-spin v-if="loadingBrowse" size="small" />
+          <n-empty v-else-if="browseEntries.length === 0" description="No entries" size="small" />
+          <template v-else>
+            <div
+              v-for="e in browseEntries"
+              :key="e.path"
+              class="browse-row"
+              :class="{ selected: selectedFile === e.path }"
+              @click="onBrowseClick(e)"
+            >
+              <span class="browse-icon">{{ e.isDir ? '📁' : '📄' }}</span>
+              <span>{{ e.name }}</span>
+              <n-tag v-if="selectedFile === e.path" size="tiny" type="success" round
+                >selected</n-tag
+              >
+            </div>
+          </template>
+        </div>
+        <n-text v-if="selectedFile" depth="3" class="browse-selected">
+          Target: <code>{{ selectedFile }}</code>
+        </n-text>
+      </div>
     </n-form>
 
     <!-- ── Progress step: dev draft job polling (after submit) ───────────── -->
@@ -108,13 +115,18 @@
           </n-descriptions>
         </template>
         <n-alert v-else type="info" title="Mission file could not be auto-resolved">
-          The draft finished but no mission.json with a roadmapPath was found. Check the log below or
+          The draft finished but no mission.json with a roadmapPath was found. Check the log below
+          or
           <code>missions/</code> manually.
         </n-alert>
       </div>
 
       <!-- Failed -->
-      <n-alert v-if="draftStore.isFailed" type="error" :title="draftStore.state?.error || 'Draft failed'" />
+      <n-alert
+        v-if="draftStore.isFailed"
+        type="error"
+        :title="draftStore.state?.error || 'Draft failed'"
+      />
 
       <!-- Log tail -->
       <div v-if="draftStore.logTail" class="log-box">
@@ -159,8 +171,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   NAlert,
   NButton,
@@ -178,206 +190,200 @@ import {
   NTag,
   NText,
   useMessage,
-} from 'naive-ui'
-import {
-  postRun,
-  getFlows,
-  browse,
-  type FlowInfo,
-  type BrowseEntry,
-} from '@/api'
-import { useDraftStore } from '@/stores/draft'
-import { useConfigStore } from '@/stores/config'
+} from 'naive-ui';
+import { postRun, getFlows, browse, type FlowInfo, type BrowseEntry } from '@/api';
+import { useDraftStore } from '@/stores/draft';
+import { useConfigStore } from '@/stores/config';
 
-const props = defineProps<{ show: boolean }>()
+const props = defineProps<{ show: boolean }>();
 const emit = defineEmits<{
-  'update:show': [value: boolean]
+  'update:show': [value: boolean];
   /** Emitted when the user closes the modal after a successful create (so the
    *  parent can refresh config cards). Also emitted on explicit "Open" via close. */
-  created: [missionName: string | null]
-}>()
+  created: [missionName: string | null];
+}>();
 
-const router = useRouter()
-const message = useMessage()
-const draftStore = useDraftStore()
-const configStore = useConfigStore()
+const router = useRouter();
+const message = useMessage();
+const draftStore = useDraftStore();
+const configStore = useConfigStore();
 
-const MAX_DESC = 2000
+const MAX_DESC = 2000;
 
 // ── Wizard state ────────────────────────────────────────────────────────────
-const flowHint = ref<string | null>(null)
-const desc = ref('')
-const launching = ref(false)
+const flowHint = ref<string | null>(null);
+const desc = ref('');
+const launching = ref(false);
 
 // Target input (manual goal text or file picker)
-const targetMode = ref<'manual' | 'browse'>('manual')
-const targetFile = ref('')
-const selectedFile = ref('')
-const browsePrefix = ref('')
-const browseEntries = ref<BrowseEntry[]>([])
-const loadingBrowse = ref(false)
+const targetMode = ref<'manual' | 'browse'>('manual');
+const targetFile = ref('');
+const selectedFile = ref('');
+const browsePrefix = ref('');
+const browseEntries = ref<BrowseEntry[]>([]);
+const loadingBrowse = ref(false);
 
 // Flow dropdown source
-const flows = ref<FlowInfo[]>([])
-const loadingFlows = ref(false)
+const flows = ref<FlowInfo[]>([]);
+const loadingFlows = ref(false);
 
 const flowOptions = computed(() =>
   flows.value.map((f) => ({
     label: f.entry ? `${f.name} — entry: ${f.entry}` : f.name,
     value: f.name,
   })),
-)
+);
 
-const canSubmitDev = computed(
-  () => desc.value.trim().length > 0 && desc.value.length <= MAX_DESC,
-)
+const canSubmitDev = computed(() => desc.value.trim().length > 0 && desc.value.length <= MAX_DESC);
 
 // ── Phase label for progress display ────────────────────────────────────────
 const phaseLabel = computed(() => {
-  const phase = draftStore.state?.phase
-  if (!phase) return ''
-  if (phase === 'brief') return 'Stage 1/2: Brief'
-  if (phase === 'brief_done') return 'Stage 1/2: Brief ✓'
-  if (phase === 'draft') return 'Stage 2/2: Draft'
-  if (phase === 'completed') return 'Done'
-  return phase
-})
+  const phase = draftStore.state?.phase;
+  if (!phase) return '';
+  if (phase === 'brief') return 'Stage 1/2: Brief';
+  if (phase === 'brief_done') return 'Stage 1/2: Brief ✓';
+  if (phase === 'draft') return 'Stage 2/2: Draft';
+  if (phase === 'completed') return 'Done';
+  return phase;
+});
 
 const runningHint = computed(() => {
-  const phase = draftStore.state?.phase
+  const phase = draftStore.state?.phase;
   if (phase === 'brief' || phase === 'brief_done') {
-    return 'Generating brief… polling every 5s.'
+    return 'Generating brief… polling every 5s.';
   }
-  return 'Generating mission… polling every 5s.'
-})
+  return 'Generating mission… polling every 5s.';
+});
 
 // ── Data loading ────────────────────────────────────────────────────────────
 async function loadFlows(): Promise<void> {
-  loadingFlows.value = true
+  loadingFlows.value = true;
   try {
-    const { flows: list } = await getFlows()
-    flows.value = list
+    const { flows: list } = await getFlows();
+    flows.value = list;
     // Default to the main dev loop; user can pick another top-level flow.
-    flowHint.value = flowHint.value || 'mission-driver'
+    flowHint.value = flowHint.value || 'mission-driver';
   } catch {
     // keep defaults; dropdown stays usable
   } finally {
-    loadingFlows.value = false
+    loadingFlows.value = false;
   }
 }
 
 async function loadBrowse(): Promise<void> {
-  loadingBrowse.value = true
+  loadingBrowse.value = true;
   try {
-    const { entries } = await browse(browsePrefix.value || undefined)
-    browseEntries.value = entries
+    const { entries } = await browse(browsePrefix.value || undefined);
+    browseEntries.value = entries;
   } catch {
-    browseEntries.value = []
+    browseEntries.value = [];
   } finally {
-    loadingBrowse.value = false
+    loadingBrowse.value = false;
   }
 }
 
 function onBrowseClick(e: BrowseEntry): void {
   if (e.isDir) {
-    browsePrefix.value = e.path
-    selectedFile.value = ''
-    void loadBrowse()
+    browsePrefix.value = e.path;
+    selectedFile.value = '';
+    void loadBrowse();
   } else {
-    selectedFile.value = e.path
+    selectedFile.value = e.path;
   }
 }
 
 function goUp(): void {
-  const parts = browsePrefix.value.split('/').filter(Boolean)
-  parts.pop()
-  browsePrefix.value = parts.join('/')
-  selectedFile.value = ''
-  void loadBrowse()
+  const parts = browsePrefix.value.split('/').filter(Boolean);
+  parts.pop();
+  browsePrefix.value = parts.join('/');
+  selectedFile.value = '';
+  void loadBrowse();
 }
 
 // ── Submit handlers ─────────────────────────────────────────────────────────
 async function submitDev(): Promise<void> {
-  if (!canSubmitDev.value) return
+  if (!canSubmitDev.value) return;
   const tf =
-    targetMode.value === 'browse' ? selectedFile.value || undefined : targetFile.value.trim() || undefined
+    targetMode.value === 'browse'
+      ? selectedFile.value || undefined
+      : targetFile.value.trim() || undefined;
   try {
     await draftStore.submit(desc.value.trim(), {
       flowHint: flowHint.value || undefined,
       targetFile: tf,
-    })
-    message.success('Draft job started')
+    });
+    message.success('Draft job started');
   } catch {
     // error surfaced in draftStore.error / the alert
   }
 }
 
 function retry(): void {
-  draftStore.clear()
+  draftStore.clear();
 }
 
 async function runMission(): Promise<void> {
-  const name = draftStore.state?.missionName
-  if (!name) return
-  launching.value = true
+  const name = draftStore.state?.missionName;
+  if (!name) return;
+  launching.value = true;
   try {
-    const { runId } = await postRun(name)
-    await configStore.fetchConfigs(true)
-    emit('created', name)
-    emit('update:show', false)
-    router.push(`/runs/${encodeURIComponent(runId)}`)
+    const { runId } = await postRun(name);
+    await configStore.fetchConfigs(true);
+    emit('created', name);
+    emit('update:show', false);
+    router.push(`/runs/${encodeURIComponent(runId)}`);
   } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : 'Start run failed')
+    message.error(err instanceof Error ? err.message : 'Start run failed');
   } finally {
-    launching.value = false
+    launching.value = false;
   }
 }
 
 function close(): void {
   if (draftStore.isCompleted) {
-    emit('created', draftStore.state?.missionName ?? null)
+    emit('created', draftStore.state?.missionName ?? null);
   }
-  emit('update:show', false)
+  emit('update:show', false);
 }
 
 // Status → Naive UI tag type for the progress header.
 function statusTagType(
   status: string | null | undefined,
 ): 'info' | 'success' | 'error' | 'default' {
-  if (status === 'running') return 'info'
-  if (status === 'completed') return 'success'
-  if (status === 'failed') return 'error'
-  return 'default'
+  if (status === 'running') return 'info';
+  if (status === 'completed') return 'success';
+  if (status === 'failed') return 'error';
+  return 'default';
 }
 
 // ── Target-mode browse autoload ─────────────────────────────────────────────
 watch(targetMode, (tm) => {
   if (tm === 'browse' && browseEntries.value.length === 0) {
-    void loadBrowse()
+    void loadBrowse();
   }
-})
+});
 
 // Reset + load flows whenever the modal opens.
 watch(
   () => props.show,
   (v) => {
     if (v) {
-      desc.value = ''
-      flowHint.value = null
-      targetMode.value = 'manual'
-      targetFile.value = ''
-      selectedFile.value = ''
-      browsePrefix.value = ''
-      browseEntries.value = []
-      draftStore.clear()
-      void loadFlows()
+      desc.value = '';
+      flowHint.value = null;
+      targetMode.value = 'manual';
+      targetFile.value = '';
+      selectedFile.value = '';
+      browsePrefix.value = '';
+      browseEntries.value = [];
+      draftStore.clear();
+      void loadFlows();
     }
   },
-)
+);
 
 onUnmounted(() => {
-  draftStore.stopPolling()
-})
+  draftStore.stopPolling();
+});
 </script>
 
 <style scoped>

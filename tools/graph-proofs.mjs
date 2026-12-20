@@ -18,7 +18,14 @@
  * 结构校验：initial 存在、edge.target ∈ states。
  */
 
-export function exhaustiveGraphChecks({ id = 'graph', states, initial, finals, edges, hasGuard = null }) {
+export function exhaustiveGraphChecks({
+  id = 'graph',
+  states,
+  initial,
+  finals,
+  edges,
+  hasGuard = null,
+}) {
   const findings = [];
   const stateIds = states instanceof Set ? states : new Set(states);
   const finalSet = finals instanceof Set ? finals : new Set(finals);
@@ -26,7 +33,8 @@ export function exhaustiveGraphChecks({ id = 'graph', states, initial, finals, e
 
   if (!stateIds.has(initial)) add('C0 initial 指向已声明状态', `initial=${initial}`);
   const badTarget = edges.filter((e) => e.target && !stateIds.has(e.target));
-  if (badTarget.length) add('C0b 迁移目标指向已声明状态', badTarget.map((e) => `${e.from}->${e.target}`).join(','));
+  if (badTarget.length)
+    add('C0b 迁移目标指向已声明状态', badTarget.map((e) => `${e.from}->${e.target}`).join(','));
 
   const ids = edges.map((e) => e.id).filter(Boolean);
   if (ids.length && new Set(ids).size !== ids.length) add('P0 迁移 id 全局唯一');
@@ -48,7 +56,8 @@ export function exhaustiveGraphChecks({ id = 'graph', states, initial, finals, e
 
   // P2 无死锁
   const deadlocked = [...stateIds].filter(
-    (s) => !finalSet.has(s) && !edges.some((e) => e.from === s));
+    (s) => !finalSet.has(s) && !edges.some((e) => e.from === s),
+  );
   if (deadlocked.length) add('P2 无死锁', `deadlocked: [${deadlocked.join(',')}]`);
 
   // P3 终态封闭

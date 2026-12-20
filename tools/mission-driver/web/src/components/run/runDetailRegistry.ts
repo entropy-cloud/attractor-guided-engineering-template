@@ -15,18 +15,18 @@
 // dynamic-import factories so their heavy deps stay out of the first-screen
 // bundle (NFR-3 / NFR-6).
 
-import type { Component } from 'vue'
-import { defineAsyncComponent } from 'vue'
-import DefaultRunDetail from './detail/DefaultRunDetail.vue'
+import type { Component } from 'vue';
+import { defineAsyncComponent } from 'vue';
+import DefaultRunDetail from './detail/DefaultRunDetail.vue';
 
 // Map of flowName → lazy loader. Empty by default; the built-in mission-driver
 // flow always falls through to DefaultRunDetail.
-export const runDetailRenderers: Record<string, () => Promise<Component>> = {}
+export const runDetailRenderers: Record<string, () => Promise<Component>> = {};
 
 // Cache defineAsyncComponent results per flowName so resolveRenderer is
 // idempotent across re-renders: a fresh wrapper each call would remount the
 // async component and lose its internal state.
-const asyncComponentCache = new Map<string, Component>()
+const asyncComponentCache = new Map<string, Component>();
 
 /**
  * Resolve the renderer for a run's flowName.
@@ -35,13 +35,13 @@ const asyncComponentCache = new Map<string, Component>()
  * or a cached async component for a registered flowName.
  */
 export function resolveRenderer(flowName?: string | null): Component {
-  if (!flowName) return DefaultRunDetail
-  const loader = runDetailRenderers[flowName]
-  if (!loader) return DefaultRunDetail
-  let comp = asyncComponentCache.get(flowName)
+  if (!flowName) return DefaultRunDetail;
+  const loader = runDetailRenderers[flowName];
+  if (!loader) return DefaultRunDetail;
+  let comp = asyncComponentCache.get(flowName);
   if (!comp) {
-    comp = defineAsyncComponent(loader)
-    asyncComponentCache.set(flowName, comp)
+    comp = defineAsyncComponent(loader);
+    asyncComponentCache.set(flowName, comp);
   }
-  return comp
+  return comp;
 }

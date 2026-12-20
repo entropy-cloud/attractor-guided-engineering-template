@@ -25,11 +25,11 @@ A Flow is a **finite state machine** composed of Steps connected by Transitions.
 
 ```javascript
 const flow = {
-  name: "mission-driver",
-  entry: "FIX_TESTS",
+  name: 'mission-driver',
+  entry: 'FIX_TESTS',
   maxTotalSteps: 120,
   maxCycleVisits: 20,
-  steps: { /* ... */ },
+  steps: {/* ... */},
 };
 ```
 
@@ -37,20 +37,20 @@ const flow = {
 
 Each Step is an atomic work unit. Five types:
 
-| Type | Execution | Internally resolves marker from |
-|------|-----------|-------------------------------|
-| `script` | Execute JS function | Function return value |
-| `tool` | Execute bash command | Process exit code (0→pass, ≠0→fail) |
-| `agent` | Spawn `opencode run` subprocess | `<resultTag>` XML in AI output + fallback chain |
-| `group` | Execute sub-steps in a retry loop | Sub-step exit marker or `onExhausted` |
-| `subflow` | Spawn child FlowEngine | Child engine completion status |
+| Type      | Execution                         | Internally resolves marker from                 |
+| --------- | --------------------------------- | ----------------------------------------------- |
+| `script`  | Execute JS function               | Function return value                           |
+| `tool`    | Execute bash command              | Process exit code (0→pass, ≠0→fail)             |
+| `agent`   | Spawn `opencode run` subprocess   | `<resultTag>` XML in AI output + fallback chain |
+| `group`   | Execute sub-steps in a retry loop | Sub-step exit marker or `onExhausted`           |
+| `subflow` | Spawn child FlowEngine            | Child engine completion status                  |
 
 Step definition:
 
 ```typescript
 interface Step {
   name: string;
-  type: "script" | "tool" | "agent" | "group" | "subflow";
+  type: 'script' | 'tool' | 'agent' | 'group' | 'subflow';
 
   // === Execution config ===
   run?: string | ((delegates, args?) => string | StepResult);
@@ -70,7 +70,7 @@ interface Step {
   flowArgs?: Record<string, string>;
 
   // === forEach (universal modifier, works on ALL step types) ===
-  forEach?: string;         // expression: "activePlans()", "draftPlans()", or plain var name
+  forEach?: string; // expression: "activePlans()", "draftPlans()", or plain var name
   onItemError?: { stopOnError?: boolean };
 
   // === Transitions ===
@@ -91,10 +91,10 @@ Every step executor MUST produce a result in this format:
 
 ```typescript
 interface StepResult {
-  marker: string | null;               // null = step could not determine marker → engine fires onUnknown
-  text?: string;                       // Optional. Raw output for append/context.
-  vars?: Record<string, string>;       // Optional. Variables to merge into flowVars.
-  ok: boolean;                         // true = normal, false = subprocess killed / fatal
+  marker: string | null; // null = step could not determine marker → engine fires onUnknown
+  text?: string; // Optional. Raw output for append/context.
+  vars?: Record<string, string>; // Optional. Variables to merge into flowVars.
+  ok: boolean; // true = normal, false = subprocess killed / fatal
 }
 ```
 
@@ -207,17 +207,17 @@ type Action =
   | { goto: string }
   | { goto: string; append: AppendSpec }
   | { done: string }
-  | { retry: string; maxRetries?: number; append?: AppendSpec }
+  | { retry: string; maxRetries?: number; append?: AppendSpec };
 ```
 
 **goto vs retry**:
 
-| | goto | retry |
-|---|---|---|
-| Target step counting | +1 visit | +1 retry (independent of visit count) |
-| Context append | Per append spec | Per append spec, feedback **accumulates** |
-| Overflow handling | maxCycleVisits → terminate | maxRetries → onMaxRetries |
-| Prompt assembly | Original prompt + append | Original prompt + all accumulated append |
+|                      | goto                       | retry                                     |
+| -------------------- | -------------------------- | ----------------------------------------- |
+| Target step counting | +1 visit                   | +1 retry (independent of visit count)     |
+| Context append       | Per append spec            | Per append spec, feedback **accumulates** |
+| Overflow handling    | maxCycleVisits → terminate | maxRetries → onMaxRetries                 |
+| Prompt assembly      | Original prompt + append   | Original prompt + all accumulated append  |
 
 **retry fallback chain**: `transition.maxRetries` → `stepDef.maxRetries` → `3` (default).
 
@@ -225,21 +225,17 @@ type Action =
 
 `{{variable}}` in prompts and commands are resolved at runtime from two sources:
 
-| Priority | Source | Set by |
-|----------|--------|--------|
-| 1 (highest) | `flowVars` (dynamic) | Any step's `StepResult.vars` |
-| 2 (base) | `delegates.vars` (static) | `main.js` at startup |
+| Priority    | Source                    | Set by                       |
+| ----------- | ------------------------- | ---------------------------- |
+| 1 (highest) | `flowVars` (dynamic)      | Any step's `StepResult.vars` |
+| 2 (base)    | `delegates.vars` (static) | `main.js` at startup         |
 
 Unresolved variables are kept as literal text for the AI to interpret.
 
 ### 2.7 AppendSpec
 
 ```typescript
-type AppendSpec =
-  | true
-  | string
-  | { template: string }
-  | { extract: string; template: string }
+type AppendSpec = true | string | { template: string } | { extract: string; template: string };
 ```
 
 ### 2.8 Subflow Execution
@@ -247,6 +243,7 @@ type AppendSpec =
 Subflow steps spawn a child `FlowEngine` that runs a separate flow definition loaded from the filesystem.
 
 **Single execution** (`forEach` not set):
+
 - `delegates.loadSubFlow(flowName)` reads `<subflowDir>/{name}.json`
 - Child engine receives resolved `flowArgs` as `delegates.vars` (merged with parent vars)
 - Child `completed` → marker `complete`; any other status → marker `failed`
@@ -264,8 +261,8 @@ forEach is a **universal step modifier** — it works on ALL step types (`agent`
 - For other types (`agent`/`tool`/`script`/`group`): executes in the same engine context with forEach vars injected
 - Aggregated markers:
 
-| All succeeded | Some failed | All failed |
-|---------------|-------------|------------|
+| All succeeded  | Some failed   | All failed   |
+| -------------- | ------------- | ------------ |
 | `all_complete` | `some_failed` | `all_failed` |
 
 - Empty list → `all_complete`
@@ -292,25 +289,25 @@ forEach is a **universal step modifier** — it works on ALL step types (`agent`
 
 ### 3.1 Error Classification
 
-| Error type | Trigger | Handling |
-|-----------|---------|---------|
-| **subprocess killed** | `result.ok === false` | `onError` action |
-| **execution exception** | try/catch in engine loop | `onError` action |
-| **marker is null** | Step executor could not determine marker | `onUnknown` action |
-| **marker not in transitions** | Unexpected marker value | Engine tries case-insensitive match → `onUnknown` |
-| **retry exhausted** | retry count > maxRetries | `onMaxRetries` action |
-| **too many cycles** | visit count > maxCycleVisits | Return `max_cycles` |
-| **too many steps** | totalSteps > maxTotalSteps | Return `max_total_steps` |
+| Error type                    | Trigger                                  | Handling                                          |
+| ----------------------------- | ---------------------------------------- | ------------------------------------------------- |
+| **subprocess killed**         | `result.ok === false`                    | `onError` action                                  |
+| **execution exception**       | try/catch in engine loop                 | `onError` action                                  |
+| **marker is null**            | Step executor could not determine marker | `onUnknown` action                                |
+| **marker not in transitions** | Unexpected marker value                  | Engine tries case-insensitive match → `onUnknown` |
+| **retry exhausted**           | retry count > maxRetries                 | `onMaxRetries` action                             |
+| **too many cycles**           | visit count > maxCycleVisits             | Return `max_cycles`                               |
+| **too many steps**            | totalSteps > maxTotalSteps               | Return `max_total_steps`                          |
 
 ### 3.2 ok=true vs ok=false
 
-| Step type | `ok=true` | `ok=false` |
-|----------|-----------|------------|
-| tool | Any exit code (both pass and fail are normal markers) | Spawn error → engine fires onError |
-| script | Function returns normally | Function throws → engine fires onError |
-| agent | Subprocess exited normally | Subprocess was killed → engine fires onError |
-| group | Always true (sub-step errors produce markers, not ok=false) | Never |
-| subflow | Always true (child failure is a normal marker) | Never |
+| Step type | `ok=true`                                                   | `ok=false`                                   |
+| --------- | ----------------------------------------------------------- | -------------------------------------------- |
+| tool      | Any exit code (both pass and fail are normal markers)       | Spawn error → engine fires onError           |
+| script    | Function returns normally                                   | Function throws → engine fires onError       |
+| agent     | Subprocess exited normally                                  | Subprocess was killed → engine fires onError |
+| group     | Always true (sub-step errors produce markers, not ok=false) | Never                                        |
+| subflow   | Always true (child failure is a normal marker)              | Never                                        |
 
 **Key rule**: `ok=false` is ONLY used for error detection (triggering onError). It is NEVER used for transition routing. Only `marker` drives transitions.
 
@@ -412,15 +409,15 @@ $MISSION_DRIVER_HOME/
 
 ### Responsibility Matrix
 
-| File | Responsibility | Knows about step types? |
-|------|---------------|------------------------|
-| engine.js | Generic FSM executor: dispatch by type, consume StepResult, lookup transitions | Minimal (dispatches to type-specific executor, but does not interpret results) |
-| flow-loader.js | Load flow JSON + prompt files + script functions | Yes (script registry) |
-| mission-driver.json | Flow definition | Yes (business logic) |
-| runner.js | opencode CLI wrapper + mock mode | No |
-| executor.js | Process spawn + fd redirect + watchdog | No |
-| config.js | Parameter parsing + module discovery | No |
-| main.js | Glue code | No |
+| File                | Responsibility                                                                 | Knows about step types?                                                        |
+| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| engine.js           | Generic FSM executor: dispatch by type, consume StepResult, lookup transitions | Minimal (dispatches to type-specific executor, but does not interpret results) |
+| flow-loader.js      | Load flow JSON + prompt files + script functions                               | Yes (script registry)                                                          |
+| mission-driver.json | Flow definition                                                                | Yes (business logic)                                                           |
+| runner.js           | opencode CLI wrapper + mock mode                                               | No                                                                             |
+| executor.js         | Process spawn + fd redirect + watchdog                                         | No                                                                             |
+| config.js           | Parameter parsing + module discovery                                           | No                                                                             |
+| main.js             | Glue code                                                                      | No                                                                             |
 
 ## 6. Flow Diagram
 
@@ -453,16 +450,19 @@ flowchart TD
 ### 6.4 Error Recovery
 
 **CHECK retry chain**:
+
 - AI agent fails → retry up to 3 times, each with a fresh session (no context accumulation)
 - All retries exhausted → overall `failed`
 
 **CLOSURE_VERIFY → retry execution**:
+
 ```
 CLOSURE_VERIFY →|fail| EXECUTE (retry max 3)
 EXECUTE →|success| CLOSURE_VERIFY (next round)
 ```
 
 **BUILD_VERIFY → retry execution**:
+
 ```
 BUILD_VERIFY →|fail| EXECUTE (retry max 3)
 BUILD_VERIFY →|pass| subflow exit: completed
@@ -470,9 +470,9 @@ BUILD_VERIFY →|pass| subflow exit: completed
 
 ## 7. Script Functions
 
-| Function | File | Returns |
-|----------|------|---------|
-| `planRouter(delegates, flowVars)` | flow-loader.js | `"execute"` / `"roadmap"` (marker); direct-mutates `flowVars.set("PLAN_FILE", ...)` |
+| Function                                  | File           | Returns                                                                               |
+| ----------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
+| `planRouter(delegates, flowVars)`         | flow-loader.js | `"execute"` / `"roadmap"` (marker); direct-mutates `flowVars.set("PLAN_FILE", ...)`   |
 | `closureScriptCheck(delegates, flowVars)` | flow-loader.js | `"pass"` / `"fail"` (marker); dynamically imports `inspectPlan()` from plan-check.mjs |
 
 ## 8. Session Strategy
@@ -483,7 +483,7 @@ Each agent step spawns an **independent `opencode run` session**. The engine doe
 
 **Decision reason**:
 
- 1. **Context is passed via template variables, not conversation history.** The engine already has a complete context-passing mechanism (flowVars, append buffers). Every downstream step receives all necessary information through its prompt.
+1. **Context is passed via template variables, not conversation history.** The engine already has a complete context-passing mechanism (flowVars, append buffers). Every downstream step receives all necessary information through its prompt.
 2. **Each step has a clearly defined role.** `FIX_TESTS` does not need to see `ROADMAP_CHECK`'s dialogue history.
 3. **Avoids cross-step contamination.** Shared sessions risk the agent referencing stale or irrelevant context.
 4. **Predictable token usage.** Independent sessions guarantee each step starts from a clean context window.
@@ -504,11 +504,11 @@ agent executor internally:
 
 ### 8.3 Session Lifecycle Summary
 
-| Scenario | Session | Rationale |
-|----------|---------|-----------|
-| Normal agent step | **New** (sessionId=null) | Context via template vars |
-| Marker correction (inside executor) | **Reuse** (same session) | Agent sees its own output |
-| Subprocess killed → onError | **New** | Previous session is from a dead process |
+| Scenario                            | Session                  | Rationale                               |
+| ----------------------------------- | ------------------------ | --------------------------------------- |
+| Normal agent step                   | **New** (sessionId=null) | Context via template vars               |
+| Marker correction (inside executor) | **Reuse** (same session) | Agent sees its own output               |
+| Subprocess killed → onError         | **New**                  | Previous session is from a dead process |
 
 ## 9. Module Compatibility
 

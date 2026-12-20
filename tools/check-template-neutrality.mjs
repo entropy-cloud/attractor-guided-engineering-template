@@ -10,16 +10,16 @@
 //
 // Usage: node tools/check-template-neutrality.mjs [repo-root]
 //   (root defaults to AGE_REPO_ROOT, else the repo containing this tool)
-import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const cliArg = process.argv[2];
-if (cliArg !== undefined && cliArg.startsWith("-")) {
+if (cliArg !== undefined && cliArg.startsWith('-')) {
   console.error(
     `check-template-neutrality: unknown option ${cliArg}\n` +
-      "usage: node tools/check-template-neutrality.mjs [repo-root]\n" +
-      "       (root defaults to AGE_REPO_ROOT, else the repo containing this tool)",
+      'usage: node tools/check-template-neutrality.mjs [repo-root]\n' +
+      '       (root defaults to AGE_REPO_ROOT, else the repo containing this tool)',
   );
   process.exit(2);
 }
@@ -40,12 +40,12 @@ const FORBIDDEN = [
 // Scanned surface: the install manifest's source files (what actually lands in
 // consumers), plus the template/ tree as a safety net for manifest drift.
 function manifestSources() {
-  const manifestPath = join(root, "install-age.manifest");
+  const manifestPath = join(root, 'install-age.manifest');
   if (!existsSync(manifestPath)) return [];
-  return readFileSync(manifestPath, "utf8")
+  return readFileSync(manifestPath, 'utf8')
     .split(/\r?\n/)
-    .filter((line) => line.trim() && !line.startsWith("#"))
-    .map((line) => line.split(" ::")[0].split(" > ")[0].trim());
+    .filter((line) => line.trim() && !line.startsWith('#'))
+    .map((line) => line.split(' ::')[0].split(' > ')[0].trim());
 }
 
 const files = new Set(manifestSources());
@@ -57,18 +57,18 @@ const files = new Set(manifestSources());
     if (statSync(join(root, child)).isDirectory()) collect(child);
     else files.add(child);
   }
-})("template");
+})('template');
 // Eval fixtures under template/docs/testing carry synthetic project names by
 // design (they exercise the fill/plan machinery with fake identities).
 for (const rel of [...files]) {
-  if (rel.startsWith("template/docs/testing/")) files.delete(rel);
+  if (rel.startsWith('template/docs/testing/')) files.delete(rel);
 }
 
 const violations = [];
 for (const rel of [...files].sort()) {
   let text;
   try {
-    text = readFileSync(join(root, rel), "utf8");
+    text = readFileSync(join(root, rel), 'utf8');
   } catch {
     continue; // manifest entry not present in this checkout; installer handles that
   }

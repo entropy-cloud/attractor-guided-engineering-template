@@ -43,16 +43,16 @@ In sub-step `transitions`, each marker maps to an action:
 
 ```typescript
 type SubTransition =
-  | { goto: string }           // jump to another sub-step in group, or special marker
-  | { exit: string }           // exit group, return specified marker
+  | { goto: string } // jump to another sub-step in group, or special marker
+  | { exit: string }; // exit group, return specified marker
 ```
 
 Special goto values:
 
-| Value | Meaning |
-|-------|---------|
-| Sub-step name | Intra-group jump |
-| `_retry` | Round failed, round++, restart from group's first sub-step |
+| Value         | Meaning                                                    |
+| ------------- | ---------------------------------------------------------- |
+| Sub-step name | Intra-group jump                                           |
+| `_retry`      | Round failed, round++, restart from group's first sub-step |
 
 `exit` field: directly exit group with specified marker (e.g. `{ exit: "pass" }`).
 
@@ -111,11 +111,11 @@ CLOSURE_VERIFY: {
 ```typescript
 // Actions within sub-step transitions:
 type SubAction =
-  | { goto: string }         // intra-group jump (step name | "_retry")
-  | { exit: string }         // exit group with specified marker
+  | { goto: string } // intra-group jump (step name | "_retry")
+  | { exit: string }; // exit group with specified marker
 
 // Group external transitions -- identical to normal steps:
-type OuterAction = Action   // goto | retry | done (see flow-engine-design.md Section 2.3 Action)
+type OuterAction = Action; // goto | retry | done (see flow-engine-design.md Section 2.3 Action)
 ```
 
 ### 3.3 Execution Semantics
@@ -156,7 +156,7 @@ group.run():
 In `engine.js`'s main loop, when `step.type === "group"`:
 
 ```javascript
-if (stepDef.type === "group") {
+if (stepDef.type === 'group') {
   const groupMarker = await this._executeGroupStep(currentStep, stepDef);
   // groupMarker is the marker returned by the group (e.g. "pass", "fail")
   // then use stepDef.transitions[groupMarker] to decide external jump
@@ -169,6 +169,7 @@ if (stepDef.type === "group") {
 Sub-step execution reuses existing `_executeAgentStep`, `_executeScriptStep`, etc.
 
 Key differences:
+
 - Sub-steps **do not need** append buffer (group doesn't maintain append context internally).
 - Sub-steps **do not need** visitCount / maxCycleVisits checks (controlled by group's maxRounds).
 - Sub-step onError maps directly to `{ exit: "fail" }` or `{ goto: "_retry" }`.
@@ -273,13 +274,13 @@ CLOSURE_VERIFY: {
 
 ### 5.3 Behavior Matrix
 
-| Scenario | Flow | Group Returns Marker |
-|----------|------|---------------------|
-| Script check passes | SCRIPT_CHECK(pass) -> exit | `"pass"` |
-| Script fails, AI fixes, re-check passes | SCRIPT_CHECK(fail) -> AI_AUDIT(complete) -> round 2 -> SCRIPT_CHECK(pass) -> exit | `"pass"` |
-| AI says cannot complete | SCRIPT_CHECK(fail) -> AI_AUDIT(incomplete) -> exit | `"fail"` |
-| 3 rounds all fail script check | round 1->2->3 all fail -> onExhausted | `"fail"` |
-| AI subprocess killed | AI_AUDIT onError -> exit | `"fail"` |
+| Scenario                                | Flow                                                                              | Group Returns Marker |
+| --------------------------------------- | --------------------------------------------------------------------------------- | -------------------- |
+| Script check passes                     | SCRIPT_CHECK(pass) -> exit                                                        | `"pass"`             |
+| Script fails, AI fixes, re-check passes | SCRIPT_CHECK(fail) -> AI_AUDIT(complete) -> round 2 -> SCRIPT_CHECK(pass) -> exit | `"pass"`             |
+| AI says cannot complete                 | SCRIPT_CHECK(fail) -> AI_AUDIT(incomplete) -> exit                                | `"fail"`             |
+| 3 rounds all fail script check          | round 1->2->3 all fail -> onExhausted                                             | `"fail"`             |
+| AI subprocess killed                    | AI_AUDIT onError -> exit                                                          | `"fail"`             |
 
 ## 6. Future Reuse Scenarios
 
@@ -354,9 +355,9 @@ PLAN_DRAFT_LOOP: {
 
 **All phases completed.**
 
-| Phase | Status | Evidence |
-|-------|--------|----------|
-| Phase 1: Engine extension | Done | `engine.js` `_executeGroupStep()` |
-| Phase 2: Flow definitions | Done | Group steps in `flows/mission-driver.json` (EXEC_PLANS, REVIEW_PLANS) |
-| Phase 3: Tests | Done | `test/group-subflow.test.js` group step tests |
-| Phase 4: Documentation | Done | `flow-engine-design.md` Section 2.2 Step Types includes group |
+| Phase                     | Status | Evidence                                                              |
+| ------------------------- | ------ | --------------------------------------------------------------------- |
+| Phase 1: Engine extension | Done   | `engine.js` `_executeGroupStep()`                                     |
+| Phase 2: Flow definitions | Done   | Group steps in `flows/mission-driver.json` (EXEC_PLANS, REVIEW_PLANS) |
+| Phase 3: Tests            | Done   | `test/group-subflow.test.js` group step tests                         |
+| Phase 4: Documentation    | Done   | `flow-engine-design.md` Section 2.2 Step Types includes group         |

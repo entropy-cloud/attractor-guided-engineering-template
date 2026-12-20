@@ -17,12 +17,12 @@
  *    passes for the plan guide itself (M1-WI11 gate 1).
  */
 
-import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { planLedgerState } from "./ledger-dualread.mjs";
-import { scanPlanLedger } from "./ledger-sections.mjs";
-import { discoverOwningMission } from "./mission-check.mjs";
+import { readFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { planLedgerState } from './ledger-dualread.mjs';
+import { scanPlanLedger } from './ledger-sections.mjs';
+import { discoverOwningMission } from './mission-check.mjs';
 
 const CHECKLIST_UNCHECKED_RE = /^(\s*)-\s+\[\s?\]\s+(.+)$/gm;
 const CHECKLIST_CHECKED_RE = /^(\s*)-\s+\[x\]\s+(.+)$/gim;
@@ -43,16 +43,16 @@ const CLOSURE_HEADER_RE = /^#{2,4}\s+Closure\s*$/im;
 const PASS_LIKE_LINE_RE = /^[ \t]*- pass\b/;
 
 function toPosix(p) {
-  return p.split(/\\/).join("/");
+  return p.split(/\\/).join('/');
 }
 
 function analyzeLegacy(content, planStatus) {
-  const isCompleted = planStatus === "completed";
+  const isCompleted = planStatus === 'completed';
 
   // Closure section presence + evidence (legacy shape)
   const closureHeaderIdx = content.search(CLOSURE_HEADER_RE);
   let hasClosureSection = closureHeaderIdx !== -1;
-  let closureBody = "";
+  let closureBody = '';
   if (hasClosureSection) {
     // Slice from the Closure header to the next ## heading (or EOF)
     const after = content.slice(closureHeaderIdx);
@@ -107,12 +107,12 @@ function analyzeFrontmatter(content, state) {
   // injection (opts.defaultVerifyKeys).
   const verifyKeys = derived ? derived.verification.keys : undefined;
   const verifyKeysSource = derived
-    ? (scan.fm && scan.fm.verify !== undefined
-        ? "frontmatter"
-        : Array.isArray(verifyKeys)
-          ? "mission-default"
-          : "none")
-    : "none";
+    ? scan.fm && scan.fm.verify !== undefined
+      ? 'frontmatter'
+      : Array.isArray(verifyKeys)
+        ? 'mission-default'
+        : 'none'
+    : 'none';
   return {
     planStatus: state.normalized,
     isCompleted,
@@ -144,7 +144,7 @@ function analyzeFrontmatter(content, state) {
  */
 export function missionDefaultVerifyKeys(mission) {
   const test = mission?.commands?.test;
-  return typeof test === "string" && test.trim() !== "" ? ["test"] : null;
+  return typeof test === 'string' && test.trim() !== '' ? ['test'] : null;
 }
 
 /**
@@ -155,24 +155,25 @@ export function missionDefaultVerifyKeys(mission) {
  *   plans that omit frontmatter `verify` (01 §4.1 "missing → mission default")
  */
 function analyzePlan(filePath, projectRoot, opts = {}) {
-  const content = readFileSync(filePath, "utf-8");
+  const content = readFileSync(filePath, 'utf-8');
   const relPath = projectRoot ? toPosix(relative(projectRoot, filePath)) : toPosix(filePath);
 
   const state = planLedgerState(content, { defaultVerifyKeys: opts.defaultVerifyKeys });
-  const analyzed = state.format === "frontmatter"
-    ? analyzeFrontmatter(content, state)
-    : state.format === "legacy"
-      ? analyzeLegacy(content, state.normalized)
-      : {
-          planStatus: "unknown",
-          isCompleted: false,
-          totalChecked: 0,
-          totalUnchecked: 0,
-          hasClosureSection: false,
-          hasClosureEvidence: false,
-          closureEvidenceCount: 0,
-          structuralErrors: state.rejected ? [state.rejected] : [],
-        };
+  const analyzed =
+    state.format === 'frontmatter'
+      ? analyzeFrontmatter(content, state)
+      : state.format === 'legacy'
+        ? analyzeLegacy(content, state.normalized)
+        : {
+            planStatus: 'unknown',
+            isCompleted: false,
+            totalChecked: 0,
+            totalUnchecked: 0,
+            hasClosureSection: false,
+            hasClosureEvidence: false,
+            closureEvidenceCount: 0,
+            structuralErrors: state.rejected ? [state.rejected] : [],
+          };
 
   return {
     file: relPath,
@@ -211,7 +212,7 @@ function analyzePlan(filePath, projectRoot, opts = {}) {
  * @returns {{ total: number, wellFormed: number, malformed: Array<{ line: number, text: string }> }}
  */
 export function inspectPassLineFormat(filePath) {
-  const content = readFileSync(filePath, "utf-8");
+  const content = readFileSync(filePath, 'utf-8');
   const split = scanPlanLedger(content);
   const verification = split.verification;
   if (!verification) {
@@ -223,7 +224,7 @@ export function inspectPassLineFormat(filePath) {
 
   let total = 0;
   const malformed = [];
-  const lines = content.replace(/\r\n?/g, "\n").split("\n");
+  const lines = content.replace(/\r\n?/g, '\n').split('\n');
   const fenceOpen = { open: false, ch: null, len: 0 };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -235,7 +236,7 @@ export function inspectPassLineFormat(filePath) {
       continue;
     }
     if (fenceOpen.open) {
-      if (m && m[1][0] === fenceOpen.ch && m[1].length >= fenceOpen.len && m[2].trim() === "") {
+      if (m && m[1][0] === fenceOpen.ch && m[1].length >= fenceOpen.len && m[2].trim() === '') {
         fenceOpen.open = false;
       }
       continue;
@@ -261,7 +262,8 @@ export function inspectPassLineFormat(filePath) {
 // (e.g. to accept trailing tokens, multiple runIds, etc.) this mirror must
 // follow. A divergence here would re-open the silent channel the engine
 // fix just closed.
-const PASS_RE_COMPILED = /^[ \t]*- pass ([A-Za-z][A-Za-z0-9:_-]*) (\S+)(?: basisHash=[0-9a-f]{64})? exit=(\d+)\s*(.*)$/;
+const PASS_RE_COMPILED =
+  /^[ \t]*- pass ([A-Za-z][A-Za-z0-9:_-]*) (\S+)(?: basisHash=[0-9a-f]{64})? exit=(\d+)\s*(.*)$/;
 
 /**
  * Inspect a plan file and return a pass/fail verdict with detail messages.
@@ -278,7 +280,9 @@ const PASS_RE_COMPILED = /^[ \t]*- pass ([A-Za-z][A-Za-z0-9:_-]*) (\S+)(?: basis
 export function inspectPlan(filePath, options = {}) {
   const strict = options.strict === true;
   const projectRoot = options.projectRoot;
-  const result = analyzePlan(filePath, projectRoot, { defaultVerifyKeys: options.defaultVerifyKeys });
+  const result = analyzePlan(filePath, projectRoot, {
+    defaultVerifyKeys: options.defaultVerifyKeys,
+  });
 
   const details = [];
 
@@ -299,12 +303,12 @@ export function inspectPlan(filePath, options = {}) {
 
   // A completed plan must carry real closure evidence.
   if (result.isCompleted && !result.hasClosureEvidence) {
-    details.push("missing closure evidence");
+    details.push('missing closure evidence');
   }
 
   // Strict mode: a completed plan must have an explicit Closure section.
   if (strict && result.isCompleted && !result.hasClosureSection) {
-    details.push("completed plan missing ## Closure section");
+    details.push('completed plan missing ## Closure section');
   }
 
   const failed = details.length > 0;
@@ -333,7 +337,7 @@ export function inspectPlan(filePath, options = {}) {
     details,
     allUnchecked: result.allUnchecked,
     passLineFormat,
-    ...(result.format === "frontmatter"
+    ...(result.format === 'frontmatter'
       ? {
           derivedCompleted: result.derivedCompleted,
           completionReasons: result.completionReasons,
@@ -353,11 +357,11 @@ export function inspectPlan(filePath, options = {}) {
 // silently no-op'ing the whole CLI body.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2);
-  const strict = argv.includes("--strict");
-  const passLineFormatOnly = argv.includes("--pass-line-format");
-  const file = argv.find(a => !a.startsWith("--"));
+  const strict = argv.includes('--strict');
+  const passLineFormatOnly = argv.includes('--pass-line-format');
+  const file = argv.find((a) => !a.startsWith('--'));
   if (!file) {
-    console.error("Usage: plan-check.mjs <plan.md> [--strict] [--pass-line-format]");
+    console.error('Usage: plan-check.mjs <plan.md> [--strict] [--pass-line-format]');
     process.exit(2);
   }
   if (passLineFormatOnly) {

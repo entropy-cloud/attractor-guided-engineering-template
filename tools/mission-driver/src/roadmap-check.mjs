@@ -17,13 +17,18 @@
  * the same semantics as the plan surfaces (ledger-dualread.mjs).
  */
 
-import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-import { ledgerReadMode } from "./ledger-dualread.mjs";
-import { splitLedgerSections, MILESTONE_HEADING_RE, UNCHECKED_RE, CHECKED_RE } from "./ledger-sections.mjs";
-import { validateRoadmapFrontmatter } from "./ledger-frontmatter.mjs";
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { ledgerReadMode } from './ledger-dualread.mjs';
+import {
+  splitLedgerSections,
+  MILESTONE_HEADING_RE,
+  UNCHECKED_RE,
+  CHECKED_RE,
+} from './ledger-sections.mjs';
+import { validateRoadmapFrontmatter } from './ledger-frontmatter.mjs';
 
-const VALID_STATUSES = new Set(["todo", "ready", "planned", "done"]);
+const VALID_STATUSES = new Set(['todo', 'ready', 'planned', 'done']);
 
 // Block header: legacy "## 阶段状态" or current "## Work Item Status".
 const BLOCK_HEADER_RE = /^##\s*(?:阶段状态|Work\s+Item\s+Status)/i;
@@ -32,22 +37,24 @@ const BLOCK_HEADER_RE = /^##\s*(?:阶段状态|Work\s+Item\s+Status)/i;
 //   Legacy:  - 1. 名称（描述）：`done`（trailing 括注）
 //   Guide:   - 名称: `todo`   /   - 名称：`ready`
 // Numeric prefix optional; ASCII/fullwidth colon; ready added.
-const BULLET_RE = /^-\s+(?:(\d+)\.\s+)?(.+?)\s*[：:]\s*`?(todo|ready|planned|done)`?(?:\s*[（(][^)）]*[)）])?\s*$/;
+const BULLET_RE =
+  /^-\s+(?:(\d+)\.\s+)?(.+?)\s*[：:]\s*`?(todo|ready|planned|done)`?(?:\s*[（(][^)）]*[)）])?\s*$/;
 // Milestone:  - ★ **里程碑：名称**（...）：未达成 | 已达成 | done
 // Bilingual keyword: Chinese 里程碑 (legacy) or English Milestone (skill examples).
 // Status accepts Chinese (未达成/已达成) or English (todo/planned/done); non-done
 // English statuses normalize to "not-done" (milestones are derived: not-yet-reached
 // or done — never todo/planned as independent states).
-const MILE_RE = /^-\s+★\s+\*\*(?:里程碑|Milestone)[：:]\s*(.+?)\*\*.+?[：:]\s*`?(未达成|已达成|done|todo|planned)`?\s*$/;
+const MILE_RE =
+  /^-\s+★\s+\*\*(?:里程碑|Milestone)[：:]\s*(.+?)\*\*.+?[：:]\s*`?(未达成|已达成|done|todo|planned)`?\s*$/;
 
 // Markdown table row: | name | status | … |
 // Header ("Work Item") and separator ("---") rows are filtered by the status check.
 function tryParseTableRow(line) {
-  if (!line.startsWith("|")) return null;
-  const cells = line.split("|").map((c) => c.trim());
+  if (!line.startsWith('|')) return null;
+  const cells = line.split('|').map((c) => c.trim());
   if (cells.length < 4) return null;
   const name = cells[1];
-  const status = cells[2].replace(/^`|`$/g, "");
+  const status = cells[2].replace(/^`|`$/g, '');
   if (!VALID_STATUSES.has(status)) return null;
   if (!name || /^[-:]+$/.test(name)) return null;
   if (/^work\s*item$/i.test(name)) return null;
@@ -56,7 +63,7 @@ function tryParseTableRow(line) {
 
 function legacyParse(content) {
   const phases = [];
-  const lines = content.split("\n");
+  const lines = content.split('\n');
   let inBlock = false;
   let blockEnded = false;
 
@@ -81,9 +88,9 @@ function legacyParse(content) {
     const mm = line.match(MILE_RE);
     if (mm) {
       let st = mm[2];
-      if (st === "已达成" || st === "done") st = "done";
-      else st = "not-done"; // 未达成 / todo / planned → milestone not yet reached
-      phases.push({ seq: null, name: "★ " + mm[1].trim(), status: st, isMilestone: true });
+      if (st === '已达成' || st === 'done') st = 'done';
+      else st = 'not-done'; // 未达成 / todo / planned → milestone not yet reached
+      phases.push({ seq: null, name: '★ ' + mm[1].trim(), status: st, isMilestone: true });
       continue;
     }
     const im = line.match(BULLET_RE);
@@ -111,11 +118,11 @@ function checkboxParse(split) {
       if (split.fenced[i]) continue;
       const line = split.lines[i];
       if (!UNCHECKED_RE.test(line) && !CHECKED_RE.test(line)) continue;
-      const name = line.replace(/^- \[[ x]\]\s*/, "").trim();
+      const name = line.replace(/^- \[[ x]\]\s*/, '').trim();
       phases.push({
         seq: null,
         name,
-        status: CHECKED_RE.test(line) ? "done" : "todo",
+        status: CHECKED_RE.test(line) ? 'done' : 'todo',
         isMilestone: false,
         milestone: `M${mm[1]}`,
       });
@@ -127,7 +134,7 @@ function checkboxParse(split) {
 function withProgress(phases) {
   // overallProgress counts only work items (milestones excluded from denominator).
   const items = phases.filter((p) => !p.isMilestone);
-  const done = items.filter((p) => p.status === "done").length;
+  const done = items.filter((p) => p.status === 'done').length;
   const overallProgress = items.length > 0 ? Math.round((done / items.length) * 100) / 100 : 0;
   return { phases, overallProgress };
 }
@@ -140,14 +147,14 @@ export function parseRoadmapMarkdown(content) {
   // violations surface on every read face (never re-validated per consumer).
   let fieldErrors = [];
 
-  if (mode !== "legacy") {
+  if (mode !== 'legacy') {
     const split = splitLedgerSections(content);
     const hasFm = split.hasFrontmatter && split.fmError === null;
     if (hasFm) {
       fieldErrors = validateRoadmapFrontmatter(split.fm).errors;
       checkboxPhases = checkboxParse(split);
-      if (mode === "frontmatter") return { ...withProgress(checkboxPhases), fieldErrors };
-    } else if (mode === "frontmatter") {
+      if (mode === 'frontmatter') return { ...withProgress(checkboxPhases), fieldErrors };
+    } else if (mode === 'frontmatter') {
       return { ...withProgress([]), fieldErrors };
     }
   }
@@ -167,7 +174,7 @@ export function parseRoadmapMarkdown(content) {
 export function roadmapAllDone(content) {
   const { phases } = parseRoadmapMarkdown(content);
   const items = phases.filter((p) => !p.isMilestone);
-  return items.length > 0 && items.every((p) => p.status === "done");
+  return items.length > 0 && items.every((p) => p.status === 'done');
 }
 
 // CLI entrypoint (M2-WI42): node roadmap-check.mjs <roadmap.md>
@@ -177,15 +184,27 @@ export function roadmapAllDone(content) {
 // (fieldErrors from validateRoadmapFrontmatter via parseRoadmapMarkdown).
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2);
-  const file = argv.find((a) => !a.startsWith("--"));
+  const file = argv.find((a) => !a.startsWith('--'));
   if (!file) {
-    console.error("Usage: roadmap-check.mjs <roadmap.md>");
+    console.error('Usage: roadmap-check.mjs <roadmap.md>');
     process.exit(2);
   }
-  const content = readFileSync(file, "utf8");
+  const content = readFileSync(file, 'utf8');
   const res = parseRoadmapMarkdown(content);
   const passed = res.fieldErrors.length === 0;
-  console.log(JSON.stringify({ file, passed, fieldErrors: res.fieldErrors, phases: res.phases, overallProgress: res.overallProgress }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        file,
+        passed,
+        fieldErrors: res.fieldErrors,
+        phases: res.phases,
+        overallProgress: res.overallProgress,
+      },
+      null,
+      2,
+    ),
+  );
   // WI49 Phase 3: exitCode assignment (never process.exit) so the event loop
   // drains and a piped stdout flushes large JSON payloads fully —
   // process.exit truncated at the 64KB pipe buffer.

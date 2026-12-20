@@ -10,11 +10,11 @@ The scripts in this directory inspect the parent repository.
 
 `tools/` is the pnpm workspace root (see `pnpm-workspace.yaml`). Members:
 
-| Member | Path | Purpose |
-| ------ | ---- | ------- |
-| `age-template-tools` (root) | `tools/` | Shared devDeps (`jscpd`, `prettier`) + repo-level check/lint scripts |
-| `mission-driver` | `$MISSION_DRIVER_HOME/` | The AGE dev-loop engine (zero npm deps; `commander` vendored) |
-| `mission-driver-monitor-web` | `$MISSION_DRIVER_HOME/web/` | Vue 3 monitor dashboard frontend |
+| Member                       | Path                        | Purpose                                                              |
+| ---------------------------- | --------------------------- | -------------------------------------------------------------------- |
+| `age-template-tools` (root)  | `tools/`                    | Shared devDeps (`jscpd`, `prettier`) + repo-level check/lint scripts |
+| `mission-driver`             | `$MISSION_DRIVER_HOME/`     | The AGE dev-loop engine (zero npm deps; `commander` vendored)        |
+| `mission-driver-monitor-web` | `$MISSION_DRIVER_HOME/web/` | Vue 3 monitor dashboard frontend                                     |
 
 Single lockfile (`tools/pnpm-lock.yaml`); single `packageManager` pin (`pnpm@10.27.0`, inherited by members). The engine member stays zero-dep — workspace membership does not inject dependencies.
 
@@ -86,6 +86,7 @@ Consumers never receive the engine: `install-age.manifest` carries no mission-dr
 2. `missions/<name>.json` — mission config with project paths and commands
 
 Run `draft <description>` to have the AI generate a mission.json:
+
 ```bash
 ./tools/mission-driver.sh draft "Build the component library"
 ```

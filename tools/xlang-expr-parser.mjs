@@ -50,19 +50,29 @@ class Parser {
     this.i = 0;
     this.line = 1;
   }
-  atEnd() { return this.skipWs(), this.i >= this.s.length; }
-  rest(n) { return this.s.slice(this.i, this.i + n); }
-  err(msg) { throw new ParseError(msg, this.line); }
+  atEnd() {
+    return (this.skipWs(), this.i >= this.s.length);
+  }
+  rest(n) {
+    return this.s.slice(this.i, this.i + n);
+  }
+  err(msg) {
+    throw new ParseError(msg, this.line);
+  }
   bump(ch) {
     for (let k = 0; k < ch.length; k++) if (this.s[this.i + k] === '\n') this.line++;
     this.i += ch.length;
   }
-  peek(lit) { return this.s.startsWith(lit, this.i); }
+  peek(lit) {
+    return this.s.startsWith(lit, this.i);
+  }
   skipWs() {
     while (this.i < this.s.length) {
       const c = this.s[this.i];
-      if (c === '\n') { this.line++; this.i++; }
-      else if (/\s/.test(c)) this.i++;
+      if (c === '\n') {
+        this.line++;
+        this.i++;
+      } else if (/\s/.test(c)) this.i++;
       else if (this.s.startsWith('//', this.i)) {
         const end = this.s.indexOf('\n', this.i);
         this.i = end < 0 ? this.s.length : end;
@@ -72,14 +82,20 @@ class Parser {
   skipSep() {
     for (;;) {
       this.skipWs();
-      if (this.s[this.i] === ';') { this.bump(';'); continue; }
+      if (this.s[this.i] === ';') {
+        this.bump(';');
+        continue;
+      }
       return;
     }
   }
   tryOp(...ops) {
     this.skipWs();
     for (const op of ops) {
-      if (this.peek(op)) { this.bump(op); return op; }
+      if (this.peek(op)) {
+        this.bump(op);
+        return op;
+      }
     }
     return null;
   }
@@ -100,7 +116,10 @@ class Parser {
     }
     const save = this.i;
     // 赋值探测：ident(.ident)* =（排除 ==）
-    const m = /^\s*([A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_\u4e00-\u9fa5]*(\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)/.exec(this.s.slice(this.i));
+    const m =
+      /^\s*([A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_\u4e00-\u9fa5]*(\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)/.exec(
+        this.s.slice(this.i),
+      );
     if (m) {
       const target = m[1];
       this.bump(m[0]);
@@ -111,14 +130,22 @@ class Parser {
     return this.parseExpr();
   }
 
-  parseExpr() { return this.parseOr(); }
+  parseExpr() {
+    return this.parseOr();
+  }
   parseOr() {
     let left = this.parseAnd();
     for (;;) {
       this.skipWs();
       const op = this.tryOp('||', 'or');
       if (!op) return left;
-      left = { type: 'binary', op: op === 'or' ? '||' : op, left, right: this.parseAnd(), line: this.line };
+      left = {
+        type: 'binary',
+        op: op === 'or' ? '||' : op,
+        left,
+        right: this.parseAnd(),
+        line: this.line,
+      };
     }
   }
   parseAnd() {
@@ -127,7 +154,13 @@ class Parser {
       this.skipWs();
       const op = this.tryOp('&&', 'and');
       if (!op) return left;
-      left = { type: 'binary', op: op === 'and' ? '&&' : op, left, right: this.parseEq(), line: this.line };
+      left = {
+        type: 'binary',
+        op: op === 'and' ? '&&' : op,
+        left,
+        right: this.parseEq(),
+        line: this.line,
+      };
     }
   }
   parseEq() {
@@ -169,7 +202,13 @@ class Parser {
   parseUnary() {
     this.skipWs();
     const op = this.tryOp('!', '-', '+', 'not');
-    if (op) return { type: 'unary', op: op === 'not' ? '!' : op, operand: this.parseUnary(), line: this.line };
+    if (op)
+      return {
+        type: 'unary',
+        op: op === 'not' ? '!' : op,
+        operand: this.parseUnary(),
+        line: this.line,
+      };
     return this.parsePostfix();
   }
   parsePostfix() {
@@ -203,11 +242,17 @@ class Parser {
     this.expect('(');
     const args = [];
     this.skipWs();
-    if (this.peek(')')) { this.bump(')'); return args; }
+    if (this.peek(')')) {
+      this.bump(')');
+      return args;
+    }
     for (;;) {
       args.push(this.parseExpr());
       this.skipWs();
-      if (this.peek(',')) { this.bump(','); continue; }
+      if (this.peek(',')) {
+        this.bump(',');
+        continue;
+      }
       this.expect(')');
       return args;
     }
@@ -223,16 +268,28 @@ class Parser {
     this.skipWs();
     const c = this.s[this.i];
     if (c === undefined) this.err('unexpected end of expression');
-    if (c === '(') { this.bump('('); const e = this.parseExpr(); this.expect(')'); return e; }
+    if (c === '(') {
+      this.bump('(');
+      const e = this.parseExpr();
+      this.expect(')');
+      return e;
+    }
     if (c === '"' || c === "'") return this.parseString(c);
     if (/[0-9]/.test(c)) return this.parseNumber();
     const name = this.readName();
     if (name === null) this.err(`unexpected char "${c}"`);
-    if (KEYWORD_STOP.has(name)) return { type: name === 'null' ? 'null' : 'bool', value: name === 'true', line: this.line };
+    if (KEYWORD_STOP.has(name))
+      return { type: name === 'null' ? 'null' : 'bool', value: name === 'true', line: this.line };
     this.skipWs();
     if (this.peek('(')) {
       const args = this.parseArgs();
-      return { type: 'call', callee: { type: 'ident', name, line: this.line }, method: null, args, line: this.line };
+      return {
+        type: 'call',
+        callee: { type: 'ident', name, line: this.line },
+        method: null,
+        args,
+        line: this.line,
+      };
     }
     return { type: 'ident', name, line: this.line };
   }
@@ -243,7 +300,10 @@ class Parser {
     for (;;) {
       if (this.i >= this.s.length) this.err('unterminated string');
       const c = this.s[this.i];
-      if (c === q) { this.bump(q); return { type: 'str', value: out, line: startLine }; }
+      if (c === q) {
+        this.bump(q);
+        return { type: 'str', value: out, line: startLine };
+      }
       if (c === '\\') {
         const n = this.s[this.i + 1];
         out += n === 'n' ? '\n' : n === 't' ? '\t' : n;
@@ -268,13 +328,32 @@ export function walk(node, cb) {
   if (!node || typeof node !== 'object') return;
   if (cb(node) === false) return;
   switch (node.type) {
-    case 'program': node.body.forEach((n) => walk(n, cb)); break;
-    case 'binary': walk(node.left, cb); walk(node.right, cb); break;
-    case 'unary': walk(node.operand, cb); break;
-    case 'member': walk(node.object, cb); break;
-    case 'index': walk(node.object, cb); walk(node.index, cb); break;
-    case 'call': walk(node.callee, cb); (node.args ?? []).forEach((a) => walk(a, cb)); break;
-    case 'assign': case 'return': walk(node.value, cb); break;
-    default: break; // leaf
+    case 'program':
+      node.body.forEach((n) => walk(n, cb));
+      break;
+    case 'binary':
+      walk(node.left, cb);
+      walk(node.right, cb);
+      break;
+    case 'unary':
+      walk(node.operand, cb);
+      break;
+    case 'member':
+      walk(node.object, cb);
+      break;
+    case 'index':
+      walk(node.object, cb);
+      walk(node.index, cb);
+      break;
+    case 'call':
+      walk(node.callee, cb);
+      (node.args ?? []).forEach((a) => walk(a, cb));
+      break;
+    case 'assign':
+    case 'return':
+      walk(node.value, cb);
+      break;
+    default:
+      break; // leaf
   }
 }

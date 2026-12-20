@@ -21,11 +21,18 @@
  * Zero npm dependencies — Node builtins only. Mirrors run-reconcile.mjs style.
  */
 
-import { mkdirSync, writeFileSync, renameSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
-import { homedir } from "node:os";
+import {
+  mkdirSync,
+  writeFileSync,
+  renameSync,
+  readFileSync,
+  readdirSync,
+  unlinkSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
 
-export const ACTIVE_RUNS_DIR = join(homedir(), ".mission-driver", "active");
+export const ACTIVE_RUNS_DIR = join(homedir(), '.mission-driver', 'active');
 
 /**
  * @typedef {Object} ActiveRunEntry
@@ -50,10 +57,13 @@ function _renameWithRetry(src, dest, retries = 6) {
       renameSync(src, dest);
       return;
     } catch (err) {
-      const retriable = err && (err.code === "EPERM" || err.code === "EBUSY" || err.code === "EACCES");
+      const retriable =
+        err && (err.code === 'EPERM' || err.code === 'EBUSY' || err.code === 'EACCES');
       if (!retriable || attempt === retries) throw err;
       const until = Date.now() + 5 * Math.pow(2, attempt);
-      while (Date.now() < until) { /* busy-wait */ }
+      while (Date.now() < until) {
+        /* busy-wait */
+      }
     }
   }
 }
@@ -80,10 +90,12 @@ export function registerActiveRun({ runId, driverPid, missionName, projectRoot, 
   try {
     mkdirSync(registryDir, { recursive: true });
     const file = _filePath(registryDir, runId, driverPid);
-    const tmp = file + ".tmp";
-    writeFileSync(tmp, JSON.stringify(record, null, 2) + "\n", "utf8");
+    const tmp = file + '.tmp';
+    writeFileSync(tmp, JSON.stringify(record, null, 2) + '\n', 'utf8');
     _renameWithRetry(tmp, file);
-  } catch { /* best-effort */ }
+  } catch {
+    /* best-effort */
+  }
 }
 
 /**
@@ -98,12 +110,14 @@ export function touchActiveRun(runId, driverPid, dir) {
   const registryDir = dir || ACTIVE_RUNS_DIR;
   const file = _filePath(registryDir, runId, driverPid);
   try {
-    const existing = JSON.parse(readFileSync(file, "utf8"));
+    const existing = JSON.parse(readFileSync(file, 'utf8'));
     existing.heartbeatTs = new Date().toISOString();
-    const tmp = file + ".tmp";
-    writeFileSync(tmp, JSON.stringify(existing, null, 2) + "\n", "utf8");
+    const tmp = file + '.tmp';
+    writeFileSync(tmp, JSON.stringify(existing, null, 2) + '\n', 'utf8');
     _renameWithRetry(tmp, file);
-  } catch { /* best-effort: file may not exist, homedir read-only, etc. */ }
+  } catch {
+    /* best-effort: file may not exist, homedir read-only, etc. */
+  }
 }
 
 /**
@@ -121,9 +135,13 @@ export function unregisterActiveRun(runId, driverPid, dir) {
   try {
     unlinkSync(_filePath(registryDir, runId, driverPid));
   } catch (err) {
-    if (err && err.code === "ENOENT") return; // never registered — expected no-op
+    if (err && err.code === 'ENOENT') return; // never registered — expected no-op
     // other errors (EBUSY retry worthy) — one best-effort retry
-    try { unlinkSync(_filePath(registryDir, runId, driverPid)); } catch { /* swallow */ }
+    try {
+      unlinkSync(_filePath(registryDir, runId, driverPid));
+    } catch {
+      /* swallow */
+    }
   }
 }
 
@@ -145,10 +163,10 @@ export function loadActiveRunIndex(dir) {
     return index; // dir missing / unreadable → empty index → reaper uses fallback
   }
   for (const name of entries) {
-    if (!name.endsWith(".json")) continue;
+    if (!name.endsWith('.json')) continue;
     let record;
     try {
-      record = JSON.parse(readFileSync(join(registryDir, name), "utf8"));
+      record = JSON.parse(readFileSync(join(registryDir, name), 'utf8'));
     } catch {
       continue; // corrupt file — skip
     }

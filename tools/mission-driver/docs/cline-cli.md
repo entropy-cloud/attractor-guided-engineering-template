@@ -24,30 +24,30 @@ cline --version   # 本机 3.0.49
 
 ## 3. 常用参数（Flags）
 
-| 参数 | 含义 |
-| --- | --- |
-| `-m <model-id>` | 模型 ID（如 `deepseek/deepseek-v4-flash`） |
-| `-P <provider-id>` | Provider ID（如 `cline`、`anthropic`、`openai`、`openrouter`…） |
-| `-k, --key <api-key>` | 本次运行的 API key 覆盖（优先于环境变量） |
-| `-s, --system <system-prompt>` | 覆盖系统提示词（persona 注入入口） |
-| `--json` | 输出 NDJSON（headless 用；需要 prompt 参数或 stdin） |
-| `-y, --yolo` | 跳过审批、启用 `submit_and_exit`，默认禁用 spawn/team 工具 |
-| `--auto-approve [true\|false]` | 工具调用是否自动审批（默认 true） |
-| `-t, --timeout <seconds>` | 单轮超时（秒） |
-| `-c, --cwd <path>` | 工具工作目录 |
-| `-p, --plan` | plan 模式（默认 act 模式） |
-| `-i, --tui` | 交互 TUI |
-| `--id <session-id>` | 恢复指定 session（配合 `cline history`） |
-| `--thinking [none\|low\|medium\|high\|xhigh]` | 思考预算级别 |
-| `--retries <count>` | 连续错误重试上限（默认 3） |
-| `--compaction <agentic\|basic\|off>` | 上下文压缩模式 |
-| `--data-dir <path>` | 使用隔离的本地状态目录（自动启用 sandbox） |
-| `--config <path>` | 配置目录 |
-| `--hooks-dir <path>` | hooks 目录提示 |
-| `-z, --zen` | 投递到后台 hub daemon 后立即退出 |
-| `--team-name <name>` | 覆盖 runtime team 状态名 |
-| `-v, --verbose` | 详细运行诊断（耗时/token/估费） |
-| `-V, --version` / `-h, --help` | 版本 / 帮助（退出） |
+| 参数                                          | 含义                                                            |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| `-m <model-id>`                               | 模型 ID（如 `deepseek/deepseek-v4-flash`）                      |
+| `-P <provider-id>`                            | Provider ID（如 `cline`、`anthropic`、`openai`、`openrouter`…） |
+| `-k, --key <api-key>`                         | 本次运行的 API key 覆盖（优先于环境变量）                       |
+| `-s, --system <system-prompt>`                | 覆盖系统提示词（persona 注入入口）                              |
+| `--json`                                      | 输出 NDJSON（headless 用；需要 prompt 参数或 stdin）            |
+| `-y, --yolo`                                  | 跳过审批、启用 `submit_and_exit`，默认禁用 spawn/team 工具      |
+| `--auto-approve [true\|false]`                | 工具调用是否自动审批（默认 true）                               |
+| `-t, --timeout <seconds>`                     | 单轮超时（秒）                                                  |
+| `-c, --cwd <path>`                            | 工具工作目录                                                    |
+| `-p, --plan`                                  | plan 模式（默认 act 模式）                                      |
+| `-i, --tui`                                   | 交互 TUI                                                        |
+| `--id <session-id>`                           | 恢复指定 session（配合 `cline history`）                        |
+| `--thinking [none\|low\|medium\|high\|xhigh]` | 思考预算级别                                                    |
+| `--retries <count>`                           | 连续错误重试上限（默认 3）                                      |
+| `--compaction <agentic\|basic\|off>`          | 上下文压缩模式                                                  |
+| `--data-dir <path>`                           | 使用隔离的本地状态目录（自动启用 sandbox）                      |
+| `--config <path>`                             | 配置目录                                                        |
+| `--hooks-dir <path>`                          | hooks 目录提示                                                  |
+| `-z, --zen`                                   | 投递到后台 hub daemon 后立即退出                                |
+| `--team-name <name>`                          | 覆盖 runtime team 状态名                                        |
+| `-v, --verbose`                               | 详细运行诊断（耗时/token/估费）                                 |
+| `-V, --version` / `-h, --help`                | 版本 / 帮助（退出）                                             |
 
 ## 4. 顶层命令（Top-level commands）
 
@@ -104,14 +104,14 @@ cline -m deepseek/deepseek-v4-flash -P cline "你好"
 mission-driver 用 `MISSION_DRIVER_EXEC` / `--driver cline` 把执行器切到 Cline。
 映射关系如下：
 
-| mission-driver 概念 | opencode | pi | **cline** |
-| --- | --- | --- | --- |
-| 模型选择 | `run -m {model} ...` | `-p --model {model}` | `-m {model} -P cline` |
-| 跳过权限/审批 | `--dangerously-skip-permissions` | `-p`（拦截=免确认） | `--auto-approve true`（默认已 true） |
-| person 注入 | `--agent {agent}`（agents.yaml） | `--append-system-prompt @<file>` | `-s <persona-content>` |
-| prompt 传递 | `run ... "prompt"`（arg） | stdin | 位置参数 `"prompt"`（arg） |
-| 输出格式（标记可解析） | 文本 | 文本 | `--json`（NDJSON，内含 `<AI_STEP_RESULT>` 子串） |
-| session 连续性 | `--session <id>`（`opencode session list`） | 无（每步新进程） | 无（每步新进程，同 pi） |
+| mission-driver 概念    | opencode                                    | pi                               | **cline**                                        |
+| ---------------------- | ------------------------------------------- | -------------------------------- | ------------------------------------------------ |
+| 模型选择               | `run -m {model} ...`                        | `-p --model {model}`             | `-m {model} -P cline`                            |
+| 跳过权限/审批          | `--dangerously-skip-permissions`            | `-p`（拦截=免确认）              | `--auto-approve true`（默认已 true）             |
+| person 注入            | `--agent {agent}`（agents.yaml）            | `--append-system-prompt @<file>` | `-s <persona-content>`                           |
+| prompt 传递            | `run ... "prompt"`（arg）                   | stdin                            | 位置参数 `"prompt"`（arg）                       |
+| 输出格式（标记可解析） | 文本                                        | 文本                             | `--json`（NDJSON，内含 `<AI_STEP_RESULT>` 子串） |
+| session 连续性         | `--session <id>`（`opencode session list`） | 无（每步新进程）                 | 无（每步新进程，同 pi）                          |
 
 引擎自动填充的 cline 默认参数模板：
 

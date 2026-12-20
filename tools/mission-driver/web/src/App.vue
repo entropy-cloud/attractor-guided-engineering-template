@@ -4,9 +4,7 @@
       <n-layout style="height: 100vh">
         <!-- App shell only. Each view owns its own AppHeader bar (FSD §4.2/§4.3)
              so RunDetail can swap the brand header for a back+mission+status bar. -->
-        <n-layout-content
-          content-style="padding: 12px 24px 24px; height: 100vh; overflow: auto"
-        >
+        <n-layout-content content-style="padding: 12px 24px 24px; height: 100vh; overflow: auto">
           <router-view />
         </n-layout-content>
       </n-layout>
@@ -17,11 +15,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, provide } from 'vue'
-import { darkTheme } from 'naive-ui'
-import type { GlobalThemeOverrides } from 'naive-ui'
-import BaseConfigModal from '@/components/config/BaseConfigModal.vue'
-import CommandModal from '@/components/config/CommandModal.vue'
+import { ref, provide } from 'vue';
+import { darkTheme } from 'naive-ui';
+import type { GlobalThemeOverrides } from 'naive-ui';
+import BaseConfigModal from '@/components/config/BaseConfigModal.vue';
+import CommandModal from '@/components/config/CommandModal.vue';
 
 // FSD §3.7 — project palette overlays on top of Naive UI darkTheme.
 const themeOverrides: GlobalThemeOverrides = {
@@ -37,18 +35,20 @@ const themeOverrides: GlobalThemeOverrides = {
   Tag: {
     borderRadius: '9999px',
   },
-}
+};
 
-const showBaseConfig = ref(false)
-provide('openBaseConfig', () => { showBaseConfig.value = true })
+const showBaseConfig = ref(false);
+provide('openBaseConfig', () => {
+  showBaseConfig.value = true;
+});
 
 // CommandModal: a single instance shared by both RunList and RunDetail. The
 // missionName is passed in at open-time so RunDetail can show mission-specific
 // commands while RunList only shows the global command block.
-const showCommandModal = ref(false)
-const commandModalMission = ref<string | null>(null)
+const showCommandModal = ref(false);
+const commandModalMission = ref<string | null>(null);
 provide('openCommandModal', (missionName?: string | null) => {
-  commandModalMission.value = missionName ?? null
-  showCommandModal.value = true
-})
+  commandModalMission.value = missionName ?? null;
+  showCommandModal.value = true;
+});
 </script>

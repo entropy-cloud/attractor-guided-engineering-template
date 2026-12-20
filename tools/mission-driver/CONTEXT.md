@@ -3,7 +3,6 @@
 > 让 AI 在 30 秒内了解本工具，不包含废话。
 > 2026-08-28 增量：插件目录已迁移为 `plugin/nop-age/`（原单 DSH bundle 目录改名；包名 `nop-age`、isolate realm `nopAge`；服务名 `mdcontrol`、`mission-control-*` 技能 ID、`/mdcontrol/api` 前缀不变——carve-out），plan `docs/plans/multi-plugin-dsh/2026-08-28-0149-2`；本文全部旧路径已同步。
 
-
 ## 是什么
 
 `$MISSION_DRIVER_HOME/` — AI 开发循环引擎。读 `missions/<name>.json`，按 flow JSON 定义的状态机循环执行**可配置 driver 子进程**（默认 `opencode run`；`--driver pi` 切到 `pi -p`）。附监控 Dashboard（Node http + SSE + Vue 3 前端）。
@@ -11,7 +10,6 @@
 **语言**: Node.js (ESM) + TypeScript (仅前端)  
 **依赖**: 引擎**零 npm 依赖**（`commander` 已 vendor 内联至 `vendor/`，见 commit 0a40c5f）；前端独立 `web/package.json`，但 `web/dist/` 已提交入 git → **整体 clone 即跑，消费者零 install / 零 build**  
 **位置**: 本工具位于项目仓库的 `$MISSION_DRIVER_HOME/` 子目录，所有路径以此为基准。运行命令从仓库根目录执行。
-
 
 ## 目录结构
 
@@ -44,7 +42,6 @@ $MISSION_DRIVER_HOME/
 
 > Mission 配置放在项目根的 `{projectRoot}/missions/`，不在 tools/ 下。
 
-
 ## Mission 配置系统
 
 **文件位置**: `{projectRoot}/missions/`（不在 tools/ 下）
@@ -54,11 +51,13 @@ $MISSION_DRIVER_HOME/
 **driver 可选 `opencode`（默认）/ `pi`**（pi-driver 支持）：`driver=="pi"` 时 config.js 自动套用 pi 默认 `driverArgs`（`-p --model {model} --append-system-prompt @{agentFile} --tools read,write,edit,bash,grep,find,ls`）+ `promptMode:"stdin"` + 计算字段 `agentFile`（引擎相对绝对路径 `<engine>/agents/build.pi.md`，消费端经 `import.meta.url` 定位）。`runner.js` 对非 opencode driver 抑制 `--pure`/`--variant`/`--dangerously-skip-permissions`，且 `findLatestSessionId` 对 pi 跳过 `opencode session list`。详见 `README.md` §Driver selection、`docs/architecture/mission-driver-baseline.md` §Driver selection。pi 已知限制：无 session 连续性（每 step 起 fresh pi，靠 prompt 从磁盘恢复状态）。
 
 **base.json**（进 git）— 全仓库 mission 共享默认值，任何模块可通过 `extends: "base"` 继承:
+
 ```
 model, parseModel, agent, maxCycles, planGuide, auditsDir, contextDir, moduleDir, commands, commitFormat
 ```
 
 **base.local.json**（不进 git，`missions/.gitignore` 已配置）— 个人覆盖:
+
 ```
 sourcePaths（依赖模块源码路径，不同同事路径不同）
 ```
@@ -68,7 +67,6 @@ sourcePaths（依赖模块源码路径，不同同事路径不同）
 **可选 mission 字段 `promptsDir`**（mdr-fix-2）：mission 可独立覆盖整套 prompt。Prompt 解析优先级链（高→低）：`mission.promptsDir` → `missions/prompts/`（全仓库共享覆盖）→ 内置 `TOOL_ROOT/prompts/`（`flow-loader.js loadPrompt` 兜底）。主流程（`createMissionDriverFlow`）与子流程（`loadSubFlow`）均读 `config.missionPromptsDir`（`config.js` 解析为绝对路径或空串），未设置时行为与旧版完全一致。`promptsDir` 为可选字段（不在 `REQUIRED_FIELDS`），但若设置则由 `mission-check.mjs` 校验路径存在（typo fail-fast，同 `moduleDir`/`contextDir`）。共享 `missions/prompts/` 的三份 pre-ledger plan-execution 覆盖（execute/closure-audit/build-verify）已删除（age-autonomy M1-WI45，plan `2026-08-27-1503-1`）——五个无 `promptsDir` mission 的 plan-execution prompt 解析回落内置双模式版，守卫测试 `test/prompt-shadow-guard.test.js` 钉住三名不可再被共享目录遮蔽；mission `prompts` map 仅 `multiAudit`/`openAudit` 两键为 live 消费面（orchestrator 注入 vars → deep-audit-loop `when` 门），键域 ⊆ 两键由同测试钉住（M1-WI46）。
 
 **CHECK 为可配置确定性状态门**（mdr-fix-3）：主流程 entry `CHECK`（`prompts/health-check.md`）按 `commands.check`（base.json 默认 `""` = 未配置）决定行为——配置时运行 `{{checkCmd}}`，失败且可自动修复则诊断+修复+重跑并 emit `needs_fix`（engine 经 `needs_fix → {retry:"CHECK",maxRetries:2}` 重试，耗尽则 `onMaxRetries:{done:"failed"}` 终止），不可修复或 `commands.test` 类问题 emit `fail`（`fail → {done:"failed"}` 终态，无重试）；未配置时回退 git 冲突标记检测（clean/dirty → `pass`，未解决冲突标记 → `fail`）。`needs_fix` 是新增 transition key（非 markerAlias），与 OPT-4 既有契约兼容——未配置 mission 的 `fail`/`onError`/`onMaxRetries` 仍一次性终止（`check-lightweight.test.js` 守护，无 repair death-loop）。CHECK 不跑 `commands.test`（那是收口者 CLOSURE_AUDIT 的职责，design §11 合并后由单一独立收口者承担）。`checkCmd` 经 `main.js delegates.vars` 注入，已在 `context-map.mjs` VAR_PROVENANCE/EXPECTED_VARS 登记（drift gate）。
-
 
 **frontmatter 账本库**（age-autonomy M1-WI1/WI2）：`src/ledger-frontmatter.mjs`——零 import 纯函数模块（`parseFrontmatter`/`validatePlanFrontmatter`/`validateRoadmapFrontmatter` + 字段表常量，契约 `docs/design/age-autonomy/01-file-ledger.md` §2/§3.1/§4.1）；插件形态经 `plugin/nop-age/scripts/build-bundle.mjs` ALLOWED_MODULES 的 engine→assets 复制通道共享（模块进入 import 闭包后副本自动物化）。校验器经 `planLedgerState` 读 seam 接线全部生产读面（fieldErrors/fieldsValid 随 frontmatter 读透传——plan-check exit 1 / flow-loader 扫描 warn / monitor API 暴露 / roadmap-check `parseRoadmapMarkdown` 判定点，M2-WI42）；`verify: []` 被校验器拒绝且派生面按 no-verify-keys 处理（fail-closed 不回落 mission 默认，M2-WI44）。
 
@@ -114,6 +112,7 @@ sourcePaths（依赖模块源码路径，不同同事路径不同）
 **路由**: `/` → RunList, `/runs/:runId` → RunDetail
 
 **API 端点**（monitor.js 提供）:
+
 - `GET /api/runs` — 最近 run 列表
 - `GET /api/runs/:id` — run 详情 + events + stepLogs
 - `GET /api/runs/:id/logs/:step` — 日志 tail
@@ -125,6 +124,7 @@ sourcePaths（依赖模块源码路径，不同同事路径不同）
 - `GET /api/runs/:id/events` — SSE 实时事件流
 
 **关键 UI 交互**:
+
 - Mission Config: n-card（可折叠，默认收起，标题右侧 ChevronDown/Up 切换）
 - Log Viewer: xterm.js 终端，文件名点击 → Blob URL 新标签页打开完整日志
 - Log Viewer 图标: ArrowDownOutline/PauseOutline/ChevronDownOutline/ChevronUpOutline（Ionicons 5）
@@ -132,7 +132,6 @@ sourcePaths（依赖模块源码路径，不同同事路径不同）
 - Base Config: 任意页面右上角 ⚙ 齿轮按钮 → Modal（n-code JSON 高亮）
 - NFR-3: xterm 按 RunDetail 路由懒加载；naive-ui 按需导入（`unplugin-vue-components` + `NaiveUiResolver`，无全局 `app.use(naive)`，Vite tree-shake 掉 Calendar/DatePicker/Transfer 等未用组件）；ECharts 已移除。首屏 JS gzip ≈198KB（由旧单一入口 409KB 降约一半）
 - WI5: `GET /api/runs/:id` 返回的 `run` 含 `auditRound` / `maxAuditRounds`（旧 run-state.json `?? 0` 兜底）；RunDetail 顶部展示 'Deep Audit: N / M'（仅当 `maxAuditRounds > 0`；额度用完 tag→success，进行中→info）。RunList 与 AppHeader 的 `statusTagType` 同步把 `single_step_done` 识别为 success（与 `main.js` exitMap 的 exit code 0 对齐）。
-
 
 ## 构建与验证
 
@@ -158,7 +157,6 @@ git config core.hooksPath .githooks
 
 pre-commit hook（age-autonomy M2-WI23）：对暂存区 `docs/plans/**/*.md`（gate-check 结构子集，legacy 形注记跳过）、`docs/roadmaps/*.md`（roadmap-check 字段集）、`missions/*.json`（mission-check，无 roadmapPath 的 base 配置跳过）逐段校验；missions/ 缺失或 node 不可用语境 fail-open + 注记（模板消费者合法面，02 §6）。CI（`.github/workflows/age-ci.yml`，M2-WI23）触发路径含账本与执法数据面（`docs/plans/**`/`docs/roadmaps/**`/`missions/**`/`.githooks/**`）——账本类提交不绕过 CI；单 job 跑同一 `verify-age.sh`（L1+L2+L2.5，本地=CI 同构）。
 
-
 ## 关键约束
 
 - 引擎核心 **零 npm 依赖**（`commander` 已 vendor 至 `vendor/commander/`；monitor.js 仅用 Node 内置 `http`/`fs`/`path`/`url`）
@@ -170,7 +168,6 @@ pre-commit hook（age-autonomy M2-WI23）：对暂存区 `docs/plans/**/*.md`（
 - `EXIT_MAP` 现行 **13 键**冻结契约（M5-WI38，plan `2026-08-27-1023-2`）：`partial`/`blocked` → exit 3 = 新退出码类「终态非完成、需人工处置」——词源守夜人终态（03-supervisor §8 R1–R4），引擎 `_result` 存续期不发射，入表 = 前瞻防护独立形态暴露面落入「未映射词 → exit 0」通道（03 §8 终态映射纪律的独立立项变更，与 EXECUTION-PRINCIPLE §11 逐行同步、`test/exit-map.test.js` 钉住）；`skipped`/动态 done 词仍有意不映射（Node 默认 exit 0）
 - draft-robustness WI5（mdr-remediate-4 后扩展到非-forEach 分支）：subflow step 的 `subflowRuns` 在 `_executeSubflowStep` 中，无论 forEach 还是单子流程，都在子流程开始前写入 `status: "running"` placeholder（`_wfAppendSubflowRun`，镜像 `_onAgentStepUpdate` 模式但额外匹配 `visits` 以避免 re-entry 串味），forEach 每项完成后增量追加、子流程结束后由 `_wfClose` 用终态覆盖 placeholder，父进程中途被杀时 run-state 仍反映"在跑"或已完成项（不依赖 monitor fallback 扫描磁盘 `run-state-<stepName>-<visits>-<i>.json` 文件）。`_wfClose` 仍是最终真相（forEach 结束时 sort + 覆盖 placeholder）。与 step-audit mission 的 WI5（auditRound / maxAuditRounds 计数，见上方 Monitor Dashboard 段）同名但分属不同 mission。
 
-
 ## 故障排查
 
 - `TROUBLESHOOTING.md` — 卡住时的诊断手册
@@ -178,12 +175,11 @@ pre-commit hook（age-autonomy M2-WI23）：对暂存区 `docs/plans/**/*.md`（
 - **并行安全**: 支持 N 个 mission-driver 并行（同项目 / 跨项目）。startup reaper（`reap-orphans.mjs`）按 run 维度判孤儿——spawn 的 opencode 带 `[MISSION_DRIVER:<runId>]` 标记，reaper 查全局 active-run 登记（`~/.mission-driver/active/`）+ `isAliveAndOurs` 判活，**永不误杀活跃的并行 run**；只回收"拥有进程已确证死亡"的崩溃 run 残留。无法证明死亡时一律 spare（保守）。
 - Monitor 独立模式: `node $MISSION_DRIVER_HOME/src/main.js --monitor`
 
-
 ## 文档入口
 
-| 文档 | 路径 |
-|------|------|
-| 引擎设计 | `$MISSION_DRIVER_HOME/design/mission-design.md` |
-| 流程设计 | `$MISSION_DRIVER_HOME/design/mission-driver-flow-design.md` |
-| 执行原则 | `$MISSION_DRIVER_HOME/EXECUTION-PRINCIPLE.md` |
-| plan 编写指南 | `docs/guides/plan-authoring-and-execution.md` |
+| 文档          | 路径                                                        |
+| ------------- | ----------------------------------------------------------- |
+| 引擎设计      | `$MISSION_DRIVER_HOME/design/mission-design.md`             |
+| 流程设计      | `$MISSION_DRIVER_HOME/design/mission-driver-flow-design.md` |
+| 执行原则      | `$MISSION_DRIVER_HOME/EXECUTION-PRINCIPLE.md`               |
+| plan 编写指南 | `docs/guides/plan-authoring-and-execution.md`               |

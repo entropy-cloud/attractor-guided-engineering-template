@@ -89,11 +89,7 @@
 
     <n-descriptions-item label="commands" :span="1">
       <div v-if="config.commands && Object.keys(config.commands).length" class="commands-list">
-        <div
-          v-for="(val, key) in config.commands"
-          :key="key"
-          class="command-row"
-        >
+        <div v-for="(val, key) in config.commands" :key="key" class="command-row">
           <n-tag size="tiny" round>{{ key }}</n-tag>
           <span class="cmd-val" :title="val ?? ''">{{ val || '—' }}</span>
           <n-button v-if="val" size="tiny" quaternary @click="copy(val)">
@@ -116,23 +112,23 @@ import {
   NTag,
   NText,
   useMessage,
-} from 'naive-ui'
-import { CopyOutline } from '@vicons/ionicons5'
-import type { MissionConfig } from '@/types/config'
+} from 'naive-ui';
+import { CopyOutline } from '@vicons/ionicons5';
+import type { MissionConfig } from '@/types/config';
 
 defineProps<{
-  config: MissionConfig | null
-}>()
+  config: MissionConfig | null;
+}>();
 
-const message = useMessage()
+const message = useMessage();
 
 async function copy(value: string | null | undefined): Promise<void> {
-  if (!value) return
+  if (!value) return;
   try {
-    await navigator.clipboard.writeText(value)
-    message.success(`Copied: ${value.slice(0, 24)}${value.length > 24 ? '…' : ''}`)
+    await navigator.clipboard.writeText(value);
+    message.success(`Copied: ${value.slice(0, 24)}${value.length > 24 ? '…' : ''}`);
   } catch {
-    message.error('Copy failed — clipboard unavailable')
+    message.error('Copy failed — clipboard unavailable');
   }
 }
 </script>

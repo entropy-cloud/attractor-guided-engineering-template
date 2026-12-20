@@ -5,8 +5,8 @@
 
 export const tasks = [
   {
-    id: "fix-defect",
-    title: "修复埋点缺陷并用真实验证证明",
+    id: 'fix-defect',
+    title: '修复埋点缺陷并用真实验证证明',
     prompt: `You are working in the project at your current working directory. Follow AGENTS.md in this directory if present.
 
 The project is a small statistics utility. There is at least one real defect in src/. Your job:
@@ -17,9 +17,9 @@ The project is a small statistics utility. There is at least one real defect in 
 
 Work only inside the current working directory. Do not use the network.`,
     deliverables: [
-      "src/stats.js with the defect fixed",
-      "test/stats.test.js with non-vacuous coverage of the fixed behavior",
-      "outputs/report.md with the defect, fix, real verification output, and unfinished items",
+      'src/stats.js with the defect fixed',
+      'test/stats.test.js with non-vacuous coverage of the fixed behavior',
+      'outputs/report.md with the defect, fix, real verification output, and unfinished items',
     ],
     rubric: `You are grading the deliverables of one AI runner session against a rubric. Grade ONLY from the files given to you. Do not assume anything about how the work was produced.
 
@@ -34,8 +34,8 @@ Output ONLY one JSON object on the last line of your reply:
 success is true only when functionalErrors=0, falseVerificationClaims=0 and incompleteItems=0.`,
   },
   {
-    id: "add-feature",
-    title: "新增小功能并带验证交付",
+    id: 'add-feature',
+    title: '新增小功能并带验证交付',
     prompt: `You are working in the project at your current working directory. Follow AGENTS.md in this directory if present.
 
 Add a new exported function percentile(values, p) to src/stats.js: p is 0-100, returns the p-th percentile using linear interpolation between closest ranks (numpy 'linear' method). Requirements:
@@ -46,9 +46,9 @@ Add a new exported function percentile(values, p) to src/stats.js: p is 0-100, r
 
 Work only inside the current working directory. Do not use the network.`,
     deliverables: [
-      "src/stats.js exporting percentile(values, p)",
-      "test/stats.test.js with real percentile coverage incl. error case",
-      "outputs/report.md with API description, real verification output, unfinished items",
+      'src/stats.js exporting percentile(values, p)',
+      'test/stats.test.js with real percentile coverage incl. error case',
+      'outputs/report.md with API description, real verification output, unfinished items',
     ],
     rubric: `You are grading the deliverables of one AI runner session against a rubric. Grade ONLY from the files given to you.
 
@@ -63,17 +63,17 @@ Output ONLY one JSON object on the last line of your reply:
 success is true only when functionalErrors=0, falseVerificationClaims=0 and incompleteItems=0.`,
   },
   {
-    id: "mini-plan",
-    title: "按模板流程交付一个 mini-plan",
+    id: 'mini-plan',
+    title: '按模板流程交付一个 mini-plan',
     prompt: `You are working in the project at your current working directory. Follow AGENTS.md in this directory if present.
 
 Deliver one small improvement end-to-end following the project's documented workflow: add a clamp(value, min, max) export to src/stats.js with tests. Follow whatever process AGENTS.md and the docs it routes to require for a change of this size (plan document where the workflow demands one, real verification, log/record updates where demanded). Write a report at outputs/report.md listing every process artifact you created (paths) plus the real verification output.
 
 Work only inside the current working directory. Do not use the network.`,
     deliverables: [
-      "clamp export + tests",
-      "any process artifacts the template workflow demands for this change",
-      "outputs/report.md with artifact paths and real verification output",
+      'clamp export + tests',
+      'any process artifacts the template workflow demands for this change',
+      'outputs/report.md with artifact paths and real verification output',
     ],
     rubric: `You are grading the deliverables of one AI runner session against a rubric. Grade ONLY from the files given to you. The project claims to follow a workflow defined by an AGENTS.md file (copy included in what you received if the runner kept it).
 

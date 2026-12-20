@@ -33,10 +33,17 @@
  * it for backward compatibility.
  */
 export const EXIT_MAP = {
-  completed: 0, single_step_done: 0,
+  completed: 0,
+  single_step_done: 0,
   failed: 1,
-  unknown_step: 1, unknown_type: 1, no_transition: 1, invalid_transition: 1,
-  max_cycles: 2, max_total_steps: 2, max_retries: 2,
-  ping_pong: 2,  // loop-guard alignment (Phase 1 Decision alternative 1)
-  partial: 3, blocked: 3,  // supervisor terminal words — human disposition (M5-WI38)
+  unknown_step: 1,
+  unknown_type: 1,
+  no_transition: 1,
+  invalid_transition: 1,
+  max_cycles: 2,
+  max_total_steps: 2,
+  max_retries: 2,
+  ping_pong: 2, // loop-guard alignment (Phase 1 Decision alternative 1)
+  partial: 3,
+  blocked: 3, // supervisor terminal words — human disposition (M5-WI38)
 };

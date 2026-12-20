@@ -20,16 +20,10 @@
  * runner.js adds.
  */
 
-import { appendFileSync } from "node:fs";
-import {
-  IS_WIN32,
-  getAllProcesses,
-  killPid,
-  isAlive,
-  sleepSync,
-} from "./platform.mjs";
-import { isAliveAndOurs } from "./run-reconcile.mjs";
-import { loadActiveRunIndex } from "./active-run-registry.mjs";
+import { appendFileSync } from 'node:fs';
+import { IS_WIN32, getAllProcesses, killPid, isAlive, sleepSync } from './platform.mjs';
+import { isAliveAndOurs } from './run-reconcile.mjs';
+import { loadActiveRunIndex } from './active-run-registry.mjs';
 
 const SIGTERM_GRACE_MS = 5_000;
 
@@ -55,9 +49,7 @@ export function reapProcessGroup(pgid, runDir, excludePid = null) {
     members = _getDescendants(pgid, allProcs);
   } else {
     // Unix: find processes in the same process group
-    members = allProcs.filter(
-      (m) => m.pgid === pgid && m.pid !== excludePid
-    );
+    members = allProcs.filter((m) => m.pgid === pgid && m.pid !== excludePid);
   }
 
   if (members.length === 0) return { killed: [], survivors: [] };
@@ -66,7 +58,7 @@ export function reapProcessGroup(pgid, runDir, excludePid = null) {
 
   for (const m of members) {
     process.stderr.write(
-      `  [reaper] survivor: PID ${m.pid} RSS=${Math.round(m.rss_kb / 1024)}MB ppid=${m.ppid} ${m.name}\n`
+      `  [reaper] survivor: PID ${m.pid} RSS=${Math.round(m.rss_kb / 1024)}MB ppid=${m.ppid} ${m.name}\n`,
     );
     killPid(m.pid, false);
     killed.push(m);
@@ -86,7 +78,7 @@ export function reapProcessGroup(pgid, runDir, excludePid = null) {
 
   const reclaimedMB = killed.reduce((s, m) => s + Math.round(m.rss_kb / 1024), 0);
   process.stderr.write(
-    `  [reaper] cleanup: reclaimed ${killed.length} survivor(s), ~${reclaimedMB} MB\n`
+    `  [reaper] cleanup: reclaimed ${killed.length} survivor(s), ~${reclaimedMB} MB\n`,
   );
 
   if (runDir) {
@@ -95,10 +87,15 @@ export function reapProcessGroup(pgid, runDir, excludePid = null) {
         `${runDir}/sys-snapshot.log`,
         JSON.stringify({
           ts: new Date().toISOString(),
-          action: "reap-process-group",
+          action: 'reap-process-group',
           pgid,
-          killed: killed.map((m) => ({ pid: m.pid, rss_mb: Math.round(m.rss_kb / 1024), cmd: m.cmd.slice(0, 80), sigkill: m.sigkill })),
-        }) + "\n"
+          killed: killed.map((m) => ({
+            pid: m.pid,
+            rss_mb: Math.round(m.rss_kb / 1024),
+            cmd: m.cmd.slice(0, 80),
+            sigkill: m.sigkill,
+          })),
+        }) + '\n',
       );
     } catch {}
   }
@@ -144,7 +141,7 @@ function _getDescendants(rootPid, allProcs) {
  * @private
  */
 function _parentIsAliveDriver(proc, allProcs) {
-  if (!proc || typeof proc.ppid !== "number") return true; // undecidable → spare
+  if (!proc || typeof proc.ppid !== 'number') return true; // undecidable → spare
   const pidsSet = allProcs.length ? new Set(allProcs.map((p) => p.pid)) : null;
   let currentPid = proc.ppid;
   let depth = 0;
@@ -159,7 +156,7 @@ function _parentIsAliveDriver(proc, allProcs) {
       return isAlive(currentPid);
     }
     if (!isAlive(currentPid)) return false; // positively dead ancestor → orphan
-    const cmd = parent.cmd || "";
+    const cmd = parent.cmd || '';
     if (/main\.js/i.test(cmd)) return true; // live mission-driver driver → spare
     currentPid = parent.ppid;
   }
@@ -212,11 +209,16 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
   const _killOne = (proc, reason) => {
     if (killedPids.has(proc.pid)) return;
     process.stderr.write(
-      `  [reaper] killing PID ${proc.pid} RSS=${Math.round(proc.rss_kb / 1024)}MB ppid=${proc.ppid} — ${reason}\n`
+      `  [reaper] killing PID ${proc.pid} RSS=${Math.round(proc.rss_kb / 1024)}MB ppid=${proc.ppid} — ${reason}\n`,
     );
     killedPids.add(proc.pid);
     killPid(proc.pid, false);
-    killed.push({ pid: proc.pid, rss_mb: Math.round(proc.rss_kb / 1024), cmd: proc.cmd.slice(0, 80), reason });
+    killed.push({
+      pid: proc.pid,
+      rss_mb: Math.round(proc.rss_kb / 1024),
+      cmd: proc.cmd.slice(0, 80),
+      reason,
+    });
   };
 
   // --- Phase 1: mission-driver opencode run processes, judged per-run ---
@@ -240,9 +242,7 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
     if (entries && entries.length > 0) {
       // Registry-seeded: PID-reuse-safe. Spare if ANY entry's driver is alive
       // (handles same-second runId collisions — multiple drivers, one runId).
-      alive = entries.some((e) =>
-        isAliveAndOurs(e.driverPid, procRunId, e.missionName, allProcs)
-      );
+      alive = entries.some((e) => isAliveAndOurs(e.driverPid, procRunId, e.missionName, allProcs));
     }
     if (!alive) {
       // No usable registry entry → conservative parent-process liveness check
@@ -253,7 +253,7 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
 
     if (alive) {
       process.stderr.write(
-        `  [reaper] sparing PID ${oc.pid} — active concurrent run ${procRunId || "<legacy>"}\n`
+        `  [reaper] sparing PID ${oc.pid} — active concurrent run ${procRunId || '<legacy>'}\n`,
       );
       continue;
     }
@@ -268,7 +268,7 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
         _killOne(mem, `process group ${oc.pid} member (orphaned mission-driver child)`);
       }
     }
-    _killOne(oc, `orphaned mission-driver opencode (dead run ${procRunId || "<legacy>"})`);
+    _killOne(oc, `orphaned mission-driver opencode (dead run ${procRunId || '<legacy>'})`);
   }
 
   // --- Phase 2: Orphaned MCP servers (parent died, MCP survived) ---
@@ -281,10 +281,10 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
     (p) =>
       !killedPids.has(p.pid) &&
       /zai-mcp-server|mcp-server/.test(p.cmd) &&
-      (p.ppid === 1 || !pidsSet.has(p.ppid))
+      (p.ppid === 1 || !pidsSet.has(p.ppid)),
   );
   for (const m of mcpOrphans) {
-    _killOne(m, "orphaned MCP server (parent process gone)");
+    _killOne(m, 'orphaned MCP server (parent process gone)');
   }
 
   // --- Phase 3: Orphaned build/test tooling that escaped process-group kill ---
@@ -293,10 +293,10 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
     (p) =>
       !killedPids.has(p.pid) &&
       /\b(turbo|tsc|tsgo|vite|vitest|esbuild|playwright)\b/.test(p.cmd) &&
-      (p.ppid === 1 || !pidsSet.has(p.ppid))
+      (p.ppid === 1 || !pidsSet.has(p.ppid)),
   );
   for (const j of toolingOrphans) {
-    _killOne(j, "orphaned build/test tooling (parent process gone)");
+    _killOne(j, 'orphaned build/test tooling (parent process gone)');
   }
 
   // --- Force-kill survivors after grace period ---
@@ -316,7 +316,7 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
   const reclaimedMB = killed.reduce((s, k) => s + k.rss_mb, 0);
   if (killed.length > 0) {
     process.stderr.write(
-      `  [reaper] startup cleanup: killed ${killed.length} orphaned process(es), ~${reclaimedMB} MB reclaimed\n`
+      `  [reaper] startup cleanup: killed ${killed.length} orphaned process(es), ~${reclaimedMB} MB reclaimed\n`,
     );
   } else {
     process.stderr.write(`  [reaper] startup cleanup: no orphaned processes found\n`);
@@ -328,7 +328,7 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
         `${runDir}/sys-snapshot.log`,
         JSON.stringify({
           ts: new Date().toISOString(),
-          action: "reap-startup-orphans",
+          action: 'reap-startup-orphans',
           platform: process.platform,
           killed: killed.map((k) => ({
             pid: k.pid,
@@ -337,7 +337,7 @@ export function reapStartupOrphans(runDir, excludePpid = null, procs = null, opt
             reason: k.reason,
             sigkill: k.sigkill,
           })),
-        }) + "\n"
+        }) + '\n',
       );
     } catch {}
   }
@@ -349,8 +349,8 @@ export const warnStartupOrphans = reapStartupOrphans;
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const arg2 = process.argv[2];
-  const runDir = process.argv[3] || "_tmp";
-  if (arg2 === "--startup") {
+  const runDir = process.argv[3] || '_tmp';
+  if (arg2 === '--startup') {
     const excludePpid = process.argv[4] ? parseInt(process.argv[4], 10) : null;
     console.log(JSON.stringify(reapStartupOrphans(runDir, excludePpid), null, 2));
   } else {
@@ -358,8 +358,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (pgid) {
       console.log(JSON.stringify(reapProcessGroup(pgid, runDir), null, 2));
     } else {
-      console.log("Usage: reap-orphans.mjs <pgid> [runDir]              — kill survivors in a process group/tree");
-      console.log("       reap-orphans.mjs --startup [runDir] [excludePpid] — kill orphaned mission-driver processes");
+      console.log(
+        'Usage: reap-orphans.mjs <pgid> [runDir]              — kill survivors in a process group/tree',
+      );
+      console.log(
+        '       reap-orphans.mjs --startup [runDir] [excludePpid] — kill orphaned mission-driver processes',
+      );
     }
   }
 }

@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref } from 'vue';
 import {
   NButton,
   NCard,
@@ -63,36 +63,36 @@ import {
   NLayoutContent,
   NLayoutSider,
   NText,
-} from 'naive-ui'
-import { ChevronDown, ChevronUp } from '@vicons/ionicons5'
-import StepTimeline from '@/components/run/StepTimeline.vue'
-import MissionConfig from '@/components/run/MissionConfig.vue'
-import PlansTable from '@/components/run/PlansTable.vue'
-import RoadmapProgress from '@/components/roadmap/RoadmapProgress.vue'
-import LogViewer from '@/components/log/LogViewer.vue'
-import ResourceChart from '@/components/chart/ResourceChart.vue'
-import { useMissionStore } from '@/stores/mission'
-import { useConfigStore } from '@/stores/config'
-import type { Run, Step } from '@/types/run'
+} from 'naive-ui';
+import { ChevronDown, ChevronUp } from '@vicons/ionicons5';
+import StepTimeline from '@/components/run/StepTimeline.vue';
+import MissionConfig from '@/components/run/MissionConfig.vue';
+import PlansTable from '@/components/run/PlansTable.vue';
+import RoadmapProgress from '@/components/roadmap/RoadmapProgress.vue';
+import LogViewer from '@/components/log/LogViewer.vue';
+import ResourceChart from '@/components/chart/ResourceChart.vue';
+import { useMissionStore } from '@/stores/mission';
+import { useConfigStore } from '@/stores/config';
+import type { Run, Step } from '@/types/run';
 
 // DefaultRunDetail is the 1:1 extraction of the pre-itp2-3 RunDetail render
 // content (itp2-3 §5.2). The RunDetail shell now owns data lifecycle (store
 // init, SSE, sysmon) and dispatches this renderer for null/unknown flowName.
 // Zero behavior change vs. the legacy single-body RunDetail.
 defineProps<{
-  runId: string
-  run: Run | null
-}>()
+  runId: string;
+  run: Run | null;
+}>();
 
-const missionStore = useMissionStore()
-const configStore = useConfigStore()
+const missionStore = useMissionStore();
+const configStore = useConfigStore();
 
-const showConfig = ref(false)
+const showConfig = ref(false);
 
 // Step selection from the timeline → load log + mark selected (FSD §4.4).
 // Owned by the renderer; the shell does not impose a selection contract.
 function onSelectStep(payload: { step: Step; key: string; logFile: string }): void {
-  missionStore.selectStep(payload.step.name, payload.key, payload.logFile)
+  missionStore.selectStep(payload.step.name, payload.key, payload.logFile);
 }
 </script>
 

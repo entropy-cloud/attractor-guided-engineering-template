@@ -23,6 +23,7 @@ Classify files **only as needed** — don't over-split. A clean round needs only
 ### Required contents per file
 
 **`00-README.md`** — short index. Frontmatter-style header block:
+
 ```
 > Audit Status: open
 > Audit Type: open-ended
@@ -31,6 +32,7 @@ Classify files **only as needed** — don't over-split. A clean round needs only
 > ID: #audit-<runId>-<roadmap>-<round>-<nonce8hex>
 > Models: exec:<exec-model>, aud:<aud-model>
 ```
+
 Then: a `## 子文件索引` table, a `## 总体裁决` line, and a `## 路线图指针` block pointing back to the dispatch/accepted receipt pair appended in `{{roadmapPath}}`.
 
 **`01-summary.md`** — verification gate + ordered P-rank findings list (one paragraph each: 现象 / 触发条件 / 修复方向) + clean-surface summary if any.
@@ -45,6 +47,7 @@ In `{{roadmapPath}}`, **only** increment the counter and append the dispatch/acc
 
 1. Frontmatter: `audit-rounds: <n>` → `audit-rounds: <n+1>`.
 2. Append two lines to `## Deep Audit Record` (create if absent):
+
 ```
 - dispatch audit #audit-<runId>-<roadmap>-<round>-<nonce8hex> to <your-session-id> models={exec:<exec-model>,aud:<aud-model>}
 - accepted #audit-<runId>-<roadmap>-<round>-<same-nonce8hex> findings=none|items → {{auditsDir}}/<TIMESTAMP>-open-audit-r<round>/00-README.md
@@ -69,5 +72,6 @@ Prefix EVERY finding with a priority tag and one-line justification:
 Downstream, only `P0`+`P1` findings drive remediation-plan drafting; `P2`-only rounds are triaged to the follow-up backlog without a plan. Do not inflate a cosmetic nit to `P1`.
 
 Your output MUST end with exactly one `<AI_STEP_RESULT>` marker:
+
 - Any finding at all (`P0`/`P1`/`P2`): `<AI_STEP_RESULT>issues</AI_STEP_RESULT>`
 - Clean (no finding of any priority): `<AI_STEP_RESULT>clean</AI_STEP_RESULT>`

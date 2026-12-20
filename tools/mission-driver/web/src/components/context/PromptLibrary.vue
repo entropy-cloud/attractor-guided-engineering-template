@@ -22,7 +22,9 @@
             >
               <div class="prompt-name">
                 <code>{{ p.name }}</code>
-                <n-text depth="3" class="prompt-count">{{ p.vars.length }} vars · {{ p.usedBy.length }} uses</n-text>
+                <n-text depth="3" class="prompt-count"
+                  >{{ p.vars.length }} vars · {{ p.usedBy.length }} uses</n-text
+                >
               </div>
               <n-text depth="3" class="prompt-summary">{{ p.summary }}</n-text>
             </div>
@@ -33,7 +35,9 @@
         <n-grid-item>
           <n-card size="small" style="height: 70vh; overflow: auto">
             <template #header>
-              <span v-if="selectedName"><code>{{ selectedName }}</code></span>
+              <span v-if="selectedName"
+                ><code>{{ selectedName }}</code></span
+              >
               <span v-else>Select a prompt</span>
             </template>
             <n-spin :show="detailLoading">
@@ -66,84 +70,84 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
-import { getPrompts, getPromptDetail } from '@/api'
-import type { PromptSummary, PromptDetail } from '@/api'
+import { ref, computed, watch, onMounted } from 'vue';
+import { getPrompts, getPromptDetail } from '@/api';
+import type { PromptSummary, PromptDetail } from '@/api';
 
 // Optional deep-link hint from the Flow Injection Map: { name, n }. The nonce
 // makes every click a new object reference so the watch re-fires even when the
 // same prompt is requested twice. Selecting also works before the list finishes
 // loading (the detail fetch is independent of the list).
-const props = defineProps<{ selectHint?: { name: string; n: number } | null }>()
+const props = defineProps<{ selectHint?: { name: string; n: number } | null }>();
 
-const loading = ref(false)
-const detailLoading = ref(false)
-const error = ref<string | null>(null)
-const prompts = ref<PromptSummary[]>([])
-const filter = ref('')
-const selectedName = ref<string | null>(null)
-const detail = ref<PromptDetail | null>(null)
+const loading = ref(false);
+const detailLoading = ref(false);
+const error = ref<string | null>(null);
+const prompts = ref<PromptSummary[]>([]);
+const filter = ref('');
+const selectedName = ref<string | null>(null);
+const detail = ref<PromptDetail | null>(null);
 
 const filteredPrompts = computed(() => {
-  const f = filter.value.trim().toLowerCase()
-  if (!f) return prompts.value
+  const f = filter.value.trim().toLowerCase();
+  if (!f) return prompts.value;
   return prompts.value.filter(
     (p) => p.name.toLowerCase().includes(f) || p.summary.toLowerCase().includes(f),
-  )
-})
+  );
+});
 
 const usedByForSelected = computed(() => {
-  if (!selectedName.value) return []
-  return prompts.value.find((p) => p.name === selectedName.value)?.usedBy ?? []
-})
+  if (!selectedName.value) return [];
+  return prompts.value.find((p) => p.name === selectedName.value)?.usedBy ?? [];
+});
 
 // Highlight {{var}} placeholders in the prompt text via a regex replace into
 // <code> spans. The content is escaped first to avoid raw HTML injection.
 const highlightedContent = computed(() => {
-  if (!detail.value) return ''
+  if (!detail.value) return '';
   const escaped = detail.value.content
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-  return escaped.replace(/\{\{(\w+)\}\}/g, '<code class="ph">{{$1}}</code>')
-})
+    .replace(/>/g, '&gt;');
+  return escaped.replace(/\{\{(\w+)\}\}/g, '<code class="ph">{{$1}}</code>');
+});
 
 async function loadPrompts() {
-  loading.value = true
-  error.value = null
+  loading.value = true;
+  error.value = null;
   try {
-    const { prompts: list } = await getPrompts()
-    prompts.value = list
+    const { prompts: list } = await getPrompts();
+    prompts.value = list;
   } catch (e) {
-    error.value = String((e as Error).message || e)
+    error.value = String((e as Error).message || e);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function selectPrompt(name: string) {
-  selectedName.value = name
-  detail.value = null
-  detailLoading.value = true
+  selectedName.value = name;
+  detail.value = null;
+  detailLoading.value = true;
   try {
-    detail.value = await getPromptDetail(name)
+    detail.value = await getPromptDetail(name);
   } catch (e) {
-    error.value = String((e as Error).message || e)
+    error.value = String((e as Error).message || e);
   } finally {
-    detailLoading.value = false
+    detailLoading.value = false;
   }
 }
 
 onMounted(async () => {
-  await loadPrompts()
+  await loadPrompts();
   // When the Flow Injection Map deep-links into this panel, the tab switch
   // mounts PromptLibrary fresh (n-tabs default display-directive='if'), so the
   // selectHint watch below does NOT fire (it's set before mount + not immediate).
   // Pick up a pending hint here after the list loads.
   if (props.selectHint?.name) {
-    await selectPrompt(props.selectHint.name)
+    await selectPrompt(props.selectHint.name);
   }
-})
+});
 
 // React to subsequent deep-link hints while already mounted (repeat clicks from
 // the Flow Injection Map without a tab remount). Ensures the prompt list is
@@ -151,11 +155,11 @@ onMounted(async () => {
 watch(
   () => props.selectHint,
   async (hint) => {
-    if (!hint || !hint.name) return
-    if (!prompts.value.length) await loadPrompts()
-    await selectPrompt(hint.name)
+    if (!hint || !hint.name) return;
+    if (!prompts.value.length) await loadPrompts();
+    await selectPrompt(hint.name);
   },
-)
+);
 </script>
 
 <style scoped>

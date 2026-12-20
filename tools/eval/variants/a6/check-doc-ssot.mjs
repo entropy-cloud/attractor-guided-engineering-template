@@ -4,11 +4,17 @@
 // posture: never blocks (exit 0); consumers promote to enforce only for files
 // they touched (see docs/context/source-of-truth-and-precedence.md).
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 const root = process.argv[2] || process.cwd();
-const docDirs = ["docs/context", "docs/guides", "docs/design", "docs/architecture", "docs/requirements"];
+const docDirs = [
+  'docs/context',
+  'docs/guides',
+  'docs/design',
+  'docs/architecture',
+  'docs/requirements',
+];
 
 const TITLE_RE = /^#\s+(.+)/gm;
 const docs = [];
@@ -23,8 +29,8 @@ for (const dir of docDirs) {
   for (const e of entries) {
     if (e.isDirectory()) continue;
     const p = join(full, e.name);
-    if (!statSync(p).isFile() || !e.name.endsWith(".md")) continue;
-    const text = readFileSync(p, "utf8");
+    if (!statSync(p).isFile() || !e.name.endsWith('.md')) continue;
+    const text = readFileSync(p, 'utf8');
     const titles = [...text.matchAll(TITLE_RE)].map((m) => m[1].trim().toLowerCase());
     docs.push({ path: `${dir}/${e.name}`, titles });
   }
@@ -40,9 +46,9 @@ for (const d of docs) {
 
 const warns = [];
 for (const [title, paths] of byTitle) {
-  if (paths.length > 1) warns.push(`duplicate top topic "${title}" in: ${paths.join(", ")}`);
+  if (paths.length > 1) warns.push(`duplicate top topic "${title}" in: ${paths.join(', ')}`);
 }
 
 console.log(`[check-doc-ssot] scanned ${docs.length} docs; ${warns.length} potential conflict(s)`);
 for (const w of warns) console.log(`[ssot-warn] ${w}`);
-console.log("[check-doc-ssot] warn posture: report only, exit 0");
+console.log('[check-doc-ssot] warn posture: report only, exit 0');

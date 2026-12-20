@@ -44,9 +44,9 @@ To pin a known-good version, checkout the tag you downloaded, e.g.
 
 ### Model selection
 
-| Field | Source | Default | Notes |
-|---|---|---|---|
-| `model` | `--model` CLI · `OPENCODE_MODEL` env | `zhipuai-coding-plan/glm-5.2` | Used for every main agent step (CHECK / DRAFT / EXECUTE / REVIEW / AUDIT …). |
+| Field        | Source                                           | Default                        | Notes                                                                                   |
+| ------------ | ------------------------------------------------ | ------------------------------ | --------------------------------------------------------------------------------------- |
+| `model`      | `--model` CLI · `OPENCODE_MODEL` env             | `zhipuai-coding-plan/glm-5.2`  | Used for every main agent step (CHECK / DRAFT / EXECUTE / REVIEW / AUDIT …).            |
 | `parseModel` | `--parse-model` CLI · `OPENCODE_PARSE_MODEL` env | _unset → falls back to `model` | Optional. Routes the parse-fallback + correction-retry paths to a cheaper/faster model. |
 
 `parseModel` is **optional**. When unset, the parse-fallback and correction
@@ -78,11 +78,11 @@ the [`pi`](https://github.com/earendil-works/pi-coding-agent) CLI instead:
 ./tools/mission-driver.sh run <mission> --driver pi --model zai-coding-cn/glm-5.2
 ```
 
-| Field | Source | Default | Notes |
-|---|---|---|---|
-| `driver` | `--driver` CLI · `MISSION_DRIVER_EXEC` env · `mission.json`/`base.json` `driver` | `opencode` | When `pi`, config.js auto-applies the pi defaults below if unset. |
-| `driverArgs` | `MISSION_DRIVER_ARGS` env · mission `driverArgs` | _pi default_: `-p --model {model} --append-system-prompt @{agentFile} --tools read,write,edit,bash,grep,find,ls` | Token template (`{model}`/`{agent}`/`{session}`/`{agentFile}`). For opencode the default is `run -m {model} --agent {agent} --dangerously-skip-permissions {session}`. |
-| `promptMode` | `MISSION_PROMPT_MODE` env · mission `promptMode` | _pi_: `stdin`; _opencode_: `arg` | `stdin` pipes the prompt (avoids the Windows 32k cmdline cap). |
+| Field        | Source                                                                           | Default                                                                                                          | Notes                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `driver`     | `--driver` CLI · `MISSION_DRIVER_EXEC` env · `mission.json`/`base.json` `driver` | `opencode`                                                                                                       | When `pi`, config.js auto-applies the pi defaults below if unset.                                                                                                      |
+| `driverArgs` | `MISSION_DRIVER_ARGS` env · mission `driverArgs`                                 | _pi default_: `-p --model {model} --append-system-prompt @{agentFile} --tools read,write,edit,bash,grep,find,ls` | Token template (`{model}`/`{agent}`/`{session}`/`{agentFile}`). For opencode the default is `run -m {model} --agent {agent} --dangerously-skip-permissions {session}`. |
+| `promptMode` | `MISSION_PROMPT_MODE` env · mission `promptMode`                                 | _pi_: `stdin`; _opencode_: `arg`                                                                                 | `stdin` pipes the prompt (avoids the Windows 32k cmdline cap).                                                                                                         |
 
 Notes:
 
@@ -97,11 +97,11 @@ Notes:
 `N` times before the flow emits a `limit_hit` (`max_cycles`) event and stops.
 The three flows each carry their own default, tuned to observed convergence:
 
-| Flow | File | Default `maxCycleVisits` | Scope |
-|---|---|---|---|
-| mission-driver (main) | `flows/mission-driver.json` | **8** | CHECK / REVIEW_PLANS / EXEC_PLANS / DRAFT_PLANS / DEEP_AUDIT cycle |
-| plan-execution (subflow) | `flows/plan-execution.json` | **6** | EXECUTE ↔ CLOSURE_SCRIPT_CHECK ↔ CLOSURE_AUDIT (single closer: suite + audit + receipts + commits) per plan |
-| deep-audit-loop (subflow) | `flows/deep-audit-loop.json` | **6** | CHECK_OPEN_AUDITS / MULTI_AUDIT / OPEN_AUDIT / SCAN_NEW_RESULTS |
+| Flow                      | File                         | Default `maxCycleVisits` | Scope                                                                                                       |
+| ------------------------- | ---------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| mission-driver (main)     | `flows/mission-driver.json`  | **8**                    | CHECK / REVIEW_PLANS / EXEC_PLANS / DRAFT_PLANS / DEEP_AUDIT cycle                                          |
+| plan-execution (subflow)  | `flows/plan-execution.json`  | **6**                    | EXECUTE ↔ CLOSURE_SCRIPT_CHECK ↔ CLOSURE_AUDIT (single closer: suite + audit + receipts + commits) per plan |
+| deep-audit-loop (subflow) | `flows/deep-audit-loop.json` | **6**                    | CHECK_OPEN_AUDITS / MULTI_AUDIT / OPEN_AUDIT / SCAN_NEW_RESULTS                                             |
 
 `--max-cycles <n>` overrides the cap for **all three flows** at once (it
 propagates from the parent engine into each child subflow's engine). Use it when
@@ -157,10 +157,10 @@ stdout so you know which run was analyzed.
 
 ### What it produces
 
-| Artifact | Location |
-|---|---|
-| One-shot postmortem doc (evidence + fixes) | `$MISSION_DRIVER_HOME/docs/postmortems/{date}-{mission}-postmortem.md` |
-| Self-memory update (harness-level lessons) | `$MISSION_DRIVER_HOME/memory/{_index.md, lessons.md, runs.md}` |
+| Artifact                                       | Location                                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| One-shot postmortem doc (evidence + fixes)     | `$MISSION_DRIVER_HOME/docs/postmortems/{date}-{mission}-postmortem.md`                   |
+| Self-memory update (harness-level lessons)     | `$MISSION_DRIVER_HOME/memory/{_index.md, lessons.md, runs.md}`                           |
 | Module-memory update (domain/codebase lessons) | `docs/memory/<MODULE>/{_index.md, lessons.md, runs.md}` (skipped if module unresolvable) |
 
 The run's analysis artifacts are written to an isolated `_tmp/analyze-run-<ts>/`

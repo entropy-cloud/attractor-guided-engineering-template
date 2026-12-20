@@ -1,5 +1,5 @@
-import { describe, it, beforeEach, afterEach } from "node:test";
-import assert from "node:assert/strict";
+import { describe, it, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   mkdtempSync,
   rmSync,
@@ -11,14 +11,19 @@ import {
   renameSync,
   existsSync,
   readdirSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
-import http from "node:http";
-import { startMonitor, parseRoadmapMarkdown, __setSpawnerForTest, handleStartDraft } from "../src/monitor.js";
-import { computeBasisHash } from "../src/ledger-sections.mjs";
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import http from 'node:http';
+import {
+  startMonitor,
+  parseRoadmapMarkdown,
+  __setSpawnerForTest,
+  handleStartDraft,
+} from '../src/monitor.js';
+import { computeBasisHash } from '../src/ledger-sections.mjs';
 
 // ── Test helpers ──────────────────────────────────────────────────────────
 
@@ -30,22 +35,22 @@ function fetchJson(urlstr) {
         hostname: u.hostname,
         port: u.port,
         path: u.pathname + u.search,
-        method: "GET",
+        method: 'GET',
         agent: false,
       },
       (res) => {
-        let data = "";
-        res.on("data", (chunk) => (data += chunk));
-        res.on("end", () => {
+        let data = '';
+        res.on('data', (chunk) => (data += chunk));
+        res.on('end', () => {
           try {
             resolve({ status: res.statusCode, headers: res.headers, body: JSON.parse(data) });
           } catch {
             resolve({ status: res.statusCode, headers: res.headers, body: data });
           }
         });
-      }
+      },
     );
-    req.on("error", reject);
+    req.on('error', reject);
     req.end();
   });
 }
@@ -60,23 +65,26 @@ function postJson(urlstr, body) {
         hostname: u.hostname,
         port: u.port,
         path: u.pathname + u.search,
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) },
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(payload),
+        },
         agent: false,
       },
       (res) => {
-        let data = "";
-        res.on("data", (chunk) => (data += chunk));
-        res.on("end", () => {
+        let data = '';
+        res.on('data', (chunk) => (data += chunk));
+        res.on('end', () => {
           try {
             resolve({ status: res.statusCode, body: JSON.parse(data) });
           } catch {
             resolve({ status: res.statusCode, body: data });
           }
         });
-      }
+      },
     );
-    req.on("error", reject);
+    req.on('error', reject);
     req.write(payload);
     req.end();
   });
@@ -85,7 +93,7 @@ function postJson(urlstr, body) {
 function fetchSSE(urlstr, collectMs) {
   return new Promise((resolve) => {
     const u = new URL(urlstr);
-    let data = "";
+    let data = '';
     let resolved = false;
     const finish = () => {
       if (!resolved) {
@@ -98,14 +106,14 @@ function fetchSSE(urlstr, collectMs) {
         hostname: u.hostname,
         port: u.port,
         path: u.pathname + u.search,
-        method: "GET",
+        method: 'GET',
         agent: false,
       },
       (res) => {
-        res.on("data", (chunk) => (data += chunk.toString()));
-      }
+        res.on('data', (chunk) => (data += chunk.toString()));
+      },
     );
-    req.on("error", () => finish());
+    req.on('error', () => finish());
     req.end();
     setTimeout(() => {
       try {
@@ -124,7 +132,7 @@ function fetchHeaders(urlstr) {
         hostname: u.hostname,
         port: u.port,
         path: u.pathname + u.search,
-        method: "GET",
+        method: 'GET',
         agent: false,
       },
       (res) => {
@@ -133,31 +141,31 @@ function fetchHeaders(urlstr) {
           req.destroy();
         } catch {}
         resolve(result);
-      }
+      },
     );
-    req.on("error", () => resolve(null));
+    req.on('error', () => resolve(null));
     req.end();
   });
 }
 
 function makeTmpProject() {
-  const root = mkdtempSync(join(tmpdir(), "md-mon-"));
-  mkdirSync(join(root, "_tmp"), { recursive: true });
-  mkdirSync(join(root, "missions"), { recursive: true });
-  mkdirSync(join(root, "web"), { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'md-mon-'));
+  mkdirSync(join(root, '_tmp'), { recursive: true });
+  mkdirSync(join(root, 'missions'), { recursive: true });
+  mkdirSync(join(root, 'web'), { recursive: true });
   return root;
 }
 
 function makeRun(projectRoot, runId, opts = {}) {
-  const runDir = join(projectRoot, "_tmp", runId);
+  const runDir = join(projectRoot, '_tmp', runId);
   mkdirSync(runDir, { recursive: true });
   if (opts.state) {
-    writeFileSync(join(runDir, "run-state.json"), JSON.stringify(opts.state, null, 2));
+    writeFileSync(join(runDir, 'run-state.json'), JSON.stringify(opts.state, null, 2));
   }
   if (opts.events) {
     writeFileSync(
-      join(runDir, "events.jsonl"),
-      opts.events.map((e) => JSON.stringify(e)).join("\n") + "\n"
+      join(runDir, 'events.jsonl'),
+      opts.events.map((e) => JSON.stringify(e)).join('\n') + '\n',
     );
   }
   if (opts.logs) {
@@ -167,15 +175,15 @@ function makeRun(projectRoot, runId, opts = {}) {
   }
   if (opts.sysmon) {
     writeFileSync(
-      join(runDir, "sys-snapshot.log"),
-      opts.sysmon.map((s) => JSON.stringify(s)).join("\n") + "\n"
+      join(runDir, 'sys-snapshot.log'),
+      opts.sysmon.map((s) => JSON.stringify(s)).join('\n') + '\n',
     );
   }
   return runDir;
 }
 
 function makeMission(projectRoot, name, mission) {
-  writeFileSync(join(projectRoot, "missions", `${name}.json`), JSON.stringify(mission, null, 2));
+  writeFileSync(join(projectRoot, 'missions', `${name}.json`), JSON.stringify(mission, null, 2));
 }
 
 function baseUrl(monitor) {
@@ -184,24 +192,24 @@ function baseUrl(monitor) {
 
 // ── Phase 1: Skeleton + lifecycle ─────────────────────────────────────────
 
-describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
-  it("starts on OS-assigned port (port=0) and serves placeholder index", async () => {
+describe('Monitor — skeleton + lifecycle (Phase 1)', () => {
+  it('starts on OS-assigned port (port=0) and serves placeholder index', async () => {
     const root = makeTmpProject();
     try {
       const monitor = await startMonitor({
         projectRoot: root,
         runDir: root,
         port: 0,
-        webDir: join(root, "web"),
+        webDir: join(root, 'web'),
       });
       try {
         assert.ok(monitor.port > 0);
-        assert.equal(typeof monitor.close, "function");
+        assert.equal(typeof monitor.close, 'function');
 
         const res = await fetchJson(`${baseUrl(monitor)}/`);
         assert.equal(res.status, 200);
-        assert.ok(res.headers["content-type"].includes("text/html"));
-        assert.ok(res.body.includes("Monitor server is running"));
+        assert.ok(res.headers['content-type'].includes('text/html'));
+        assert.ok(res.body.includes('Monitor server is running'));
       } finally {
         await monitor.close();
       }
@@ -210,20 +218,23 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
     }
   });
 
-  it("serves web/index.html when it exists", async () => {
+  it('serves web/index.html when it exists', async () => {
     const root = makeTmpProject();
     try {
-      writeFileSync(join(root, "web", "index.html"), "<!DOCTYPE html><html><body>Real UI</body></html>");
+      writeFileSync(
+        join(root, 'web', 'index.html'),
+        '<!DOCTYPE html><html><body>Real UI</body></html>',
+      );
       const monitor = await startMonitor({
         projectRoot: root,
         runDir: root,
         port: 0,
-        webDir: join(root, "web"),
+        webDir: join(root, 'web'),
       });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/`);
         assert.equal(res.status, 200);
-        assert.ok(res.body.includes("Real UI"));
+        assert.ok(res.body.includes('Real UI'));
       } finally {
         await monitor.close();
       }
@@ -232,20 +243,23 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
     }
   });
 
-  it("SPA fallback: deep-link /runs/:runId serves index.html on page refresh", async () => {
+  it('SPA fallback: deep-link /runs/:runId serves index.html on page refresh', async () => {
     const root = makeTmpProject();
     try {
-      writeFileSync(join(root, "web", "index.html"), "<!DOCTYPE html><html><body>Real UI</body></html>");
+      writeFileSync(
+        join(root, 'web', 'index.html'),
+        '<!DOCTYPE html><html><body>Real UI</body></html>',
+      );
       const monitor = await startMonitor({
         projectRoot: root,
         runDir: root,
         port: 0,
-        webDir: join(root, "web"),
+        webDir: join(root, 'web'),
       });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/runs/2026-06-30-175402-mission-driver`);
         assert.equal(res.status, 200);
-        assert.ok(res.body.includes("Real UI"), "SPA route should serve index.html");
+        assert.ok(res.body.includes('Real UI'), 'SPA route should serve index.html');
       } finally {
         await monitor.close();
       }
@@ -254,20 +268,23 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
     }
   });
 
-  it("SPA fallback: missing asset with extension still 404s", async () => {
+  it('SPA fallback: missing asset with extension still 404s', async () => {
     const root = makeTmpProject();
     try {
-      writeFileSync(join(root, "web", "index.html"), "<!DOCTYPE html><html><body>Real UI</body></html>");
+      writeFileSync(
+        join(root, 'web', 'index.html'),
+        '<!DOCTYPE html><html><body>Real UI</body></html>',
+      );
       const monitor = await startMonitor({
         projectRoot: root,
         runDir: root,
         port: 0,
-        webDir: join(root, "web"),
+        webDir: join(root, 'web'),
       });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/assets/missing.js`);
         assert.equal(res.status, 404);
-        assert.equal(res.body.error, "not found");
+        assert.equal(res.body.error, 'not found');
       } finally {
         await monitor.close();
       }
@@ -276,19 +293,19 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
     }
   });
 
-  it("returns 404 for unknown API routes", async () => {
+  it('returns 404 for unknown API routes', async () => {
     const root = makeTmpProject();
     try {
       const monitor = await startMonitor({
         projectRoot: root,
         runDir: root,
         port: 0,
-        webDir: join(root, "web"),
+        webDir: join(root, 'web'),
       });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/nonexistent`);
         assert.equal(res.status, 404);
-        assert.equal(res.body.error, "not found");
+        assert.equal(res.body.error, 'not found');
       } finally {
         await monitor.close();
       }
@@ -297,14 +314,14 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
     }
   });
 
-  it("resolves /api/runs route and returns empty runs array for empty project", async () => {
+  it('resolves /api/runs route and returns empty runs array for empty project', async () => {
     const root = makeTmpProject();
     try {
       const monitor = await startMonitor({
         projectRoot: root,
         runDir: root,
         port: 0,
-        webDir: join(root, "web"),
+        webDir: join(root, 'web'),
       });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs`);
@@ -319,19 +336,19 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
     }
   });
 
-  it("resolves /api/runs/:runId route — 404 for non-existent run", async () => {
+  it('resolves /api/runs/:runId route — 404 for non-existent run', async () => {
     const root = makeTmpProject();
     try {
       const monitor = await startMonitor({
         projectRoot: root,
         runDir: root,
         port: 0,
-        webDir: join(root, "web"),
+        webDir: join(root, 'web'),
       });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/nonexistent-run`);
         assert.equal(res.status, 404);
-        assert.equal(res.body.error, "run not found");
+        assert.equal(res.body.error, 'run not found');
       } finally {
         await monitor.close();
       }
@@ -340,15 +357,15 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
     }
   });
 
-  it("retries +1 on port conflict (EADDRINUSE)", async () => {
+  it('retries +1 on port conflict (EADDRINUSE)', async () => {
     const root = makeTmpProject();
     try {
-      const m1 = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const m1 = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const m2 = await startMonitor({
           projectRoot: root,
           port: m1.port,
-          webDir: join(root, "web"),
+          webDir: join(root, 'web'),
         });
         try {
           if (m2.port !== m1.port) {
@@ -372,21 +389,21 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
     }
   });
 
-  it("close() cleans up socket — connections fail after close", async () => {
+  it('close() cleans up socket — connections fail after close', async () => {
     const root = makeTmpProject();
     try {
       const monitor = await startMonitor({
         projectRoot: root,
         runDir: root,
         port: 0,
-        webDir: join(root, "web"),
+        webDir: join(root, 'web'),
       });
       const port = monitor.port;
       await monitor.close();
 
       await assert.rejects(
         () => fetchJson(`http://localhost:${port}/api/runs`),
-        (err) => err.code === "ECONNREFUSED" || err.code === "ECONNRESET"
+        (err) => err.code === 'ECONNREFUSED' || err.code === 'ECONNRESET',
       );
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -396,48 +413,48 @@ describe("Monitor — skeleton + lifecycle (Phase 1)", () => {
 
 // ── Phase 2: REST endpoints ───────────────────────────────────────────────
 
-describe("Monitor — REST endpoints (Phase 2)", () => {
-  it("GET /api/runs returns runs sorted by name descending", async () => {
+describe('Monitor — REST endpoints (Phase 2)', () => {
+  it('GET /api/runs returns runs sorted by name descending', async () => {
     const root = makeTmpProject();
     try {
-      makeRun(root, "2026-06-29-100000-mission-driver", {
+      makeRun(root, '2026-06-29-100000-mission-driver', {
         state: {
-          missionName: "mission-a",
-          runId: "2026-06-29-100000-mission-driver",
-          flowName: "flow-a",
-          status: "completed",
-          startedAt: "2026-06-29T10:00:00Z",
-          updatedAt: "2026-06-29T11:00:00Z",
-          endedAt: "2026-06-29T11:00:00Z",
+          missionName: 'mission-a',
+          runId: '2026-06-29-100000-mission-driver',
+          flowName: 'flow-a',
+          status: 'completed',
+          startedAt: '2026-06-29T10:00:00Z',
+          updatedAt: '2026-06-29T11:00:00Z',
+          endedAt: '2026-06-29T11:00:00Z',
           currentStep: null,
-          steps: [{ name: "STEP1" }, { name: "STEP2" }],
+          steps: [{ name: 'STEP1' }, { name: 'STEP2' }],
         },
       });
-      makeRun(root, "2026-06-28-090000-mission-driver", {
+      makeRun(root, '2026-06-28-090000-mission-driver', {
         state: {
-          missionName: "mission-b",
-          runId: "2026-06-28-090000-mission-driver",
-          flowName: "flow-b",
-          status: "running",
-          startedAt: "2026-06-28T09:00:00Z",
-          steps: [{ name: "WORK" }],
+          missionName: 'mission-b',
+          runId: '2026-06-28-090000-mission-driver',
+          flowName: 'flow-b',
+          status: 'running',
+          startedAt: '2026-06-28T09:00:00Z',
+          steps: [{ name: 'WORK' }],
         },
       });
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs`);
         assert.equal(res.status, 200);
         assert.equal(res.body.runs.length, 2);
-        assert.equal(res.body.runs[0].runId, "2026-06-29-100000-mission-driver");
-        assert.equal(res.body.runs[0].missionName, "mission-a");
-        assert.equal(res.body.runs[0].flowName, "flow-a");
-        assert.equal(res.body.runs[0].status, "completed");
+        assert.equal(res.body.runs[0].runId, '2026-06-29-100000-mission-driver');
+        assert.equal(res.body.runs[0].missionName, 'mission-a');
+        assert.equal(res.body.runs[0].flowName, 'flow-a');
+        assert.equal(res.body.runs[0].status, 'completed');
         assert.equal(res.body.runs[0].stepCount, 2);
-        assert.equal(res.body.runs[1].runId, "2026-06-28-090000-mission-driver");
-        assert.equal(res.body.runs[1].missionName, "mission-b");
-        assert.equal(res.body.runs[1].flowName, "flow-b");
-        assert.equal(res.body.runs[1].status, "running");
+        assert.equal(res.body.runs[1].runId, '2026-06-28-090000-mission-driver');
+        assert.equal(res.body.runs[1].missionName, 'mission-b');
+        assert.equal(res.body.runs[1].flowName, 'flow-b');
+        assert.equal(res.body.runs[1].status, 'running');
       } finally {
         await monitor.close();
       }
@@ -446,15 +463,15 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs respects limit query", async () => {
+  it('GET /api/runs respects limit query', async () => {
     const root = makeTmpProject();
     try {
       for (let i = 0; i < 5; i++) {
         makeRun(root, `2026-06-2${9 - i}-10000${i}-mission-driver`, {
-          state: { missionName: "m", runId: `r${i}`, status: "completed", steps: [] },
+          state: { missionName: 'm', runId: `r${i}`, status: 'completed', steps: [] },
         });
       }
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs?limit=2`);
         assert.equal(res.body.runs.length, 2);
@@ -466,15 +483,15 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs supports offset paging with total/hasMore (§4)", async () => {
+  it('GET /api/runs supports offset paging with total/hasMore (§4)', async () => {
     const root = makeTmpProject();
     try {
       for (let i = 0; i < 5; i++) {
         makeRun(root, `2026-06-2${9 - i}-10000${i}-mission-driver`, {
-          state: { missionName: "m", runId: `r${i}`, status: "completed", steps: [] },
+          state: { missionName: 'm', runId: `r${i}`, status: 'completed', steps: [] },
         });
       }
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const p1 = await fetchJson(`${baseUrl(monitor)}/api/runs?limit=2&offset=0`);
         assert.equal(p1.body.total, 5);
@@ -497,23 +514,35 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs synthesizes from events.jsonl when run-state.json missing (BR-6 backward compat)", async () => {
+  it('GET /api/runs synthesizes from events.jsonl when run-state.json missing (BR-6 backward compat)', async () => {
     const root = makeTmpProject();
     try {
-      makeRun(root, "2026-06-20-old-run-mission-driver", {
+      makeRun(root, '2026-06-20-old-run-mission-driver', {
         events: [
-          { type: "run_started", ts: "2026-06-20T08:00:00Z", missionName: "old-mission", runId: "2026-06-20-old-run-mission-driver", flowName: "events-flow" },
-          { type: "run_completed", ts: "2026-06-20T10:00:00Z", missionName: "old-mission", runId: "2026-06-20-old-run-mission-driver", status: "completed" },
+          {
+            type: 'run_started',
+            ts: '2026-06-20T08:00:00Z',
+            missionName: 'old-mission',
+            runId: '2026-06-20-old-run-mission-driver',
+            flowName: 'events-flow',
+          },
+          {
+            type: 'run_completed',
+            ts: '2026-06-20T10:00:00Z',
+            missionName: 'old-mission',
+            runId: '2026-06-20-old-run-mission-driver',
+            status: 'completed',
+          },
         ],
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs`);
         assert.equal(res.body.runs.length, 1);
-        assert.equal(res.body.runs[0].missionName, "old-mission");
-        assert.equal(res.body.runs[0].flowName, "events-flow");
-        assert.equal(res.body.runs[0].status, "completed");
-        assert.equal(res.body.runs[0].startedAt, "2026-06-20T08:00:00Z");
+        assert.equal(res.body.runs[0].missionName, 'old-mission');
+        assert.equal(res.body.runs[0].flowName, 'events-flow');
+        assert.equal(res.body.runs[0].status, 'completed');
+        assert.equal(res.body.runs[0].startedAt, '2026-06-20T08:00:00Z');
       } finally {
         await monitor.close();
       }
@@ -522,49 +551,51 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs falls back to mission config flowName for legacy run-state.json (R1)", async () => {
+  it('GET /api/runs falls back to mission config flowName for legacy run-state.json (R1)', async () => {
     const root = makeTmpProject();
     try {
       // Legacy run-state.json WITHOUT flowName — should fall back to mission config.
-      makeRun(root, "2026-06-19-legacy-run-mission-driver", {
+      makeRun(root, '2026-06-19-legacy-run-mission-driver', {
         state: {
-          missionName: "legacy-mission",
-          runId: "2026-06-19-legacy-run-mission-driver",
-          status: "completed",
-          startedAt: "2026-06-19T08:00:00Z",
-          steps: [{ name: "STEP1" }],
+          missionName: 'legacy-mission',
+          runId: '2026-06-19-legacy-run-mission-driver',
+          status: 'completed',
+          startedAt: '2026-06-19T08:00:00Z',
+          steps: [{ name: 'STEP1' }],
         },
       });
-      makeMission(root, "legacy-mission", {
-        name: "legacy-mission",
-        flowName: "legacy-flow",
-        roadmapPath: "docs/backlog/legacy.md",
-        plansDir: "docs/plans/legacy",
-        commands: { test: "npm test" },
+      makeMission(root, 'legacy-mission', {
+        name: 'legacy-mission',
+        flowName: 'legacy-flow',
+        roadmapPath: 'docs/backlog/legacy.md',
+        plansDir: 'docs/plans/legacy',
+        commands: { test: 'npm test' },
       });
       // A run whose mission config also lacks flowName — should stay null (no error).
-      makeRun(root, "2026-06-18-no-flow-mission-driver", {
+      makeRun(root, '2026-06-18-no-flow-mission-driver', {
         state: {
-          missionName: "no-flow-mission",
-          runId: "2026-06-18-no-flow-mission-driver",
-          status: "completed",
+          missionName: 'no-flow-mission',
+          runId: '2026-06-18-no-flow-mission-driver',
+          status: 'completed',
           steps: [],
         },
       });
-      makeMission(root, "no-flow-mission", {
-        name: "no-flow-mission",
-        roadmapPath: "docs/backlog/no-flow.md",
-        plansDir: "docs/plans/no-flow",
-        commands: { test: "npm test" },
+      makeMission(root, 'no-flow-mission', {
+        name: 'no-flow-mission',
+        roadmapPath: 'docs/backlog/no-flow.md',
+        plansDir: 'docs/plans/no-flow',
+        commands: { test: 'npm test' },
       });
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs`);
         assert.equal(res.body.runs.length, 2);
-        const legacy = res.body.runs.find((r) => r.runId === "2026-06-19-legacy-run-mission-driver");
-        const noFlow = res.body.runs.find((r) => r.runId === "2026-06-18-no-flow-mission-driver");
-        assert.equal(legacy.flowName, "legacy-flow");
+        const legacy = res.body.runs.find(
+          (r) => r.runId === '2026-06-19-legacy-run-mission-driver',
+        );
+        const noFlow = res.body.runs.find((r) => r.runId === '2026-06-18-no-flow-mission-driver');
+        assert.equal(legacy.flowName, 'legacy-flow');
         assert.equal(noFlow.flowName, null);
       } finally {
         await monitor.close();
@@ -574,40 +605,54 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId returns run detail with events and stepLogs", async () => {
+  it('GET /api/runs/:runId returns run detail with events and stepLogs', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-100000-mission-driver";
+      const runId = '2026-06-29-100000-mission-driver';
       makeRun(root, runId, {
         state: {
-          missionName: "test-mission",
+          missionName: 'test-mission',
           runId,
-          status: "running",
-          startedAt: "2026-06-29T10:00:00Z",
-          currentStep: "WORK",
-          steps: [{ name: "CHECK", status: "completed", marker: "pass" }],
+          status: 'running',
+          startedAt: '2026-06-29T10:00:00Z',
+          currentStep: 'WORK',
+          steps: [{ name: 'CHECK', status: 'completed', marker: 'pass' }],
         },
         events: [
-          { type: "run_started", ts: "2026-06-29T10:00:00Z", missionName: "test-mission", runId },
-          { type: "step_started", ts: "2026-06-29T10:00:01Z", missionName: "test-mission", runId, step: "CHECK" },
-          { type: "step_completed", ts: "2026-06-29T10:00:05Z", missionName: "test-mission", runId, step: "CHECK", marker: "pass" },
+          { type: 'run_started', ts: '2026-06-29T10:00:00Z', missionName: 'test-mission', runId },
+          {
+            type: 'step_started',
+            ts: '2026-06-29T10:00:01Z',
+            missionName: 'test-mission',
+            runId,
+            step: 'CHECK',
+          },
+          {
+            type: 'step_completed',
+            ts: '2026-06-29T10:00:05Z',
+            missionName: 'test-mission',
+            runId,
+            step: 'CHECK',
+            marker: 'pass',
+          },
         ],
         logs: {
-          "oc-CHECK-1782000000000-abc123.log": "# cmd: test\ntest output line 1\ntest output line 2\n",
+          'oc-CHECK-1782000000000-abc123.log':
+            '# cmd: test\ntest output line 1\ntest output line 2\n',
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.run.missionName, "test-mission");
-        assert.equal(res.body.run.status, "running");
+        assert.equal(res.body.run.missionName, 'test-mission');
+        assert.equal(res.body.run.status, 'running');
         assert.ok(Array.isArray(res.body.events));
         assert.equal(res.body.events.length, 3);
         assert.ok(Array.isArray(res.body.stepLogs));
         assert.equal(res.body.stepLogs.length, 1);
-        assert.equal(res.body.stepLogs[0].step, "CHECK");
-        assert.ok(res.body.stepLogs[0].fileName.startsWith("oc-CHECK-"));
+        assert.equal(res.body.stepLogs[0].step, 'CHECK');
+        assert.ok(res.body.stepLogs[0].fileName.startsWith('oc-CHECK-'));
         assert.ok(res.body.stepLogs[0].sizeBytes > 0);
       } finally {
         await monitor.close();
@@ -617,19 +662,19 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId degrades gracefully with no state/events (only logs)", async () => {
+  it('GET /api/runs/:runId degrades gracefully with no state/events (only logs)', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-empty-mission-driver";
+      const runId = '2026-06-29-empty-mission-driver';
       makeRun(root, runId, {
-        logs: { "oc-WORK-123-abc.log": "some output\n" },
+        logs: { 'oc-WORK-123-abc.log': 'some output\n' },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
         assert.ok(res.body.run);
-        assert.equal(res.body.run.status, "unknown");
+        assert.equal(res.body.run.status, 'unknown');
         assert.deepEqual(res.body.events, []);
         assert.equal(res.body.stepLogs.length, 1);
       } finally {
@@ -640,24 +685,24 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId/logs/:step returns tail lines", async () => {
+  it('GET /api/runs/:runId/logs/:step returns tail lines', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-log-mission-driver";
+      const runId = '2026-06-29-log-mission-driver';
       const lines = Array.from({ length: 100 }, (_, i) => `line ${i}`);
       makeRun(root, runId, {
-        logs: { "oc-CHECK-1782000000000-xyz.log": lines.join("\n") + "\n" },
+        logs: { 'oc-CHECK-1782000000000-xyz.log': lines.join('\n') + '\n' },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?tail=10`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.step, "CHECK");
-        assert.ok(res.body.fileName.startsWith("oc-CHECK-"));
+        assert.equal(res.body.step, 'CHECK');
+        assert.ok(res.body.fileName.startsWith('oc-CHECK-'));
         assert.ok(res.body.lines.length <= 11);
         assert.ok(res.body.truncated);
         const lastLine = res.body.lines[res.body.lines.length - 1];
-        assert.ok(lastLine.includes("line 99") || lastLine === "");
+        assert.ok(lastLine.includes('line 99') || lastLine === '');
       } finally {
         await monitor.close();
       }
@@ -666,32 +711,30 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("logs/:step accepts an ABSOLUTE logFile in ?file= (basename) and falls back to prefix search (§2)", async () => {
+  it('logs/:step accepts an ABSOLUTE logFile in ?file= (basename) and falls back to prefix search (§2)', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-absfile-mission-driver";
+      const runId = '2026-06-29-absfile-mission-driver';
       makeRun(root, runId, {
-        logs: { "oc-CHECK-1782000000000-xyz.log": "alpha\nbeta\ngamma\n" },
+        logs: { 'oc-CHECK-1782000000000-xyz.log': 'alpha\nbeta\ngamma\n' },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         // Frontend historically sent run-state's absolute logFile. Server must
         // basename it and still serve the file (previously → 404).
-        const abs = join(root, "_tmp", runId, "oc-CHECK-1782000000000-xyz.log");
+        const abs = join(root, '_tmp', runId, 'oc-CHECK-1782000000000-xyz.log');
         const res = await fetchJson(
           `${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?file=${encodeURIComponent(abs)}`,
         );
         assert.equal(res.status, 200);
-        assert.equal(res.body.fileName, "oc-CHECK-1782000000000-xyz.log");
-        assert.ok(res.body.lines.join("\n").includes("beta"));
+        assert.equal(res.body.fileName, 'oc-CHECK-1782000000000-xyz.log');
+        assert.ok(res.body.lines.join('\n').includes('beta'));
 
         // A bare step name in ?file= (no such oc- file) must NOT 404 — it should
         // fall through to the step-name prefix search.
-        const res2 = await fetchJson(
-          `${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?file=CHECK`,
-        );
+        const res2 = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?file=CHECK`);
         assert.equal(res2.status, 200);
-        assert.ok(res2.body.fileName.startsWith("oc-CHECK-"));
+        assert.ok(res2.body.fileName.startsWith('oc-CHECK-'));
       } finally {
         await monitor.close();
       }
@@ -700,61 +743,75 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("step-log endpoints accept native- artifacts (dual-label widening, dsh-plugin WI11)", async () => {
+  it('step-log endpoints accept native- artifacts (dual-label widening, dsh-plugin WI11)', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-08-23-native-mission-driver";
+      const runId = '2026-08-23-native-mission-driver';
       makeRun(root, runId, {
         state: {
-          missionName: "native-mission",
+          missionName: 'native-mission',
           runId,
-          status: "completed",
-          steps: [{ name: "CHECK", status: "completed", marker: "pass" }],
+          status: 'completed',
+          steps: [{ name: 'CHECK', status: 'completed', marker: 'pass' }],
         },
         logs: {
-          "native-CHECK-1782000000000-abc123.log": "# backend: native\nnative log line\n",
-          "native-CHECK-1782000000000-abc123.log.prompt": "[MISSION_DRIVER] native prompt\n",
-          "oc-DONE-1782000000001-zzz999.log": "# backend: process\noc log line\n",
+          'native-CHECK-1782000000000-abc123.log': '# backend: native\nnative log line\n',
+          'native-CHECK-1782000000000-abc123.log.prompt': '[MISSION_DRIVER] native prompt\n',
+          'oc-DONE-1782000000001-zzz999.log': '# backend: process\noc log line\n',
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         // 1. listStepLogs: native- log + prompt listed alongside oc- (mixed run dir)
         const detail = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(detail.status, 200);
         const byFile = new Map(detail.body.stepLogs.map((s) => [s.fileName, s]));
-        assert.ok(byFile.has("native-CHECK-1782000000000-abc123.log"), "native- log listed");
-        assert.equal(byFile.get("native-CHECK-1782000000000-abc123.log").type, "log");
-        assert.equal(byFile.get("native-CHECK-1782000000000-abc123.log").step, "CHECK");
-        assert.ok(byFile.has("native-CHECK-1782000000000-abc123.log.prompt"), "native- prompt listed");
-        assert.equal(byFile.get("native-CHECK-1782000000000-abc123.log.prompt").type, "prompt");
-        assert.ok(byFile.has("oc-DONE-1782000000001-zzz999.log"), "oc- zero regression in mixed dir");
+        assert.ok(byFile.has('native-CHECK-1782000000000-abc123.log'), 'native- log listed');
+        assert.equal(byFile.get('native-CHECK-1782000000000-abc123.log').type, 'log');
+        assert.equal(byFile.get('native-CHECK-1782000000000-abc123.log').step, 'CHECK');
+        assert.ok(
+          byFile.has('native-CHECK-1782000000000-abc123.log.prompt'),
+          'native- prompt listed',
+        );
+        assert.equal(byFile.get('native-CHECK-1782000000000-abc123.log.prompt').type, 'prompt');
+        assert.ok(
+          byFile.has('oc-DONE-1782000000001-zzz999.log'),
+          'oc- zero regression in mixed dir',
+        );
 
         // 2. handleGetLog prefix search: /logs/:step serves the newest native- file
         const logRes = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK`);
         assert.equal(logRes.status, 200);
-        assert.ok(logRes.body.fileName.startsWith("native-CHECK-"), logRes.body.fileName);
-        assert.ok(logRes.body.lines.join("\n").includes("native log line"));
+        assert.ok(logRes.body.fileName.startsWith('native-CHECK-'), logRes.body.fileName);
+        assert.ok(logRes.body.lines.join('\n').includes('native log line'));
 
         // 3. handleGetLog prompt variant over the native- label
-        const promptRes = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?type=prompt`);
+        const promptRes = await fetchJson(
+          `${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?type=prompt`,
+        );
         assert.equal(promptRes.status, 200);
-        assert.ok(promptRes.body.fileName.startsWith("native-CHECK-"));
-        assert.ok(promptRes.body.lines.join("\n").includes("native prompt"));
+        assert.ok(promptRes.body.fileName.startsWith('native-CHECK-'));
+        assert.ok(promptRes.body.lines.join('\n').includes('native prompt'));
 
         // 4. handleGetLog ?file= fast path accepts a native- basename (and abs path)
-        const absNative = join(root, "_tmp", runId, "native-CHECK-1782000000000-abc123.log");
+        const absNative = join(root, '_tmp', runId, 'native-CHECK-1782000000000-abc123.log');
         const fileRes = await fetchJson(
           `${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?file=${encodeURIComponent(absNative)}`,
         );
         assert.equal(fileRes.status, 200);
-        assert.equal(fileRes.body.fileName, "native-CHECK-1782000000000-abc123.log");
+        assert.equal(fileRes.body.fileName, 'native-CHECK-1782000000000-abc123.log');
 
         // 5. handleGetNodeDetail: logFile + logTail resolve for a native- artifact
         const nodeRes = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/nodes/CHECK`);
         assert.equal(nodeRes.status, 200);
-        assert.ok(nodeRes.body.logFile && nodeRes.body.logFile.startsWith("native-CHECK-"), "node-detail logFile");
-        assert.ok(typeof nodeRes.body.logTail === "string" && nodeRes.body.logTail.includes("native log line"));
+        assert.ok(
+          nodeRes.body.logFile && nodeRes.body.logFile.startsWith('native-CHECK-'),
+          'node-detail logFile',
+        );
+        assert.ok(
+          typeof nodeRes.body.logTail === 'string' &&
+            nodeRes.body.logTail.includes('native log line'),
+        );
         assert.ok(nodeRes.body.logSizeBytes > 0);
       } finally {
         await monitor.close();
@@ -764,25 +821,25 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId/nodes/:step serves oc- logTail (zero regression)", async () => {
+  it('GET /api/runs/:runId/nodes/:step serves oc- logTail (zero regression)', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-08-23-node-oc-mission-driver";
+      const runId = '2026-08-23-node-oc-mission-driver';
       makeRun(root, runId, {
         state: {
-          missionName: "oc-mission",
+          missionName: 'oc-mission',
           runId,
-          status: "completed",
-          steps: [{ name: "CHECK", status: "completed", marker: "pass" }],
+          status: 'completed',
+          steps: [{ name: 'CHECK', status: 'completed', marker: 'pass' }],
         },
-        logs: { "oc-CHECK-1782000000000-abc123.log": "oc tail line\n" },
+        logs: { 'oc-CHECK-1782000000000-abc123.log': 'oc tail line\n' },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/nodes/CHECK`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.logFile, "oc-CHECK-1782000000000-abc123.log");
-        assert.ok(res.body.logTail.includes("oc tail line"));
+        assert.equal(res.body.logFile, 'oc-CHECK-1782000000000-abc123.log');
+        assert.ok(res.body.logTail.includes('oc tail line'));
       } finally {
         await monitor.close();
       }
@@ -791,16 +848,16 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId/logs/:step returns 404 for missing step log", async () => {
+  it('GET /api/runs/:runId/logs/:step returns 404 for missing step log', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-nolog-mission-driver";
+      const runId = '2026-06-29-nolog-mission-driver';
       makeRun(root, runId, {});
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/logs/NOSUCHSTEP`);
         assert.equal(res.status, 404);
-        assert.equal(res.body.error, "log not found");
+        assert.equal(res.body.error, 'log not found');
       } finally {
         await monitor.close();
       }
@@ -809,23 +866,23 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId/sysmon returns parsed snapshots", async () => {
+  it('GET /api/runs/:runId/sysmon returns parsed snapshots', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-sys-mission-driver";
+      const runId = '2026-06-29-sys-mission-driver';
       makeRun(root, runId, {
         sysmon: [
           {
-            ts: "2026-06-29T10:00:00Z",
-            label: "START",
+            ts: '2026-06-29T10:00:00Z',
+            label: 'START',
             vm: { free_GB: 11.9 },
             totalRSS_GB: 19.1,
             cohorts: { opencode: { rss_mb: 1911.5, count: 4 } },
             processCount: 337,
           },
           {
-            ts: "2026-06-29T10:05:00Z",
-            label: "heartbeat:oc-CHECK",
+            ts: '2026-06-29T10:05:00Z',
+            label: 'heartbeat:oc-CHECK',
             vm: { free_GB: 10.5 },
             totalRSS_GB: 20.2,
             cohorts: { opencode: { rss_mb: 2100.0, count: 5 } },
@@ -833,13 +890,13 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
           },
         ],
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/sysmon`);
         assert.equal(res.status, 200);
         assert.equal(res.body.snapshots.length, 2);
-        assert.equal(res.body.snapshots[0].ts, "2026-06-29T10:00:00Z");
-        assert.equal(res.body.snapshots[0].label, "START");
+        assert.equal(res.body.snapshots[0].ts, '2026-06-29T10:00:00Z');
+        assert.equal(res.body.snapshots[0].label, 'START');
         assert.equal(res.body.snapshots[0].freeGB, 11.9);
         assert.equal(res.body.snapshots[0].totalRSS_GB, 19.1);
         assert.equal(res.body.snapshots[0].opencodeRSS_MB, 1911.5);
@@ -852,12 +909,12 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId/sysmon returns empty when no sys-snapshot.log", async () => {
+  it('GET /api/runs/:runId/sysmon returns empty when no sys-snapshot.log', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-nosys-mission-driver";
+      const runId = '2026-06-29-nosys-mission-driver';
       makeRun(root, runId, {});
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/sysmon`);
         assert.equal(res.status, 200);
@@ -870,32 +927,37 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/configs lists mission configs with lastRunStatus", async () => {
+  it('GET /api/configs lists mission configs with lastRunStatus', async () => {
     const root = makeTmpProject();
     try {
-      makeMission(root, "mission-a", {
-        name: "mission-a",
-        description: "Test mission A",
-        roadmapPath: "docs/roadmap-a.md",
-        moduleDir: "demo-mod",
-        plansDir: "docs/plans",
-        commands: { test: "npm test" },
+      makeMission(root, 'mission-a', {
+        name: 'mission-a',
+        description: 'Test mission A',
+        roadmapPath: 'docs/roadmap-a.md',
+        moduleDir: 'demo-mod',
+        plansDir: 'docs/plans',
+        commands: { test: 'npm test' },
       });
-      makeRun(root, "2026-06-29-100000-mission-driver", {
-        state: { missionName: "mission-a", runId: "2026-06-29-100000-mission-driver", status: "running", steps: [] },
+      makeRun(root, '2026-06-29-100000-mission-driver', {
+        state: {
+          missionName: 'mission-a',
+          runId: '2026-06-29-100000-mission-driver',
+          status: 'running',
+          steps: [],
+        },
       });
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs`);
         assert.equal(res.status, 200);
         assert.equal(res.body.configs.length, 1);
-        assert.equal(res.body.configs[0].name, "mission-a");
-        assert.equal(res.body.configs[0].description, "Test mission A");
-        assert.equal(res.body.configs[0].roadmapPath, "docs/roadmap-a.md");
-        assert.equal(res.body.configs[0].moduleDir, "demo-mod");
-        assert.equal(res.body.configs[0].lastRunStatus, "running");
-        assert.equal(res.body.configs[0].lastRunId, "2026-06-29-100000-mission-driver");
+        assert.equal(res.body.configs[0].name, 'mission-a');
+        assert.equal(res.body.configs[0].description, 'Test mission A');
+        assert.equal(res.body.configs[0].roadmapPath, 'docs/roadmap-a.md');
+        assert.equal(res.body.configs[0].moduleDir, 'demo-mod');
+        assert.equal(res.body.configs[0].lastRunStatus, 'running');
+        assert.equal(res.body.configs[0].lastRunId, '2026-06-29-100000-mission-driver');
       } finally {
         await monitor.close();
       }
@@ -904,20 +966,20 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/configs supports offset paging with total/hasMore (§3.4)", async () => {
+  it('GET /api/configs supports offset paging with total/hasMore (§3.4)', async () => {
     const root = makeTmpProject();
     try {
       // Create 5 missions (c5 created first → oldest mtime, c1 last → newest mtime).
-      for (const n of ["c5", "c4", "c3", "c2", "c1"]) {
+      for (const n of ['c5', 'c4', 'c3', 'c2', 'c1']) {
         makeMission(root, n, {
           name: n,
           description: `mission ${n}`,
           roadmapPath: `docs/${n}.md`,
           plansDir: `docs/plans/${n}`,
-          commands: { test: "npm test" },
+          commands: { test: 'npm test' },
         });
       }
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         // Default page: limit=9 → all 5 returned, hasMore false.
         const def = await fetchJson(`${baseUrl(monitor)}/api/configs`);
@@ -932,7 +994,7 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
         // Sorted by mtime descending (newest first): c1 last written → first.
         assert.deepEqual(
           def.body.configs.map((c) => c.name),
-          ["c1", "c2", "c3", "c4", "c5"]
+          ['c1', 'c2', 'c3', 'c4', 'c5'],
         );
 
         // Page 1: limit=2 offset=0.
@@ -942,7 +1004,7 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
         assert.equal(p1.body.hasMore, true);
         assert.deepEqual(
           p1.body.configs.map((c) => c.name),
-          ["c1", "c2"]
+          ['c1', 'c2'],
         );
 
         // Last page: limit=2 offset=4 → 1 item, hasMore false.
@@ -951,7 +1013,7 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
         assert.equal(p3.body.hasMore, false);
         assert.deepEqual(
           p3.body.configs.map((c) => c.name),
-          ["c5"]
+          ['c5'],
         );
 
         // No overlap between page 1 and page 2.
@@ -966,24 +1028,39 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/configs ranks missions by mtime descending (newest first)", async () => {
+  it('GET /api/configs ranks missions by mtime descending (newest first)', async () => {
     const root = makeTmpProject();
     try {
-      makeMission(root, "alpha", { name: "alpha", roadmapPath: "docs/alpha.md", plansDir: "docs/plans/a", commands: { test: "npm test" } });
-      makeMission(root, "beta", { name: "beta", roadmapPath: "docs/beta.md", plansDir: "docs/plans/b", commands: { test: "npm test" } });
-      makeMission(root, "gamma", { name: "gamma", roadmapPath: "docs/gamma.md", plansDir: "docs/plans/g", commands: { test: "npm test" } });
+      makeMission(root, 'alpha', {
+        name: 'alpha',
+        roadmapPath: 'docs/alpha.md',
+        plansDir: 'docs/plans/a',
+        commands: { test: 'npm test' },
+      });
+      makeMission(root, 'beta', {
+        name: 'beta',
+        roadmapPath: 'docs/beta.md',
+        plansDir: 'docs/plans/b',
+        commands: { test: 'npm test' },
+      });
+      makeMission(root, 'gamma', {
+        name: 'gamma',
+        roadmapPath: 'docs/gamma.md',
+        plansDir: 'docs/plans/g',
+        commands: { test: 'npm test' },
+      });
       // Force distinct mtimes (rapid writes can share the same ms on Windows,
       // making the descending sort a no-op). gamma newest → ranks first.
       const now = Date.now() / 1000;
-      utimesSync(join(root, "missions", "alpha.json"), now - 20, now - 20);
-      utimesSync(join(root, "missions", "beta.json"), now - 10, now - 10);
-      utimesSync(join(root, "missions", "gamma.json"), now, now);
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      utimesSync(join(root, 'missions', 'alpha.json'), now - 20, now - 20);
+      utimesSync(join(root, 'missions', 'beta.json'), now - 10, now - 10);
+      utimesSync(join(root, 'missions', 'gamma.json'), now, now);
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs`);
         assert.deepEqual(
           res.body.configs.map((c) => c.name),
-          ["gamma", "beta", "alpha"]
+          ['gamma', 'beta', 'alpha'],
         );
       } finally {
         await monitor.close();
@@ -993,77 +1070,77 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/configs/:name/roadmap parses the 阶段状态 block (FIX-3 new contract)", async () => {
+  it('GET /api/configs/:name/roadmap parses the 阶段状态 block (FIX-3 new contract)', async () => {
     const root = makeTmpProject();
     try {
       // Live roadmap shape: only the "## 阶段状态" block carries status. Other
       // ## sections (目的/状态值/框架复用) must NOT be treated as phases.
       const roadmapContent = [
-        "# Roadmap Title",
-        "",
-        "## 目的",
-        "",
-        "Some purpose prose, not a phase.",
-        "",
-        "- [x] a stray checkbox that must be ignored",
-        "",
-        "## 阶段状态",
-        "",
-        "> **这是唯一的动态状态块。**",
-        "",
-        "- 1. 事件层改造（mission-driver 引擎侧）：`done`",
-        "- 2. Monitor Server（Node 内置 http + SSE）：`done`",
-        "- 3. 监控页基础（单 HTML + Alpine.js）：`todo`",
-        "- ★ **里程碑：Web 监控能力就绪**（达成 1-4 解锁）：未达成",
-        "- 4. 监控页增强（xterm.js + ECharts）：`planned`",
-        "",
-        "## 状态值",
-        "",
-        "| 状态 | 含义 |",
-        "",
-        "## 框架/平台复用",
-        "",
-        "irrelevant table",
-      ].join("\n");
-      mkdirSync(join(root, "docs"), { recursive: true });
-      writeFileSync(join(root, "docs", "roadmap-a.md"), roadmapContent);
+        '# Roadmap Title',
+        '',
+        '## 目的',
+        '',
+        'Some purpose prose, not a phase.',
+        '',
+        '- [x] a stray checkbox that must be ignored',
+        '',
+        '## 阶段状态',
+        '',
+        '> **这是唯一的动态状态块。**',
+        '',
+        '- 1. 事件层改造（mission-driver 引擎侧）：`done`',
+        '- 2. Monitor Server（Node 内置 http + SSE）：`done`',
+        '- 3. 监控页基础（单 HTML + Alpine.js）：`todo`',
+        '- ★ **里程碑：Web 监控能力就绪**（达成 1-4 解锁）：未达成',
+        '- 4. 监控页增强（xterm.js + ECharts）：`planned`',
+        '',
+        '## 状态值',
+        '',
+        '| 状态 | 含义 |',
+        '',
+        '## 框架/平台复用',
+        '',
+        'irrelevant table',
+      ].join('\n');
+      mkdirSync(join(root, 'docs'), { recursive: true });
+      writeFileSync(join(root, 'docs', 'roadmap-a.md'), roadmapContent);
 
-      makeMission(root, "mission-a", {
-        name: "mission-a",
-        description: "test",
-        roadmapPath: "docs/roadmap-a.md",
-        plansDir: "docs/plans",
-        commands: { test: "npm test" },
+      makeMission(root, 'mission-a', {
+        name: 'mission-a',
+        description: 'test',
+        roadmapPath: 'docs/roadmap-a.md',
+        plansDir: 'docs/plans',
+        commands: { test: 'npm test' },
       });
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/mission-a/roadmap`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.roadmapPath, "docs/roadmap-a.md");
+        assert.equal(res.body.roadmapPath, 'docs/roadmap-a.md');
         // 4 work items + 1 milestone = 5 phases; non-phase headings excluded.
         assert.equal(res.body.phases.length, 5);
 
-        const p1 = res.body.phases.find((p) => p.name.includes("事件层改造"));
-        assert.ok(p1, "phase 1 should exist");
-        assert.equal(p1.status, "done");
+        const p1 = res.body.phases.find((p) => p.name.includes('事件层改造'));
+        assert.ok(p1, 'phase 1 should exist');
+        assert.equal(p1.status, 'done');
         assert.equal(p1.isMilestone, false);
         assert.equal(p1.seq, 1);
         // New structure: no legacy items/doneCount/totalCount fields.
         assert.equal(p1.totalCount, undefined);
         assert.equal(p1.doneCount, undefined);
 
-        const p3 = res.body.phases.find((p) => p.name.includes("监控页基础"));
+        const p3 = res.body.phases.find((p) => p.name.includes('监控页基础'));
         assert.ok(p3);
-        assert.equal(p3.status, "todo");
+        assert.equal(p3.status, 'todo');
 
-        const p4 = res.body.phases.find((p) => p.name.includes("监控页增强"));
+        const p4 = res.body.phases.find((p) => p.name.includes('监控页增强'));
         assert.ok(p4);
-        assert.equal(p4.status, "planned");
+        assert.equal(p4.status, 'planned');
 
         const ms = res.body.phases.find((p) => p.isMilestone);
-        assert.ok(ms, "milestone should exist");
-        assert.equal(ms.status, "not-done");
+        assert.ok(ms, 'milestone should exist');
+        assert.equal(ms.status, 'not-done');
         assert.equal(ms.seq, null);
 
         // overallProgress = done work items / total work items = 2/4 = 0.5
@@ -1077,10 +1154,10 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
     }
   });
 
-  it("GET /api/configs/:name/roadmap returns empty when mission not found", async () => {
+  it('GET /api/configs/:name/roadmap returns empty when mission not found', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/nonexistent/roadmap`);
         assert.equal(res.status, 200);
@@ -1098,22 +1175,28 @@ describe("Monitor — REST endpoints (Phase 2)", () => {
 
 // ── Phase 3: SSE ──────────────────────────────────────────────────────────
 
-describe("Monitor — SSE endpoint (Phase 3)", () => {
-  it("sets correct SSE response headers", async () => {
+describe('Monitor — SSE endpoint (Phase 3)', () => {
+  it('sets correct SSE response headers', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-sse-mission-driver";
+      const runId = '2026-06-29-sse-mission-driver';
       makeRun(root, runId, {
-        state: { missionName: "test", runId, status: "running", startedAt: "2026-06-29T10:00:00Z", steps: [] },
-        events: [{ type: "run_started", ts: "2026-06-29T10:00:00Z", missionName: "test", runId }],
+        state: {
+          missionName: 'test',
+          runId,
+          status: 'running',
+          startedAt: '2026-06-29T10:00:00Z',
+          steps: [],
+        },
+        events: [{ type: 'run_started', ts: '2026-06-29T10:00:00Z', missionName: 'test', runId }],
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const result = await fetchHeaders(`${baseUrl(monitor)}/api/runs/${runId}/events`);
         assert.equal(result.status, 200);
-        assert.equal(result.headers["content-type"], "text/event-stream");
-        assert.ok(result.headers["cache-control"].includes("no-cache"));
-        assert.equal(result.headers["x-accel-buffering"], "no");
+        assert.equal(result.headers['content-type'], 'text/event-stream');
+        assert.ok(result.headers['cache-control'].includes('no-cache'));
+        assert.equal(result.headers['x-accel-buffering'], 'no');
       } finally {
         await monitor.close();
       }
@@ -1122,43 +1205,52 @@ describe("Monitor — SSE endpoint (Phase 3)", () => {
     }
   });
 
-  it("sends snapshot event first, then replays history events in SSE frame format", async () => {
+  it('sends snapshot event first, then replays history events in SSE frame format', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-sse2-mission-driver";
+      const runId = '2026-06-29-sse2-mission-driver';
       makeRun(root, runId, {
         state: {
-          missionName: "sse-test",
+          missionName: 'sse-test',
           runId,
-          status: "running",
-          startedAt: "2026-06-29T10:00:00Z",
-          currentStep: "WORK",
+          status: 'running',
+          startedAt: '2026-06-29T10:00:00Z',
+          currentStep: 'WORK',
           steps: [],
         },
         events: [
-          { type: "run_started", ts: "2026-06-29T10:00:00Z", missionName: "sse-test", runId },
-          { type: "step_started", ts: "2026-06-29T10:00:01Z", missionName: "sse-test", runId, step: "WORK" },
+          { type: 'run_started', ts: '2026-06-29T10:00:00Z', missionName: 'sse-test', runId },
+          {
+            type: 'step_started',
+            ts: '2026-06-29T10:00:01Z',
+            missionName: 'sse-test',
+            runId,
+            step: 'WORK',
+          },
         ],
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const data = await fetchSSE(`${baseUrl(monitor)}/api/runs/${runId}/events`, 600);
 
-        assert.ok(data.includes("event: snapshot\ndata: "), "snapshot event should be present");
-        assert.ok(data.includes('"missionName":"sse-test"'), "snapshot data should contain run state");
+        assert.ok(data.includes('event: snapshot\ndata: '), 'snapshot event should be present');
+        assert.ok(
+          data.includes('"missionName":"sse-test"'),
+          'snapshot data should contain run state',
+        );
 
         assert.ok(
           data.match(/event: run_started\ndata: \{.*\}\n\n/),
-          "run_started should be in SSE frame format"
+          'run_started should be in SSE frame format',
         );
         assert.ok(
           data.match(/event: step_started\ndata: \{.*\}\n\n/),
-          "step_started should be in SSE frame format"
+          'step_started should be in SSE frame format',
         );
 
-        const snapshotIdx = data.indexOf("event: snapshot");
-        const runStartedIdx = data.indexOf("event: run_started");
-        assert.ok(snapshotIdx < runStartedIdx, "snapshot must precede history events");
+        const snapshotIdx = data.indexOf('event: snapshot');
+        const runStartedIdx = data.indexOf('event: run_started');
+        assert.ok(snapshotIdx < runStartedIdx, 'snapshot must precede history events');
       } finally {
         await monitor.close();
       }
@@ -1167,40 +1259,46 @@ describe("Monitor — SSE endpoint (Phase 3)", () => {
     }
   });
 
-  it("tail-polls new events appended after connect", async () => {
+  it('tail-polls new events appended after connect', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-tail-mission-driver";
+      const runId = '2026-06-29-tail-mission-driver';
       const runDir = makeRun(root, runId, {
-        state: { missionName: "tail-test", runId, status: "running", startedAt: "2026-06-29T10:00:00Z", steps: [] },
+        state: {
+          missionName: 'tail-test',
+          runId,
+          status: 'running',
+          startedAt: '2026-06-29T10:00:00Z',
+          steps: [],
+        },
         events: [
-          { type: "run_started", ts: "2026-06-29T10:00:00Z", missionName: "tail-test", runId },
+          { type: 'run_started', ts: '2026-06-29T10:00:00Z', missionName: 'tail-test', runId },
         ],
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const data = await new Promise((resolve) => {
           const u = new URL(`${baseUrl(monitor)}/api/runs/${runId}/events`);
-          let collected = "";
+          let collected = '';
           const req = http.request(
-            { hostname: u.hostname, port: u.port, path: u.pathname, method: "GET", agent: false },
+            { hostname: u.hostname, port: u.port, path: u.pathname, method: 'GET', agent: false },
             (res) => {
-              res.on("data", (chunk) => (collected += chunk.toString()));
-            }
+              res.on('data', (chunk) => (collected += chunk.toString()));
+            },
           );
-          req.on("error", () => {});
+          req.on('error', () => {});
 
           setTimeout(() => {
             appendFileSync(
-              join(runDir, "events.jsonl"),
+              join(runDir, 'events.jsonl'),
               JSON.stringify({
-                type: "step_completed",
-                ts: "2026-06-29T10:00:10Z",
-                missionName: "tail-test",
+                type: 'step_completed',
+                ts: '2026-06-29T10:00:10Z',
+                missionName: 'tail-test',
                 runId,
-                step: "WORK",
-                marker: "pass",
-              }) + "\n"
+                step: 'WORK',
+                marker: 'pass',
+              }) + '\n',
             );
           }, 400);
 
@@ -1213,9 +1311,9 @@ describe("Monitor — SSE endpoint (Phase 3)", () => {
           req.end();
         });
 
-        assert.ok(data.includes("event: snapshot"), "should have snapshot");
-        assert.ok(data.includes("event: run_started"), "should have replayed run_started");
-        assert.ok(data.includes("event: step_completed"), "should have tail-polled step_completed");
+        assert.ok(data.includes('event: snapshot'), 'should have snapshot');
+        assert.ok(data.includes('event: run_started'), 'should have replayed run_started');
+        assert.ok(data.includes('event: step_completed'), 'should have tail-polled step_completed');
       } finally {
         await monitor.close();
       }
@@ -1224,40 +1322,48 @@ describe("Monitor — SSE endpoint (Phase 3)", () => {
     }
   });
 
-  it("sends state_update when run-state.json mtime changes", async () => {
+  it('sends state_update when run-state.json mtime changes', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-stateupd-mission-driver";
+      const runId = '2026-06-29-stateupd-mission-driver';
       const runDir = makeRun(root, runId, {
-        state: { missionName: "su-test", runId, status: "running", startedAt: "2026-06-29T10:00:00Z", steps: [] },
-        events: [{ type: "run_started", ts: "2026-06-29T10:00:00Z", missionName: "su-test", runId }],
+        state: {
+          missionName: 'su-test',
+          runId,
+          status: 'running',
+          startedAt: '2026-06-29T10:00:00Z',
+          steps: [],
+        },
+        events: [
+          { type: 'run_started', ts: '2026-06-29T10:00:00Z', missionName: 'su-test', runId },
+        ],
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const data = await new Promise((resolve) => {
           const u = new URL(`${baseUrl(monitor)}/api/runs/${runId}/events`);
-          let collected = "";
+          let collected = '';
           const req = http.request(
-            { hostname: u.hostname, port: u.port, path: u.pathname, method: "GET", agent: false },
+            { hostname: u.hostname, port: u.port, path: u.pathname, method: 'GET', agent: false },
             (res) => {
-              res.on("data", (chunk) => (collected += chunk.toString()));
-            }
+              res.on('data', (chunk) => (collected += chunk.toString()));
+            },
           );
-          req.on("error", () => {});
+          req.on('error', () => {});
 
           setTimeout(() => {
             const updated = {
-              missionName: "su-test",
+              missionName: 'su-test',
               runId,
-              status: "completed",
-              startedAt: "2026-06-29T10:00:00Z",
-              steps: [{ name: "WORK", status: "completed" }],
+              status: 'completed',
+              startedAt: '2026-06-29T10:00:00Z',
+              steps: [{ name: 'WORK', status: 'completed' }],
             };
-            const tmpFile = join(runDir, "run-state.json.tmp");
+            const tmpFile = join(runDir, 'run-state.json.tmp');
             writeFileSync(tmpFile, JSON.stringify(updated, null, 2));
-            renameSync(tmpFile, join(runDir, "run-state.json"));
+            renameSync(tmpFile, join(runDir, 'run-state.json'));
             const future = new Date(Date.now() + 5000);
-            utimesSync(join(runDir, "run-state.json"), future, future);
+            utimesSync(join(runDir, 'run-state.json'), future, future);
           }, 400);
 
           setTimeout(() => {
@@ -1269,8 +1375,11 @@ describe("Monitor — SSE endpoint (Phase 3)", () => {
           req.end();
         });
 
-        assert.ok(data.includes("event: state_update"), "should have state_update event after mtime change");
-        assert.ok(data.includes('"status":"completed"'), "state_update should carry new status");
+        assert.ok(
+          data.includes('event: state_update'),
+          'should have state_update event after mtime change',
+        );
+        assert.ok(data.includes('"status":"completed"'), 'state_update should carry new status');
       } finally {
         await monitor.close();
       }
@@ -1279,14 +1388,14 @@ describe("Monitor — SSE endpoint (Phase 3)", () => {
     }
   });
 
-  it("sends error event for non-existent run", async () => {
+  it('sends error event for non-existent run', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const data = await fetchSSE(`${baseUrl(monitor)}/api/runs/nonexistent/events`, 400);
-        assert.ok(data.includes("event: error"), "should have error event");
-        assert.ok(data.includes("run not found"), "error message should mention run not found");
+        assert.ok(data.includes('event: error'), 'should have error event');
+        assert.ok(data.includes('run not found'), 'error message should mention run not found');
       } finally {
         await monitor.close();
       }
@@ -1295,27 +1404,50 @@ describe("Monitor — SSE endpoint (Phase 3)", () => {
     }
   });
 
-  it("handles events.jsonl with corrupt JSON lines gracefully", async () => {
+  it('handles events.jsonl with corrupt JSON lines gracefully', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-29-corrupt-mission-driver";
+      const runId = '2026-06-29-corrupt-mission-driver';
       const runDir = makeRun(root, runId, {
-        state: { missionName: "corrupt-test", runId, status: "running", startedAt: "2026-06-29T10:00:00Z", steps: [] },
+        state: {
+          missionName: 'corrupt-test',
+          runId,
+          status: 'running',
+          startedAt: '2026-06-29T10:00:00Z',
+          steps: [],
+        },
       });
       writeFileSync(
-        join(runDir, "events.jsonl"),
+        join(runDir, 'events.jsonl'),
         [
-          JSON.stringify({ type: "run_started", ts: "2026-06-29T10:00:00Z", missionName: "corrupt-test", runId }),
-          "THIS IS NOT VALID JSON {{{",
-          JSON.stringify({ type: "step_started", ts: "2026-06-29T10:00:01Z", missionName: "corrupt-test", runId, step: "WORK" }),
-        ].join("\n") + "\n"
+          JSON.stringify({
+            type: 'run_started',
+            ts: '2026-06-29T10:00:00Z',
+            missionName: 'corrupt-test',
+            runId,
+          }),
+          'THIS IS NOT VALID JSON {{{',
+          JSON.stringify({
+            type: 'step_started',
+            ts: '2026-06-29T10:00:01Z',
+            missionName: 'corrupt-test',
+            runId,
+            step: 'WORK',
+          }),
+        ].join('\n') + '\n',
       );
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const data = await fetchSSE(`${baseUrl(monitor)}/api/runs/${runId}/events`, 600);
-        assert.ok(data.includes("event: run_started"), "valid event before corrupt line should be replayed");
-        assert.ok(data.includes("event: step_started"), "valid event after corrupt line should be replayed");
+        assert.ok(
+          data.includes('event: run_started'),
+          'valid event before corrupt line should be replayed',
+        );
+        assert.ok(
+          data.includes('event: step_started'),
+          'valid event after corrupt line should be replayed',
+        );
       } finally {
         await monitor.close();
       }
@@ -1327,42 +1459,42 @@ describe("Monitor — SSE endpoint (Phase 3)", () => {
 
 // ── Phase 4: Detail page fixes (FIX-1 ~ FIX-4) ───────────────────────────
 
-describe("Monitor — detail page fixes (FIX-1~4)", () => {
-  it("FIX-1: GET /api/runs/:runId returns config with roadmapPath/plansDir", async () => {
+describe('Monitor — detail page fixes (FIX-1~4)', () => {
+  it('FIX-1: GET /api/runs/:runId returns config with roadmapPath/plansDir', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-30-fix1-mission-driver";
-      makeMission(root, "mission-fix1", {
-        name: "mission-fix1",
-        description: "fix1 mission",
-        roadmapPath: "docs/backlog/roadmap-fix1.md",
-        plansDir: "docs/plans/test/mission-fix1",
-        moduleDir: "tools/mission-driver",
-        flowName: "mission-driver",
-        commands: { test: "npm --prefix tools/mission-driver test", build: "npm run build" },
-        commitFormat: "feat: x",
-        workflow: { status: "running" }, // must NOT leak into config
+      const runId = '2026-06-30-fix1-mission-driver';
+      makeMission(root, 'mission-fix1', {
+        name: 'mission-fix1',
+        description: 'fix1 mission',
+        roadmapPath: 'docs/backlog/roadmap-fix1.md',
+        plansDir: 'docs/plans/test/mission-fix1',
+        moduleDir: 'tools/mission-driver',
+        flowName: 'mission-driver',
+        commands: { test: 'npm --prefix tools/mission-driver test', build: 'npm run build' },
+        commitFormat: 'feat: x',
+        workflow: { status: 'running' }, // must NOT leak into config
       });
       makeRun(root, runId, {
         state: {
-          missionName: "mission-fix1",
+          missionName: 'mission-fix1',
           runId,
-          status: "running",
-          startedAt: "2026-06-30T10:00:00Z",
+          status: 'running',
+          startedAt: '2026-06-30T10:00:00Z',
           steps: [],
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
-        assert.ok(res.body.config, "config should be present");
-        assert.equal(res.body.config.roadmapPath, "docs/backlog/roadmap-fix1.md");
-        assert.equal(res.body.config.plansDir, "docs/plans/test/mission-fix1");
-        assert.equal(res.body.config.moduleDir, "tools/mission-driver");
-        assert.equal(res.body.config.commands.test, "npm --prefix tools/mission-driver test");
-        assert.equal(res.body.config.commands.build, "npm run build");
-        assert.equal(res.body.config.commitFormat, "feat: x");
+        assert.ok(res.body.config, 'config should be present');
+        assert.equal(res.body.config.roadmapPath, 'docs/backlog/roadmap-fix1.md');
+        assert.equal(res.body.config.plansDir, 'docs/plans/test/mission-fix1');
+        assert.equal(res.body.config.moduleDir, 'tools/mission-driver');
+        assert.equal(res.body.config.commands.test, 'npm --prefix tools/mission-driver test');
+        assert.equal(res.body.config.commands.build, 'npm run build');
+        assert.equal(res.body.config.commitFormat, 'feat: x');
         // runtime `workflow` must not leak (security: whitelist only)
         assert.equal(res.body.config.workflow, undefined);
       } finally {
@@ -1373,14 +1505,14 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("FIX-1: GET /api/runs/:runId returns config=null when missionName missing", async () => {
+  it('FIX-1: GET /api/runs/:runId returns config=null when missionName missing', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-30-fix1b-mission-driver";
+      const runId = '2026-06-30-fix1b-mission-driver';
       makeRun(root, runId, {
-        state: { missionName: null, runId, status: "running", steps: [] },
+        state: { missionName: null, runId, status: 'running', steps: [] },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
@@ -1393,38 +1525,47 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("FIX-2: GET /api/configs/:name/plans returns plan list with status (draft/active/completed)", async () => {
+  it('FIX-2: GET /api/configs/:name/plans returns plan list with status (draft/active/completed)', async () => {
     const root = makeTmpProject();
     try {
-      const plansDir = join(root, "docs", "plans", "t", "mission-fix2");
+      const plansDir = join(root, 'docs', 'plans', 't', 'mission-fix2');
       mkdirSync(plansDir, { recursive: true });
-      writeFileSync(join(plansDir, "2026-06-30-001-completed.md"), "> Plan Status: completed\n\n## Phase\n- [x] done\n");
-      writeFileSync(join(plansDir, "2026-06-30-002-active.md"), "> Status: active\n\n## Phase\n- [ ] pending\n");
-      writeFileSync(join(plansDir, "2026-06-30-003-draft.md"), "> **Plan Status**: *draft*\n\n## Phase\n");
-      writeFileSync(join(plansDir, "2026-06-30-004-unknown.md"), "# No status line here\n");
-      makeMission(root, "mission-fix2", {
-        name: "mission-fix2",
-        plansDir: "docs/plans/t/mission-fix2",
-        roadmapPath: "docs/backlog/fix2.md",
-        commands: { test: "npm test" },
+      writeFileSync(
+        join(plansDir, '2026-06-30-001-completed.md'),
+        '> Plan Status: completed\n\n## Phase\n- [x] done\n',
+      );
+      writeFileSync(
+        join(plansDir, '2026-06-30-002-active.md'),
+        '> Status: active\n\n## Phase\n- [ ] pending\n',
+      );
+      writeFileSync(
+        join(plansDir, '2026-06-30-003-draft.md'),
+        '> **Plan Status**: *draft*\n\n## Phase\n',
+      );
+      writeFileSync(join(plansDir, '2026-06-30-004-unknown.md'), '# No status line here\n');
+      makeMission(root, 'mission-fix2', {
+        name: 'mission-fix2',
+        plansDir: 'docs/plans/t/mission-fix2',
+        roadmapPath: 'docs/backlog/fix2.md',
+        commands: { test: 'npm test' },
       });
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/mission-fix2/plans`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.plansDir, "docs/plans/t/mission-fix2");
+        assert.equal(res.body.plansDir, 'docs/plans/t/mission-fix2');
         assert.equal(res.body.plans.length, 4);
         const byName = {};
         for (const p of res.body.plans) byName[p.fileName] = p;
-        assert.equal(byName["2026-06-30-001-completed.md"].status, "completed");
-        assert.equal(byName["2026-06-30-002-active.md"].status, "active");
-        assert.equal(byName["2026-06-30-003-draft.md"].status, "draft");
-        assert.equal(byName["2026-06-30-004-unknown.md"].status, "unknown");
+        assert.equal(byName['2026-06-30-001-completed.md'].status, 'completed');
+        assert.equal(byName['2026-06-30-002-active.md'].status, 'active');
+        assert.equal(byName['2026-06-30-003-draft.md'].status, 'draft');
+        assert.equal(byName['2026-06-30-004-unknown.md'].status, 'unknown');
         // each entry carries size + mtime
         for (const p of res.body.plans) {
-          assert.ok(typeof p.sizeBytes === "number" && p.sizeBytes >= 0);
-          assert.ok(typeof p.lastModified === "number");
+          assert.ok(typeof p.sizeBytes === 'number' && p.sizeBytes >= 0);
+          assert.ok(typeof p.lastModified === 'number');
         }
       } finally {
         await monitor.close();
@@ -1434,37 +1575,39 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("WI42: GET /api/configs/:name/plans exposes fieldErrors from the read seam", async () => {
+  it('WI42: GET /api/configs/:name/plans exposes fieldErrors from the read seam', async () => {
     const root = makeTmpProject();
     try {
-      const plansDir = join(root, "docs", "plans", "t", "mission-fix2d");
+      const plansDir = join(root, 'docs', 'plans', 't', 'mission-fix2d');
       mkdirSync(plansDir, { recursive: true });
       writeFileSync(
-        join(plansDir, "2026-08-25-0900-1-bad.md"),
-        "---\nstatus: active\nmission: m\nwork-item: WI1\nverfy: [test]\n---\n\n# typo plan\n\n## Phase 1 — x\n\n- [ ] work\n",
+        join(plansDir, '2026-08-25-0900-1-bad.md'),
+        '---\nstatus: active\nmission: m\nwork-item: WI1\nverfy: [test]\n---\n\n# typo plan\n\n## Phase 1 — x\n\n- [ ] work\n',
       );
       writeFileSync(
-        join(plansDir, "2026-08-25-0900-2-good.md"),
-        "---\nstatus: active\nmission: m\nwork-item: WI2\nverify: [test]\n---\n\n# good plan\n\n## Phase 1 — x\n\n- [ ] work\n",
+        join(plansDir, '2026-08-25-0900-2-good.md'),
+        '---\nstatus: active\nmission: m\nwork-item: WI2\nverify: [test]\n---\n\n# good plan\n\n## Phase 1 — x\n\n- [ ] work\n',
       );
-      makeMission(root, "mission-fix2d", {
-        name: "mission-fix2d",
-        plansDir: "docs/plans/t/mission-fix2d",
-        roadmapPath: "docs/backlog/fix2d.md",
-        commands: { test: "npm test" },
+      makeMission(root, 'mission-fix2d', {
+        name: 'mission-fix2d',
+        plansDir: 'docs/plans/t/mission-fix2d',
+        roadmapPath: 'docs/backlog/fix2d.md',
+        commands: { test: 'npm test' },
       });
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/mission-fix2d/plans`);
         assert.equal(res.status, 200);
         const byName = {};
         for (const p of res.body.plans) byName[p.fileName] = p;
         assert.ok(
-          byName["2026-08-25-0900-1-bad.md"].fieldErrors.some((e) => e.includes('unknown field "verfy"')),
-          `expected verfy fieldError, got ${JSON.stringify(byName["2026-08-25-0900-1-bad.md"])}`,
+          byName['2026-08-25-0900-1-bad.md'].fieldErrors.some((e) =>
+            e.includes('unknown field "verfy"'),
+          ),
+          `expected verfy fieldError, got ${JSON.stringify(byName['2026-08-25-0900-1-bad.md'])}`,
         );
-        assert.deepEqual(byName["2026-08-25-0900-2-good.md"].fieldErrors, []);
+        assert.deepEqual(byName['2026-08-25-0900-2-good.md'].fieldErrors, []);
       } finally {
         await monitor.close();
       }
@@ -1473,28 +1616,31 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("FIX-2: GET /api/configs/:name/plans skips 00- prefixed index files", async () => {
+  it('FIX-2: GET /api/configs/:name/plans skips 00- prefixed index files', async () => {
     const root = makeTmpProject();
     try {
-      const plansDir = join(root, "docs", "plans", "t", "mission-fix2b");
+      const plansDir = join(root, 'docs', 'plans', 't', 'mission-fix2b');
       mkdirSync(plansDir, { recursive: true });
-      writeFileSync(join(plansDir, "00-plan-authoring-and-execution-guide.md"), "> Plan Status: completed\n");
-      writeFileSync(join(plansDir, "2026-06-30-001-real.md"), "> Plan Status: active\n");
+      writeFileSync(
+        join(plansDir, '00-plan-authoring-and-execution-guide.md'),
+        '> Plan Status: completed\n',
+      );
+      writeFileSync(join(plansDir, '2026-06-30-001-real.md'), '> Plan Status: active\n');
       // non-md files also excluded
-      writeFileSync(join(plansDir, "notes.txt"), "ignore me");
-      makeMission(root, "mission-fix2b", {
-        name: "mission-fix2b",
-        plansDir: "docs/plans/t/mission-fix2b",
-        roadmapPath: "docs/backlog/fix2b.md",
-        commands: { test: "npm test" },
+      writeFileSync(join(plansDir, 'notes.txt'), 'ignore me');
+      makeMission(root, 'mission-fix2b', {
+        name: 'mission-fix2b',
+        plansDir: 'docs/plans/t/mission-fix2b',
+        roadmapPath: 'docs/backlog/fix2b.md',
+        commands: { test: 'npm test' },
       });
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/mission-fix2b/plans`);
         assert.equal(res.status, 200);
         assert.equal(res.body.plans.length, 1);
-        assert.equal(res.body.plans[0].fileName, "2026-06-30-001-real.md");
+        assert.equal(res.body.plans[0].fileName, '2026-06-30-001-real.md');
       } finally {
         await monitor.close();
       }
@@ -1503,28 +1649,34 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("lists nested plans with shared ledger-derived status and excludes nested guides", async () => {
+  it('lists nested plans with shared ledger-derived status and excludes nested guides', async () => {
     const root = makeTmpProject();
     try {
-      const plansDir = join(root, "docs", "plans", "nested");
-      const childDir = join(plansDir, "batch");
+      const plansDir = join(root, 'docs', 'plans', 'nested');
+      const childDir = join(plansDir, 'batch');
       mkdirSync(childDir, { recursive: true });
-      writeFileSync(join(childDir, "active.md"), "---\nstatus: active\nmission: m\nwork-item: WI1\n---\n# active\n\n## Phase 1\n\n- [ ] pending\n");
-      writeFileSync(join(childDir, "00-guide.md"), "---\nstatus: draft\nmission: m\nwork-item: WI2\n---\n# guide\n");
-      makeMission(root, "nested", {
-        name: "nested",
-        plansDir: "docs/plans/nested",
-        roadmapPath: "docs/backlog/nested.md",
-        commands: { test: "npm test" },
+      writeFileSync(
+        join(childDir, 'active.md'),
+        '---\nstatus: active\nmission: m\nwork-item: WI1\n---\n# active\n\n## Phase 1\n\n- [ ] pending\n',
+      );
+      writeFileSync(
+        join(childDir, '00-guide.md'),
+        '---\nstatus: draft\nmission: m\nwork-item: WI2\n---\n# guide\n',
+      );
+      makeMission(root, 'nested', {
+        name: 'nested',
+        plansDir: 'docs/plans/nested',
+        roadmapPath: 'docs/backlog/nested.md',
+        commands: { test: 'npm test' },
       });
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/nested/plans`);
         assert.equal(res.status, 200);
         assert.equal(res.body.plans.length, 1);
-        assert.equal(res.body.plans[0].fileName, "batch/active.md");
-        assert.equal(res.body.plans[0].status, "active");
+        assert.equal(res.body.plans[0].fileName, 'batch/active.md');
+        assert.equal(res.body.plans[0].status, 'active');
       } finally {
         await monitor.close();
       }
@@ -1533,25 +1685,33 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("uses the mission default verify key when displaying a derived-completed plan", async () => {
+  it('uses the mission default verify key when displaying a derived-completed plan', async () => {
     const root = makeTmpProject();
     try {
-      const plansDir = join(root, "docs", "plans", "defaults");
+      const plansDir = join(root, 'docs', 'plans', 'defaults');
       mkdirSync(plansDir, { recursive: true });
-      const auditId = "#audit-run-defaults-plan-1-a1b2c3d4";
-      const basis = "---\nstatus: active\nmission: defaults\nwork-item: WI1\n---\n# completed\n\n## Phase 1\n\n- [x] work\n\n## Verification\n\n## Closure\n\n- dispatch audit " + auditId + " to ses_a\n- accepted " + auditId + ": accepted\n";
-      const plan = basis.replace("## Verification\n\n", `## Verification\n\n- pass test run-defaults basisHash=${computeBasisHash(basis)} exit=0\n\n`);
-      writeFileSync(join(plansDir, "completed.md"), plan);
-      makeMission(root, "defaults", {
-        name: "defaults",
-        plansDir: "docs/plans/defaults",
-        roadmapPath: "docs/backlog/defaults.md",
-        commands: { test: "npm test" },
+      const auditId = '#audit-run-defaults-plan-1-a1b2c3d4';
+      const basis =
+        '---\nstatus: active\nmission: defaults\nwork-item: WI1\n---\n# completed\n\n## Phase 1\n\n- [x] work\n\n## Verification\n\n## Closure\n\n- dispatch audit ' +
+        auditId +
+        ' to ses_a\n- accepted ' +
+        auditId +
+        ': accepted\n';
+      const plan = basis.replace(
+        '## Verification\n\n',
+        `## Verification\n\n- pass test run-defaults basisHash=${computeBasisHash(basis)} exit=0\n\n`,
+      );
+      writeFileSync(join(plansDir, 'completed.md'), plan);
+      makeMission(root, 'defaults', {
+        name: 'defaults',
+        plansDir: 'docs/plans/defaults',
+        roadmapPath: 'docs/backlog/defaults.md',
+        commands: { test: 'npm test' },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/defaults/plans`);
-        assert.equal(res.body.plans[0].status, "completed");
+        assert.equal(res.body.plans[0].status, 'completed');
       } finally {
         await monitor.close();
       }
@@ -1560,22 +1720,22 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("FIX-2: GET /api/configs/:name/plans returns empty when plansDir missing", async () => {
+  it('FIX-2: GET /api/configs/:name/plans returns empty when plansDir missing', async () => {
     const root = makeTmpProject();
     try {
-      makeMission(root, "mission-fix2c", {
-        name: "mission-fix2c",
-        plansDir: "docs/plans/does/not/exist",
-        roadmapPath: "docs/backlog/fix2c.md",
-        commands: { test: "npm test" },
+      makeMission(root, 'mission-fix2c', {
+        name: 'mission-fix2c',
+        plansDir: 'docs/plans/does/not/exist',
+        roadmapPath: 'docs/backlog/fix2c.md',
+        commands: { test: 'npm test' },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/mission-fix2c/plans`);
         assert.equal(res.status, 200);
         assert.deepEqual(res.body.plans, []);
         // plansDir still reported (the configured path), so UI can show it
-        assert.equal(res.body.plansDir, "docs/plans/does/not/exist");
+        assert.equal(res.body.plansDir, 'docs/plans/does/not/exist');
       } finally {
         await monitor.close();
       }
@@ -1584,10 +1744,10 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("FIX-2: GET /api/configs/:name/plans returns empty when mission missing (graceful)", async () => {
+  it('FIX-2: GET /api/configs/:name/plans returns empty when mission missing (graceful)', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/nonexistent/plans`);
         assert.equal(res.status, 200);
@@ -1601,194 +1761,197 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
     }
   });
 
-  it("FIX-3: parseRoadmapMarkdown only parses 阶段状态 work items (with trailing 括注)", () => {
+  it('FIX-3: parseRoadmapMarkdown only parses 阶段状态 work items (with trailing 括注)', () => {
     // Mirrors live demo-mission-roadmap.md work item with a trailing parenthetical
     // ("（批次 1...）") which must not break status parsing.
     const content = [
-      "# demo-mod 技术债务",
-      "",
-      "## 目的",
-      "",
-      "prose",
-      "",
-      "## 阶段状态",
-      "",
-      "- 1. 安全凭据外部化（独立 plan，并行轨）：`done`",
-      "- 2. 生产代码污染清理（P-01/P-02）：`done`",
-      "- 3. pom 治理（M-01~M-06）：`done`",
-      "- 4. 重复 / Dead Code / 质量治理：`planned`（批次 1 机械清理已完成，见下方基线）",
-      "",
-      "## 状态值",
-      "",
-      "ignored",
-    ].join("\n");
+      '# demo-mod 技术债务',
+      '',
+      '## 目的',
+      '',
+      'prose',
+      '',
+      '## 阶段状态',
+      '',
+      '- 1. 安全凭据外部化（独立 plan，并行轨）：`done`',
+      '- 2. 生产代码污染清理（P-01/P-02）：`done`',
+      '- 3. pom 治理（M-01~M-06）：`done`',
+      '- 4. 重复 / Dead Code / 质量治理：`planned`（批次 1 机械清理已完成，见下方基线）',
+      '',
+      '## 状态值',
+      '',
+      'ignored',
+    ].join('\n');
     const { phases, overallProgress } = parseRoadmapMarkdown(content);
     assert.equal(phases.length, 4);
-    assert.equal(phases[0].name, "安全凭据外部化（独立 plan，并行轨）");
-    assert.equal(phases[0].status, "done");
+    assert.equal(phases[0].name, '安全凭据外部化（独立 plan，并行轨）');
+    assert.equal(phases[0].status, 'done');
     assert.equal(phases[0].seq, 1);
     assert.equal(phases[0].isMilestone, false);
     // trailing 括注 tolerated → status still `planned`
     const p4 = phases.find((p) => p.seq === 4);
     assert.ok(p4);
-    assert.equal(p4.status, "planned");
-    assert.equal(p4.name, "重复 / Dead Code / 质量治理");
+    assert.equal(p4.status, 'planned');
+    assert.equal(p4.name, '重复 / Dead Code / 质量治理');
     // 3 done / 4 items = 0.75
     assert.equal(overallProgress, 0.75);
   });
 
-  it("FIX-3: parseRoadmapMarkdown recognizes milestones (已达成→done) and excludes from overallProgress", () => {
+  it('FIX-3: parseRoadmapMarkdown recognizes milestones (已达成→done) and excludes from overallProgress', () => {
     // Live line from mission-monitoring-dashboard-roadmap.md:25 (已达成, no backticks)
     const content = [
-      "## 阶段状态",
-      "",
-      "- 1. 事件层改造（引擎侧）：`done`",
-      "- 2. Monitor Server：`done`",
-      "- 3. 监控页基础：`done`",
-      "- 4. 监控页增强：`done`",
-      "- ★ **里程碑：Web 监控能力就绪**（达成 1-4 解锁）：已达成",
-      "- 5. 控制台心跳日志尾部增强（独立轨）：`done`",
-    ].join("\n");
+      '## 阶段状态',
+      '',
+      '- 1. 事件层改造（引擎侧）：`done`',
+      '- 2. Monitor Server：`done`',
+      '- 3. 监控页基础：`done`',
+      '- 4. 监控页增强：`done`',
+      '- ★ **里程碑：Web 监控能力就绪**（达成 1-4 解锁）：已达成',
+      '- 5. 控制台心跳日志尾部增强（独立轨）：`done`',
+    ].join('\n');
     const { phases, overallProgress } = parseRoadmapMarkdown(content);
     const ms = phases.find((p) => p.isMilestone);
-    assert.ok(ms, "milestone must be recognized");
-    assert.equal(ms.name, "★ Web 监控能力就绪");
-    assert.equal(ms.status, "done"); // 已达成 normalized to done
+    assert.ok(ms, 'milestone must be recognized');
+    assert.equal(ms.name, '★ Web 监控能力就绪');
+    assert.equal(ms.status, 'done'); // 已达成 normalized to done
     assert.equal(ms.seq, null);
     // 5 work items (milestone excluded) all done → 1
     assert.equal(overallProgress, 1);
   });
 
-  it("FIX-3: parseRoadmapMarkdown also matches `done` milestone token (backticked, live demo-mission)", () => {
+  it('FIX-3: parseRoadmapMarkdown also matches `done` milestone token (backticked, live demo-mission)', () => {
     const content = [
-      "## 阶段状态",
-      "",
-      "- 2. 生产代码污染清理：`done`",
-      "- 3. pom 治理：`done`",
-      "- ★ **里程碑：demo-mod 工具就绪**（达成 2+3 解锁）：`done`",
-    ].join("\n");
+      '## 阶段状态',
+      '',
+      '- 2. 生产代码污染清理：`done`',
+      '- 3. pom 治理：`done`',
+      '- ★ **里程碑：demo-mod 工具就绪**（达成 2+3 解锁）：`done`',
+    ].join('\n');
     const { phases, overallProgress } = parseRoadmapMarkdown(content);
     const ms = phases.find((p) => p.isMilestone);
     assert.ok(ms);
-    assert.equal(ms.status, "done");
+    assert.equal(ms.status, 'done');
     assert.equal(overallProgress, 1); // 2/2 work items
   });
 
-  it("FIX-3: parseRoadmapMarkdown returns empty when no 阶段状态 block", () => {
+  it('FIX-3: parseRoadmapMarkdown returns empty when no 阶段状态 block', () => {
     const content = [
-      "# Roadmap",
-      "",
-      "## 目的",
-      "",
-      "prose",
-      "",
-      "## 阶段",
-      "",
-      "| # | 阶段 |",
-    ].join("\n");
+      '# Roadmap',
+      '',
+      '## 目的',
+      '',
+      'prose',
+      '',
+      '## 阶段',
+      '',
+      '| # | 阶段 |',
+    ].join('\n');
     const result = parseRoadmapMarkdown(content);
     assert.deepEqual(result.phases, []);
     assert.equal(result.overallProgress, 0);
   });
 
-  it("guide format: parseRoadmapMarkdown parses ## Work Item Status markdown table", () => {
+  it('guide format: parseRoadmapMarkdown parses ## Work Item Status markdown table', () => {
     const content = [
-      "# Roadmap — Example",
-      "",
-      "## Purpose",
-      "",
-      "prose",
-      "",
-      "## Work Item Status",
-      "",
-      "| Work Item | Status | Owner Doc / Source | Dependencies | Reuse |",
-      "| --------- | ------ | ------------------ | ------------ | ----- |",
-      "| M1/WI1 基线测量（全量套件总耗时） | done | brief §范围 | — | `node --test` |",
-      "| M1/WI2 单文件耗时排名 | done | brief §范围 | WI1 | `time` |",
-      "| M1/WI3 组合运行耗时对比 | ready | brief §范围 | WI1 | — |",
-      "| M1/WI4 根因分析 | todo | brief §范围 | WI2, WI3 | — |",
-      "",
-      "## Milestones",
-      "",
-      "### M1 慢测试诊断",
-      "",
-      "- **WI1 基线测量** — 运行全量套件",
-      "",
-      "## Framework / Platform Reuse",
-      "",
-      "irrelevant",
-    ].join("\n");
+      '# Roadmap — Example',
+      '',
+      '## Purpose',
+      '',
+      'prose',
+      '',
+      '## Work Item Status',
+      '',
+      '| Work Item | Status | Owner Doc / Source | Dependencies | Reuse |',
+      '| --------- | ------ | ------------------ | ------------ | ----- |',
+      '| M1/WI1 基线测量（全量套件总耗时） | done | brief §范围 | — | `node --test` |',
+      '| M1/WI2 单文件耗时排名 | done | brief §范围 | WI1 | `time` |',
+      '| M1/WI3 组合运行耗时对比 | ready | brief §范围 | WI1 | — |',
+      '| M1/WI4 根因分析 | todo | brief §范围 | WI2, WI3 | — |',
+      '',
+      '## Milestones',
+      '',
+      '### M1 慢测试诊断',
+      '',
+      '- **WI1 基线测量** — 运行全量套件',
+      '',
+      '## Framework / Platform Reuse',
+      '',
+      'irrelevant',
+    ].join('\n');
     const { phases, overallProgress } = parseRoadmapMarkdown(content);
     // 4 work items from the table; milestone section ignored (no status).
     assert.equal(phases.length, 4);
-    assert.equal(phases.every((p) => !p.isMilestone), true);
+    assert.equal(
+      phases.every((p) => !p.isMilestone),
+      true,
+    );
 
-    const p1 = phases.find((p) => p.name.includes("基线测量"));
+    const p1 = phases.find((p) => p.name.includes('基线测量'));
     assert.ok(p1);
-    assert.equal(p1.status, "done");
+    assert.equal(p1.status, 'done');
     assert.equal(p1.seq, null);
 
-    const p3 = phases.find((p) => p.name.includes("组合运行"));
+    const p3 = phases.find((p) => p.name.includes('组合运行'));
     assert.ok(p3);
-    assert.equal(p3.status, "ready");
+    assert.equal(p3.status, 'ready');
 
-    const p4 = phases.find((p) => p.name.includes("根因分析"));
+    const p4 = phases.find((p) => p.name.includes('根因分析'));
     assert.ok(p4);
-    assert.equal(p4.status, "todo");
+    assert.equal(p4.status, 'todo');
 
     // 2 done / 4 items = 0.5
     assert.equal(overallProgress, 0.5);
   });
 
-  it("guide format: parseRoadmapMarkdown parses ## Work Item Status bullet list", () => {
+  it('guide format: parseRoadmapMarkdown parses ## Work Item Status bullet list', () => {
     const content = [
-      "## Work Item Status",
-      "",
-      "### Milestone 1 — Core",
-      "",
-      "- 基线测量: `done`",
-      "- 排名分析: `todo`",
-      "",
-      "### Milestone 2 — Enhancements",
-      "",
-      "- 增强功能: `ready`",
-      "",
-      "## Framework Reuse",
-      "",
-      "ignored",
-    ].join("\n");
+      '## Work Item Status',
+      '',
+      '### Milestone 1 — Core',
+      '',
+      '- 基线测量: `done`',
+      '- 排名分析: `todo`',
+      '',
+      '### Milestone 2 — Enhancements',
+      '',
+      '- 增强功能: `ready`',
+      '',
+      '## Framework Reuse',
+      '',
+      'ignored',
+    ].join('\n');
     const { phases, overallProgress } = parseRoadmapMarkdown(content);
     assert.equal(phases.length, 3);
-    assert.equal(phases[0].name, "基线测量");
-    assert.equal(phases[0].status, "done");
-    assert.equal(phases[1].name, "排名分析");
-    assert.equal(phases[1].status, "todo");
-    assert.equal(phases[2].name, "增强功能");
-    assert.equal(phases[2].status, "ready");
+    assert.equal(phases[0].name, '基线测量');
+    assert.equal(phases[0].status, 'done');
+    assert.equal(phases[1].name, '排名分析');
+    assert.equal(phases[1].status, 'todo');
+    assert.equal(phases[2].name, '增强功能');
+    assert.equal(phases[2].status, 'ready');
     // 1 done / 3 items = 0.33 (rounded to 2 decimals)
     assert.equal(overallProgress, 0.33);
   });
 
-  it("FIX-4: GET /api/runs/:runId/logs/:step returns absolute filePath", async () => {
+  it('FIX-4: GET /api/runs/:runId/logs/:step returns absolute filePath', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-30-fix4-mission-driver";
+      const runId = '2026-06-30-fix4-mission-driver';
       makeRun(root, runId, {
-        logs: { "oc-CHECK-1783000000000-abc.log": "line1\nline2\n" },
+        logs: { 'oc-CHECK-1783000000000-abc.log': 'line1\nline2\n' },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?tail=10`);
         assert.equal(res.status, 200);
-        assert.ok(res.body.filePath, "filePath should be present");
+        assert.ok(res.body.filePath, 'filePath should be present');
         // absolute path ending with the log file name, inside the run dir
-        assert.ok(res.body.filePath.endsWith("oc-CHECK-1783000000000-abc.log"));
+        assert.ok(res.body.filePath.endsWith('oc-CHECK-1783000000000-abc.log'));
         assert.ok(
-          res.body.filePath.includes("_tmp") || res.body.filePath.includes(runId),
-          "filePath should locate the file within the run dir"
+          res.body.filePath.includes('_tmp') || res.body.filePath.includes(runId),
+          'filePath should locate the file within the run dir',
         );
         // fileName still present (backward compat)
-        assert.equal(res.body.fileName, "oc-CHECK-1783000000000-abc.log");
+        assert.equal(res.body.fileName, 'oc-CHECK-1783000000000-abc.log');
       } finally {
         await monitor.close();
       }
@@ -1800,32 +1963,32 @@ describe("Monitor — detail page fixes (FIX-1~4)", () => {
 
 // ── Phase 2 (OPT-1): sessionId passthrough + backward compat ───────────────
 
-describe("Monitor — OPT-1 sessionId passthrough (Phase 2)", () => {
-  it("GET /api/runs/:runId returns run.steps[] with sessionId when present in run-state.json", async () => {
+describe('Monitor — OPT-1 sessionId passthrough (Phase 2)', () => {
+  it('GET /api/runs/:runId returns run.steps[] with sessionId when present in run-state.json', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-30-opt1-mission-driver";
+      const runId = '2026-06-30-opt1-mission-driver';
       makeRun(root, runId, {
         state: {
-          missionName: "opt1-mission",
+          missionName: 'opt1-mission',
           runId,
-          status: "running",
-          startedAt: "2026-06-30T10:00:00Z",
-          currentStep: "WORK",
+          status: 'running',
+          startedAt: '2026-06-30T10:00:00Z',
+          currentStep: 'WORK',
           steps: [
-            { name: "CHECK", status: "completed", marker: "pass", sessionId: "ses_check_abc" },
-            { name: "WORK", status: "completed", marker: "ok", sessionId: "ses_work_def" },
+            { name: 'CHECK', status: 'completed', marker: 'pass', sessionId: 'ses_check_abc' },
+            { name: 'WORK', status: 'completed', marker: 'ok', sessionId: 'ses_work_def' },
           ],
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
         assert.ok(Array.isArray(res.body.run.steps));
         assert.equal(res.body.run.steps.length, 2);
-        assert.equal(res.body.run.steps[0].sessionId, "ses_check_abc");
-        assert.equal(res.body.run.steps[1].sessionId, "ses_work_def");
+        assert.equal(res.body.run.steps[0].sessionId, 'ses_check_abc');
+        assert.equal(res.body.run.steps[1].sessionId, 'ses_work_def');
       } finally {
         await monitor.close();
       }
@@ -1834,25 +1997,25 @@ describe("Monitor — OPT-1 sessionId passthrough (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId hides sessionId (undefined) for legacy run-state.json without it", async () => {
+  it('GET /api/runs/:runId hides sessionId (undefined) for legacy run-state.json without it', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-20-legacy-mission-driver";
+      const runId = '2026-06-20-legacy-mission-driver';
       // Historical run-state.json: steps[] predate OPT-1, no sessionId field.
       makeRun(root, runId, {
         state: {
-          missionName: "legacy-mission",
+          missionName: 'legacy-mission',
           runId,
-          status: "completed",
-          startedAt: "2026-06-20T08:00:00Z",
-          endedAt: "2026-06-20T10:00:00Z",
+          status: 'completed',
+          startedAt: '2026-06-20T08:00:00Z',
+          endedAt: '2026-06-20T10:00:00Z',
           steps: [
-            { name: "CHECK", status: "completed", marker: "pass" },
-            { name: "WORK", status: "failed", marker: "fail" },
+            { name: 'CHECK', status: 'completed', marker: 'pass' },
+            { name: 'WORK', status: 'failed', marker: 'fail' },
           ],
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
@@ -1869,30 +2032,30 @@ describe("Monitor — OPT-1 sessionId passthrough (Phase 2)", () => {
     }
   });
 
-  it("GET /api/runs/:runId mixes sessionId presence per step without error", async () => {
+  it('GET /api/runs/:runId mixes sessionId presence per step without error', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-30-mixed-mission-driver";
+      const runId = '2026-06-30-mixed-mission-driver';
       makeRun(root, runId, {
         state: {
-          missionName: "mixed-mission",
+          missionName: 'mixed-mission',
           runId,
-          status: "running",
-          startedAt: "2026-06-30T10:00:00Z",
+          status: 'running',
+          startedAt: '2026-06-30T10:00:00Z',
           steps: [
-            { name: "CHECK", status: "completed", marker: "pass", sessionId: "ses_mix_1" },
-            { name: "EXEC_PLANS", status: "completed", marker: "all_complete" }, // subflow, no session
-            { name: "WORK", status: "completed", marker: "ok", sessionId: "ses_mix_2" },
+            { name: 'CHECK', status: 'completed', marker: 'pass', sessionId: 'ses_mix_1' },
+            { name: 'EXEC_PLANS', status: 'completed', marker: 'all_complete' }, // subflow, no session
+            { name: 'WORK', status: 'completed', marker: 'ok', sessionId: 'ses_mix_2' },
           ],
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.run.steps[0].sessionId, "ses_mix_1");
+        assert.equal(res.body.run.steps[0].sessionId, 'ses_mix_1');
         assert.equal(res.body.run.steps[1].sessionId, undefined);
-        assert.equal(res.body.run.steps[2].sessionId, "ses_mix_2");
+        assert.equal(res.body.run.steps[2].sessionId, 'ses_mix_2');
       } finally {
         await monitor.close();
       }
@@ -1906,25 +2069,25 @@ describe("Monitor — OPT-1 sessionId passthrough (Phase 2)", () => {
 // run.steps[] from run-state.json, so steps carrying `suspended:true` (set by
 // the engine's onSuspend handler) flow through unchanged; legacy run-state.json
 // without the field must not error and the frontend hides the entry.
-describe("Monitor — OPT-7 suspended passthrough (Phase 3)", () => {
-  it("GET /api/runs/:runId returns run.steps[] with suspended:true when present", async () => {
+describe('Monitor — OPT-7 suspended passthrough (Phase 3)', () => {
+  it('GET /api/runs/:runId returns run.steps[] with suspended:true when present', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-30-opt7-mission-driver";
+      const runId = '2026-06-30-opt7-mission-driver';
       makeRun(root, runId, {
         state: {
-          missionName: "opt7-mission",
+          missionName: 'opt7-mission',
           runId,
-          status: "running",
-          startedAt: "2026-06-30T10:00:00Z",
-          currentStep: "EXECUTE",
+          status: 'running',
+          startedAt: '2026-06-30T10:00:00Z',
+          currentStep: 'EXECUTE',
           steps: [
-            { name: "CHECK", status: "completed", marker: "pass" },
-            { name: "EXECUTE", status: "running", suspended: true, suspendGapMs: 3720000 },
+            { name: 'CHECK', status: 'completed', marker: 'pass' },
+            { name: 'EXECUTE', status: 'running', suspended: true, suspendGapMs: 3720000 },
           ],
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
@@ -1941,25 +2104,25 @@ describe("Monitor — OPT-7 suspended passthrough (Phase 3)", () => {
     }
   });
 
-  it("GET /api/runs/:runId hides suspended (undefined) for legacy run-state.json without it", async () => {
+  it('GET /api/runs/:runId hides suspended (undefined) for legacy run-state.json without it', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-06-20-legacy7-mission-driver";
+      const runId = '2026-06-20-legacy7-mission-driver';
       // Historical run-state.json: steps[] predate OPT-7, no suspended field.
       makeRun(root, runId, {
         state: {
-          missionName: "legacy7-mission",
+          missionName: 'legacy7-mission',
           runId,
-          status: "completed",
-          startedAt: "2026-06-20T08:00:00Z",
-          endedAt: "2026-06-20T10:00:00Z",
+          status: 'completed',
+          startedAt: '2026-06-20T08:00:00Z',
+          endedAt: '2026-06-20T10:00:00Z',
           steps: [
-            { name: "CHECK", status: "completed", marker: "pass" },
-            { name: "WORK", status: "failed", marker: "fail" },
+            { name: 'CHECK', status: 'completed', marker: 'pass' },
+            { name: 'WORK', status: 'failed', marker: 'fail' },
           ],
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(res.status, 200);
@@ -1979,31 +2142,31 @@ describe("Monitor — OPT-7 suspended passthrough (Phase 3)", () => {
 
 // ── Roadmap item 4: Monitor Server adaptation (prod hosts dist/, --dev flag) ─
 
-describe("Monitor — static hosting prod/dev adaptation (roadmap item 4)", () => {
-  it("prod mode (webDir set): serves dist/index.html and static assets with MIME", async () => {
+describe('Monitor — static hosting prod/dev adaptation (roadmap item 4)', () => {
+  it('prod mode (webDir set): serves dist/index.html and static assets with MIME', async () => {
     const root = makeTmpProject();
     try {
-      const distDir = join(root, "web", "dist");
-      mkdirSync(join(distDir, "assets"), { recursive: true });
-      writeFileSync(join(distDir, "index.html"), "<!DOCTYPE html><html><body>Vue UI</body></html>");
-      writeFileSync(join(distDir, "assets", "index-abc.js"), "console.log('js')");
-      writeFileSync(join(distDir, "assets", "style.css"), "body{color:#fff}");
+      const distDir = join(root, 'web', 'dist');
+      mkdirSync(join(distDir, 'assets'), { recursive: true });
+      writeFileSync(join(distDir, 'index.html'), '<!DOCTYPE html><html><body>Vue UI</body></html>');
+      writeFileSync(join(distDir, 'assets', 'index-abc.js'), "console.log('js')");
+      writeFileSync(join(distDir, 'assets', 'style.css'), 'body{color:#fff}');
 
       const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: distDir });
       try {
         const indexRes = await fetchJson(`${baseUrl(monitor)}/`);
         assert.equal(indexRes.status, 200);
-        assert.ok(indexRes.headers["content-type"].includes("text/html"));
-        assert.ok(indexRes.body.includes("Vue UI"));
+        assert.ok(indexRes.headers['content-type'].includes('text/html'));
+        assert.ok(indexRes.body.includes('Vue UI'));
 
         const jsRes = await fetchJson(`${baseUrl(monitor)}/assets/index-abc.js`);
         assert.equal(jsRes.status, 200);
-        assert.ok(jsRes.headers["content-type"].includes("application/javascript"));
-        assert.ok(jsRes.body.includes("console.log"));
+        assert.ok(jsRes.headers['content-type'].includes('application/javascript'));
+        assert.ok(jsRes.body.includes('console.log'));
 
         const cssRes = await fetchJson(`${baseUrl(monitor)}/assets/style.css`);
         assert.equal(cssRes.status, 200);
-        assert.ok(cssRes.headers["content-type"].includes("text/css"));
+        assert.ok(cssRes.headers['content-type'].includes('text/css'));
       } finally {
         await monitor.close();
       }
@@ -2012,17 +2175,17 @@ describe("Monitor — static hosting prod/dev adaptation (roadmap item 4)", () =
     }
   });
 
-  it("prod mode (webDir set) but dist missing: GET / degrades to placeholder, API still works", async () => {
+  it('prod mode (webDir set) but dist missing: GET / degrades to placeholder, API still works', async () => {
     const root = makeTmpProject();
     try {
-      const distDir = join(root, "web", "dist"); // intentionally NOT created
+      const distDir = join(root, 'web', 'dist'); // intentionally NOT created
       const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: distDir });
       try {
         const indexRes = await fetchJson(`${baseUrl(monitor)}/`);
         assert.equal(indexRes.status, 200);
-        assert.ok(indexRes.headers["content-type"].includes("text/html"));
+        assert.ok(indexRes.headers['content-type'].includes('text/html'));
         // Placeholder text (API-only mode), not a real UI.
-        assert.ok(indexRes.body.includes("API-only mode"));
+        assert.ok(indexRes.body.includes('API-only mode'));
 
         // Missing asset in prod → 404.
         const assetRes = await fetchJson(`${baseUrl(monitor)}/assets/missing.js`);
@@ -2042,20 +2205,20 @@ describe("Monitor — static hosting prod/dev adaptation (roadmap item 4)", () =
     }
   });
 
-  it("dev mode (webDir=null): GET / returns JSON hint, static GET returns hint, API/SSE unaffected", async () => {
+  it('dev mode (webDir=null): GET / returns JSON hint, static GET returns hint, API/SSE unaffected', async () => {
     const root = makeTmpProject();
     try {
       const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: null });
       try {
         const indexRes = await fetchJson(`${baseUrl(monitor)}/`);
         assert.equal(indexRes.status, 200);
-        assert.ok(indexRes.headers["content-type"].includes("application/json"));
-        assert.ok(indexRes.body.error.includes("dev mode"));
+        assert.ok(indexRes.headers['content-type'].includes('application/json'));
+        assert.ok(indexRes.body.error.includes('dev mode'));
 
         // Other static GET also returns the hint (not 404, not a file read).
         const assetRes = await fetchJson(`${baseUrl(monitor)}/assets/whatever.js`);
         assert.equal(assetRes.status, 200);
-        assert.ok(assetRes.body.error.includes("dev mode"));
+        assert.ok(assetRes.body.error.includes('dev mode'));
 
         // API routes unaffected.
         const runsRes = await fetchJson(`${baseUrl(monitor)}/api/runs`);
@@ -2074,7 +2237,7 @@ describe("Monitor — static hosting prod/dev adaptation (roadmap item 4)", () =
 
 // ── Phase 5 (abo-it-5): scenario / node-detail / scenario-config endpoints ──
 
-describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
+describe('Monitor — POST /api/runs (itp2-5 / FSD §6)', () => {
   // Stubbed spawner so no real `node main.js` engine process is launched.
   let lastSpawn = null;
   let prevSpawner = null;
@@ -2100,23 +2263,26 @@ describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
           hostname: u.hostname,
           port: u.port,
           path: u.pathname + u.search,
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) },
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(payload),
+          },
           agent: false,
         },
         (res) => {
-          let data = "";
-          res.on("data", (chunk) => (data += chunk));
-          res.on("end", () => {
+          let data = '';
+          res.on('data', (chunk) => (data += chunk));
+          res.on('end', () => {
             try {
               resolve({ status: res.statusCode, body: JSON.parse(data) });
             } catch {
               resolve({ status: res.statusCode, body: data });
             }
           });
-        }
+        },
       );
-      req.on("error", reject);
+      req.on('error', reject);
       req.write(payload);
       req.end();
     });
@@ -2124,50 +2290,56 @@ describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
 
   function writeRunnableMission(root, name) {
     writeFileSync(
-      join(root, "missions", `${name}.json`),
+      join(root, 'missions', `${name}.json`),
       JSON.stringify({
         name,
-        roadmapPath: "docs/roadmaps/x.md",
-        plansDir: "docs/plans/x",
-        commands: { test: "npm test" },
-        flowName: "integration-test",
-        targets: [{ key: "STATIC-1", summary: "static", verifyKind: "ui" }],
+        roadmapPath: 'docs/roadmaps/x.md',
+        plansDir: 'docs/plans/x',
+        commands: { test: 'npm test' },
+        flowName: 'integration-test',
+        targets: [{ key: 'STATIC-1', summary: 'static', verifyKind: 'ui' }],
       }),
     );
   }
 
-  it("POST /api/runs launches a whitelisted mission + writes input-targets.json", async () => {
+  it('POST /api/runs launches a whitelisted mission + writes input-targets.json', async () => {
     const root = makeTmpProject();
     try {
-      writeRunnableMission(root, "integration-test-v2");
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      writeRunnableMission(root, 'integration-test-v2');
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await postJson(`${baseUrl(monitor)}/api/runs`, {
-          missionName: "integration-test-v2",
-          targets: [{ key: "PROJ-4023" }, { key: "PROJ-4019" }],
+          missionName: 'integration-test-v2',
+          targets: [{ key: 'PROJ-4023' }, { key: 'PROJ-4019' }],
         });
         assert.equal(res.status, 200);
-        assert.equal(res.body.missionName, "integration-test-v2");
-        assert.ok(res.body.runId, "runId returned");
+        assert.equal(res.body.missionName, 'integration-test-v2');
+        assert.ok(res.body.runId, 'runId returned');
 
         // runDir created under _tmp/ and input-targets.json persisted.
-        const runDir = join(root, "_tmp", res.body.runId);
-        assert.ok(existsSync(runDir), "runDir created");
-        const written = JSON.parse(readFileSync(join(runDir, "input-targets.json"), "utf8"));
+        const runDir = join(root, '_tmp', res.body.runId);
+        assert.ok(existsSync(runDir), 'runDir created');
+        const written = JSON.parse(readFileSync(join(runDir, 'input-targets.json'), 'utf8'));
         assert.equal(written.targets.length, 2);
-        assert.equal(written.targets[0].key, "PROJ-4023");
+        assert.equal(written.targets[0].key, 'PROJ-4023');
 
         // spawn safety: process.execPath + args array + shell:false (FSD §8 R2).
-        assert.ok(lastSpawn, "spawn was invoked");
+        assert.ok(lastSpawn, 'spawn was invoked');
         assert.equal(lastSpawn.cmd, process.execPath);
-        assert.equal(lastSpawn.opts.shell, false, "shell must be false");
-        assert.ok(Array.isArray(lastSpawn.args), "args must be an array");
-        assert.ok(lastSpawn.args.some((a) => typeof a === "string" && a.endsWith("main.js")), "main.js in args");
-        assert.ok(lastSpawn.args.includes("integration-test-v2"), "sanitised mission name in args");
-        assert.ok(lastSpawn.args.includes("--dir"), "--dir flag in args");
-        assert.ok(lastSpawn.args.includes(root), "projectRoot passed as --dir value");
-        assert.ok(lastSpawn.args.includes("--run-dir"), "--run-dir flag in args");
-        assert.ok(lastSpawn.args.includes(res.body.runId), "runDir basename passed as --run-dir value");
+        assert.equal(lastSpawn.opts.shell, false, 'shell must be false');
+        assert.ok(Array.isArray(lastSpawn.args), 'args must be an array');
+        assert.ok(
+          lastSpawn.args.some((a) => typeof a === 'string' && a.endsWith('main.js')),
+          'main.js in args',
+        );
+        assert.ok(lastSpawn.args.includes('integration-test-v2'), 'sanitised mission name in args');
+        assert.ok(lastSpawn.args.includes('--dir'), '--dir flag in args');
+        assert.ok(lastSpawn.args.includes(root), 'projectRoot passed as --dir value');
+        assert.ok(lastSpawn.args.includes('--run-dir'), '--run-dir flag in args');
+        assert.ok(
+          lastSpawn.args.includes(res.body.runId),
+          'runDir basename passed as --run-dir value',
+        );
       } finally {
         await monitor.close();
       }
@@ -2176,18 +2348,23 @@ describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
     }
   });
 
-  it("POST /api/runs omits input-targets.json when no targets supplied (CLI default)", async () => {
+  it('POST /api/runs omits input-targets.json when no targets supplied (CLI default)', async () => {
     const root = makeTmpProject();
     try {
-      writeRunnableMission(root, "integration-test-v2");
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      writeRunnableMission(root, 'integration-test-v2');
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const res = await postJson(`${baseUrl(monitor)}/api/runs`, { missionName: "integration-test-v2" });
+        const res = await postJson(`${baseUrl(monitor)}/api/runs`, {
+          missionName: 'integration-test-v2',
+        });
         assert.equal(res.status, 200);
-        const runDir = join(root, "_tmp", res.body.runId);
+        const runDir = join(root, '_tmp', res.body.runId);
         assert.ok(existsSync(runDir));
-        assert.ok(!existsSync(join(runDir, "input-targets.json")), "no override file when targets absent");
-        assert.ok(lastSpawn, "spawn still invoked for the default run");
+        assert.ok(
+          !existsSync(join(runDir, 'input-targets.json')),
+          'no override file when targets absent',
+        );
+        assert.ok(lastSpawn, 'spawn still invoked for the default run');
       } finally {
         await monitor.close();
       }
@@ -2196,15 +2373,17 @@ describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
     }
   });
 
-  it("POST /api/runs rejects an unknown mission (readMissionConfig null → 400)", async () => {
+  it('POST /api/runs rejects an unknown mission (readMissionConfig null → 400)', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const res = await postJson(`${baseUrl(monitor)}/api/runs`, { missionName: "does-not-exist" });
+        const res = await postJson(`${baseUrl(monitor)}/api/runs`, {
+          missionName: 'does-not-exist',
+        });
         assert.equal(res.status, 400);
-        assert.equal(res.body.error, "unknown or non-runnable mission");
-        assert.equal(lastSpawn, null, "no spawn on rejection");
+        assert.equal(res.body.error, 'unknown or non-runnable mission');
+        assert.equal(lastSpawn, null, 'no spawn on rejection');
       } finally {
         await monitor.close();
       }
@@ -2213,21 +2392,21 @@ describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
     }
   });
 
-  it("POST /api/runs rejects a non-runnable mission (no roadmapPath, e.g. base) → 400", async () => {
+  it('POST /api/runs rejects a non-runnable mission (no roadmapPath, e.g. base) → 400', async () => {
     const root = makeTmpProject();
     try {
       // base.json lacks roadmapPath (and other required fields) — loadMission
       // throws inside readMissionConfig → null, and the roadmapPath gate rejects
       // either way (M5-WI40: readMissionConfig validates via loadMission).
       writeFileSync(
-        join(root, "missions", "base.json"),
-        JSON.stringify({ name: "base", model: "x" }),
+        join(root, 'missions', 'base.json'),
+        JSON.stringify({ name: 'base', model: 'x' }),
       );
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const res = await postJson(`${baseUrl(monitor)}/api/runs`, { missionName: "base" });
+        const res = await postJson(`${baseUrl(monitor)}/api/runs`, { missionName: 'base' });
         assert.equal(res.status, 400);
-        assert.equal(res.body.error, "unknown or non-runnable mission");
+        assert.equal(res.body.error, 'unknown or non-runnable mission');
         assert.equal(lastSpawn, null);
       } finally {
         await monitor.close();
@@ -2237,26 +2416,26 @@ describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
     }
   });
 
-  it("POST /api/runs rejects malformed targets (non-array / missing key) → 400", async () => {
+  it('POST /api/runs rejects malformed targets (non-array / missing key) → 400', async () => {
     const root = makeTmpProject();
     try {
-      writeRunnableMission(root, "integration-test-v2");
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      writeRunnableMission(root, 'integration-test-v2');
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const r1 = await postJson(`${baseUrl(monitor)}/api/runs`, {
-          missionName: "integration-test-v2",
-          targets: "not-an-array",
+          missionName: 'integration-test-v2',
+          targets: 'not-an-array',
         });
         assert.equal(r1.status, 400);
         assert.match(r1.body.error, /targets/i);
 
         const r2 = await postJson(`${baseUrl(monitor)}/api/runs`, {
-          missionName: "integration-test-v2",
+          missionName: 'integration-test-v2',
           targets: [{ noKeyOrScenario: true }],
         });
         assert.equal(r2.status, 400);
         assert.match(r2.body.error, /key or scenario/i);
-        assert.equal(lastSpawn, null, "no spawn on validation failure");
+        assert.equal(lastSpawn, null, 'no spawn on validation failure');
       } finally {
         await monitor.close();
       }
@@ -2265,10 +2444,10 @@ describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
     }
   });
 
-  it("POST /api/runs rejects a non-object body → 400", async () => {
+  it('POST /api/runs rejects a non-object body → 400', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await postJson(`${baseUrl(monitor)}/api/runs`, [1, 2, 3]);
         assert.equal(res.status, 400);
@@ -2282,7 +2461,7 @@ describe("Monitor — POST /api/runs (itp2-5 / FSD §6)", () => {
   });
 });
 
-describe("Monitor — stale-run reconciliation wiring (sr-2)", () => {
+describe('Monitor — stale-run reconciliation wiring (sr-2)', () => {
   // A pid virtually guaranteed absent from the process table (mirrors
   // run-reconcile.test.js DEAD_PID). isAliveAndOurs(DEAD_PID,...) is therefore
   // false — the run is judged stale. The test process cmdline lacks
@@ -2297,49 +2476,49 @@ describe("Monitor — stale-run reconciliation wiring (sr-2)", () => {
           hostname: u.hostname,
           port: u.port,
           path: u.pathname + u.search,
-          method: "DELETE",
+          method: 'DELETE',
           agent: false,
         },
         (res) => {
-          let data = "";
-          res.on("data", (chunk) => (data += chunk));
-          res.on("end", () => {
+          let data = '';
+          res.on('data', (chunk) => (data += chunk));
+          res.on('end', () => {
             try {
               resolve({ status: res.statusCode, body: JSON.parse(data) });
             } catch {
               resolve({ status: res.statusCode, body: data });
             }
           });
-        }
+        },
       );
-      req.on("error", reject);
+      req.on('error', reject);
       req.end();
     });
   }
 
-  it("startup sweep reconciles a ghost running run to aborted", async () => {
+  it('startup sweep reconciles a ghost running run to aborted', async () => {
     const root = makeTmpProject();
     try {
       // Ghost created BEFORE the monitor starts → the startup
       // reconcileStaleRuns(projectRoot) sweep (FSD §3.1.4 G3) must catch it.
-      makeRun(root, "2026-07-03-sr2-startup-mission-driver", {
+      makeRun(root, '2026-07-03-sr2-startup-mission-driver', {
         state: {
-          runId: "2026-07-03-sr2-startup",
-          missionName: "sr2-startup",
-          flowName: "mission-driver",
-          status: "running",
+          runId: '2026-07-03-sr2-startup',
+          missionName: 'sr2-startup',
+          flowName: 'mission-driver',
+          status: 'running',
           pid: DEAD_PID,
-          startedAt: "2026-07-03T10:00:00.000Z",
-          updatedAt: "2026-07-03T10:00:00.000Z",
+          startedAt: '2026-07-03T10:00:00.000Z',
+          updatedAt: '2026-07-03T10:00:00.000Z',
         },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs`);
         assert.equal(res.status, 200);
         assert.equal(res.body.runs.length, 1);
-        assert.equal(res.body.runs[0].status, "aborted");
-        assert.ok(res.body.runs[0].endedAt, "endedAt stamped by startup reconciliation");
+        assert.equal(res.body.runs[0].status, 'aborted');
+        assert.ok(res.body.runs[0].endedAt, 'endedAt stamped by startup reconciliation');
       } finally {
         await monitor.close();
       }
@@ -2348,25 +2527,25 @@ describe("Monitor — stale-run reconciliation wiring (sr-2)", () => {
     }
   });
 
-  it("GET /api/runs lazily reconciles a ghost and unlocks DELETE", async () => {
+  it('GET /api/runs lazily reconciles a ghost and unlocks DELETE', async () => {
     const root = makeTmpProject();
     try {
       // Monitor starts on an empty project (nothing to sweep), THEN the ghost is
       // planted — so the only thing that can heal it is the lazy per-request
       // check inside /api/runs (FSD §4.2 R3), not the startup sweep.
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const runId = "2026-07-03-sr2-lazy";
+        const runId = '2026-07-03-sr2-lazy';
         const dirName = `${runId}-mission-driver`;
         makeRun(root, dirName, {
           state: {
             runId,
-            missionName: "sr2-lazy",
-            flowName: "mission-driver",
-            status: "running",
+            missionName: 'sr2-lazy',
+            flowName: 'mission-driver',
+            status: 'running',
             pid: DEAD_PID,
-            startedAt: "2026-07-03T10:00:00.000Z",
-            updatedAt: "2026-07-03T10:00:00.000Z",
+            startedAt: '2026-07-03T10:00:00.000Z',
+            updatedAt: '2026-07-03T10:00:00.000Z',
           },
         });
 
@@ -2378,22 +2557,22 @@ describe("Monitor — stale-run reconciliation wiring (sr-2)", () => {
         const list = await fetchJson(`${baseUrl(monitor)}/api/runs`);
         assert.equal(list.status, 200);
         const row = list.body.runs.find((r) => r.runId === runId);
-        assert.ok(row, "ghost run appears in the list");
-        assert.equal(row.status, "aborted");
-        assert.ok(row.endedAt, "endedAt stamped by lazy reconciliation");
+        assert.ok(row, 'ghost run appears in the list');
+        assert.equal(row.status, 'aborted');
+        assert.ok(row.endedAt, 'endedAt stamped by lazy reconciliation');
 
         // abortReason is written to disk (the list summary omits it).
         const onDisk = JSON.parse(
-          readFileSync(join(root, "_tmp", dirName, "run-state.json"), "utf8")
+          readFileSync(join(root, '_tmp', dirName, 'run-state.json'), 'utf8'),
         );
-        assert.equal(onDisk.status, "aborted");
-        assert.ok(onDisk.abortReason, "abortReason written to disk");
+        assert.equal(onDisk.status, 'aborted');
+        assert.ok(onDisk.abortReason, 'abortReason written to disk');
 
         // GET /api/runs/:id also reflects the reconciled state + abortReason.
         const detail = await fetchJson(`${baseUrl(monitor)}/api/runs/${dirName}`);
         assert.equal(detail.status, 200);
-        assert.equal(detail.body.run.status, "aborted");
-        assert.ok(detail.body.run.abortReason, "abortReason surfaced in run detail");
+        assert.equal(detail.body.run.status, 'aborted');
+        assert.ok(detail.body.run.abortReason, 'abortReason surfaced in run detail');
 
         // After reconciliation, DELETE is no longer blocked by the running guard.
         const del = await fetchDelete(`${baseUrl(monitor)}/api/runs/${dirName}`);
@@ -2409,7 +2588,7 @@ describe("Monitor — stale-run reconciliation wiring (sr-2)", () => {
 
 // ── mdo-2 Phase 2: Mission Draft endpoints (POST/GET /api/missions/draft) ──
 
-describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
+describe('Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)', () => {
   // Stubbed spawner so no real `node main.js draft` child is launched. The
   // monitor reuses its __setSpawnerForTest seam (startDraftJob calls the same
   // module-level spawner).
@@ -2436,55 +2615,61 @@ describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
           hostname: u.hostname,
           port: u.port,
           path: u.pathname + u.search,
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) },
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(payload),
+          },
           agent: false,
         },
         (res) => {
-          let data = "";
-          res.on("data", (chunk) => (data += chunk));
-          res.on("end", () => {
+          let data = '';
+          res.on('data', (chunk) => (data += chunk));
+          res.on('end', () => {
             try {
               resolve({ status: res.statusCode, body: JSON.parse(data) });
             } catch {
               resolve({ status: res.statusCode, body: data });
             }
           });
-        }
+        },
       );
-      req.on("error", reject);
+      req.on('error', reject);
       req.write(payload);
       req.end();
     });
   }
 
-  it("POST /api/missions/draft starts a draft job (jobId returned, spawn shell:false)", async () => {
+  it('POST /api/missions/draft starts a draft job (jobId returned, spawn shell:false)', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await postJson(`${baseUrl(monitor)}/api/missions/draft`, {
-          desc: "build a fraud detection mission",
+          desc: 'build a fraud detection mission',
         });
         assert.equal(res.status, 200);
-        assert.ok(res.body.jobId, "jobId returned");
-        assert.ok(res.body.jobId.startsWith("draft-"));
+        assert.ok(res.body.jobId, 'jobId returned');
+        assert.ok(res.body.jobId.startsWith('draft-'));
 
         // jobDir created under _tmp with a running draft-state.json
-        const jobDir = join(root, "_tmp", res.body.jobId);
-        assert.ok(existsSync(jobDir), "jobDir created");
-        const state = JSON.parse(readFileSync(join(jobDir, "draft-state.json"), "utf8"));
-        assert.equal(state.status, "running");
-        assert.equal(state.desc, "build a fraud detection mission");
+        const jobDir = join(root, '_tmp', res.body.jobId);
+        assert.ok(existsSync(jobDir), 'jobDir created');
+        const state = JSON.parse(readFileSync(join(jobDir, 'draft-state.json'), 'utf8'));
+        assert.equal(state.status, 'running');
+        assert.equal(state.desc, 'build a fraud detection mission');
 
         // spawn safety
-        assert.ok(lastSpawn, "spawn invoked");
+        assert.ok(lastSpawn, 'spawn invoked');
         assert.equal(lastSpawn.cmd, process.execPath);
         assert.equal(lastSpawn.opts.shell, false);
-        assert.ok(lastSpawn.args.includes("draft"), "draft subcommand");
-        assert.ok(lastSpawn.args.includes("build a fraud detection mission"), "desc as single argv");
-        assert.ok(lastSpawn.args.includes("--draft-job-dir"));
-        assert.ok(lastSpawn.args.includes(jobDir), "jobDir passed to child");
+        assert.ok(lastSpawn.args.includes('draft'), 'draft subcommand');
+        assert.ok(
+          lastSpawn.args.includes('build a fraud detection mission'),
+          'desc as single argv',
+        );
+        assert.ok(lastSpawn.args.includes('--draft-job-dir'));
+        assert.ok(lastSpawn.args.includes(jobDir), 'jobDir passed to child');
       } finally {
         await monitor.close();
       }
@@ -2493,30 +2678,32 @@ describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
     }
   });
 
-  it("GET /api/missions/draft/:jobId returns state + logTail", async () => {
+  it('GET /api/missions/draft/:jobId returns state + logTail', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const start = await postJson(`${baseUrl(monitor)}/api/missions/draft`, { desc: "make mission" });
+        const start = await postJson(`${baseUrl(monitor)}/api/missions/draft`, {
+          desc: 'make mission',
+        });
         const jobId = start.body.jobId;
         // Simulate completion: overwrite state + write a log.
-        const jobDir = join(root, "_tmp", jobId);
+        const jobDir = join(root, '_tmp', jobId);
         writeFileSync(
-          join(jobDir, "draft-state.json"),
+          join(jobDir, 'draft-state.json'),
           JSON.stringify({
-            status: "completed",
-            missionName: "fraud-detection",
-            roadmapPath: "docs/fraud.md",
+            status: 'completed',
+            missionName: 'fraud-detection',
+            roadmapPath: 'docs/fraud.md',
           }),
         );
-        writeFileSync(join(jobDir, "mission-draft.log"), "generating...\ndone\n");
+        writeFileSync(join(jobDir, 'mission-draft.log'), 'generating...\ndone\n');
 
         const res = await fetchJson(`${baseUrl(monitor)}/api/missions/draft/${jobId}`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.state.status, "completed");
-        assert.equal(res.body.state.missionName, "fraud-detection");
-        assert.ok(res.body.logTail.includes("done"));
+        assert.equal(res.body.state.status, 'completed');
+        assert.equal(res.body.state.missionName, 'fraud-detection');
+        assert.ok(res.body.logTail.includes('done'));
       } finally {
         await monitor.close();
       }
@@ -2525,18 +2712,18 @@ describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
     }
   });
 
-  it("GET /api/missions/draft lists recent draft jobs (default 9)", async () => {
+  it('GET /api/missions/draft lists recent draft jobs (default 9)', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         // Start 2 draft jobs
-        await postJson(`${baseUrl(monitor)}/api/missions/draft`, { desc: "make mission one" });
-        await postJson(`${baseUrl(monitor)}/api/missions/draft`, { desc: "make mission two" });
+        await postJson(`${baseUrl(monitor)}/api/missions/draft`, { desc: 'make mission one' });
+        await postJson(`${baseUrl(monitor)}/api/missions/draft`, { desc: 'make mission two' });
         const res = await fetchJson(`${baseUrl(monitor)}/api/missions/draft`);
         assert.equal(res.status, 200);
         assert.equal(res.body.jobs.length, 2);
-        assert.ok(res.body.jobs.every((j) => j.jobId.startsWith("draft-")));
+        assert.ok(res.body.jobs.every((j) => j.jobId.startsWith('draft-')));
       } finally {
         await monitor.close();
       }
@@ -2545,15 +2732,15 @@ describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
     }
   });
 
-  it("POST /api/missions/draft rejects empty desc → 400", async () => {
+  it('POST /api/missions/draft rejects empty desc → 400', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const res = await postJson(`${baseUrl(monitor)}/api/missions/draft`, { desc: "   " });
+        const res = await postJson(`${baseUrl(monitor)}/api/missions/draft`, { desc: '   ' });
         assert.equal(res.status, 400);
         assert.match(res.body.error, /desc/i);
-        assert.equal(lastSpawn, null, "no spawn on validation failure");
+        assert.equal(lastSpawn, null, 'no spawn on validation failure');
       } finally {
         await monitor.close();
       }
@@ -2562,12 +2749,12 @@ describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
     }
   });
 
-  it("POST /api/missions/draft rejects >2KB desc → 400", async () => {
+  it('POST /api/missions/draft rejects >2KB desc → 400', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const tooLong = "x".repeat(2049);
+        const tooLong = 'x'.repeat(2049);
         const res = await postJson(`${baseUrl(monitor)}/api/missions/draft`, { desc: tooLong });
         assert.equal(res.status, 400);
         assert.match(res.body.error, /2\d{3}|bytes/i);
@@ -2580,12 +2767,14 @@ describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
     }
   });
 
-  it("GET /api/missions/draft/:jobId rejects path traversal (jobId with ..) → 400", async () => {
+  it('GET /api/missions/draft/:jobId rejects path traversal (jobId with ..) → 400', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const res = await fetchJson(`${baseUrl(monitor)}/api/missions/draft/..%2f..%2fetc%2fpasswd`);
+        const res = await fetchJson(
+          `${baseUrl(monitor)}/api/missions/draft/..%2f..%2fetc%2fpasswd`,
+        );
         assert.equal(res.status, 400);
         assert.match(res.body.error, /jobId/i);
       } finally {
@@ -2596,12 +2785,14 @@ describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
     }
   });
 
-  it("GET /api/missions/draft/:jobId returns 404 for unknown jobId", async () => {
+  it('GET /api/missions/draft/:jobId returns 404 for unknown jobId', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
-        const res = await fetchJson(`${baseUrl(monitor)}/api/missions/draft/draft-nope-mission-draft`);
+        const res = await fetchJson(
+          `${baseUrl(monitor)}/api/missions/draft/draft-nope-mission-draft`,
+        );
         assert.equal(res.status, 404);
         assert.match(res.body.error, /not found/i);
       } finally {
@@ -2615,7 +2806,7 @@ describe("Monitor — Mission Draft endpoints (mdo-2 / FSD §3.1A-C)", () => {
 
 // ── mdo-4 P2: extended draft body + Flow dropdown + Browse endpoints ──────
 
-describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
+describe('Monitor — P2 draft body extension + flows + browse (mdo-4)', () => {
   let lastSpawn = null;
   let prevSpawner = null;
 
@@ -2630,24 +2821,24 @@ describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
     __setSpawnerForTest(prevSpawner);
   });
 
-  it("POST /api/missions/draft passes flowHint/targetFile/skipBrief to spawn argv", async () => {
+  it('POST /api/missions/draft passes flowHint/targetFile/skipBrief to spawn argv', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await postJson(`${baseUrl(monitor)}/api/missions/draft`, {
-          desc: "build it",
-          flowHint: "mission-driver",
-          targetFile: "docs/backlog/x.md",
+          desc: 'build it',
+          flowHint: 'mission-driver',
+          targetFile: 'docs/backlog/x.md',
           skipBrief: true,
         });
         assert.equal(res.status, 200);
-        assert.ok(lastSpawn, "spawn invoked");
-        assert.ok(lastSpawn.args.includes("--flow-hint"), "--flow-hint in argv");
-        assert.ok(lastSpawn.args.includes("mission-driver"), "flowHint value in argv");
-        assert.ok(lastSpawn.args.includes("--target-file"), "--target-file in argv");
-        assert.ok(lastSpawn.args.includes("docs/backlog/x.md"), "targetFile value in argv");
-        assert.ok(lastSpawn.args.includes("--skip-brief"), "--skip-brief in argv");
+        assert.ok(lastSpawn, 'spawn invoked');
+        assert.ok(lastSpawn.args.includes('--flow-hint'), '--flow-hint in argv');
+        assert.ok(lastSpawn.args.includes('mission-driver'), 'flowHint value in argv');
+        assert.ok(lastSpawn.args.includes('--target-file'), '--target-file in argv');
+        assert.ok(lastSpawn.args.includes('docs/backlog/x.md'), 'targetFile value in argv');
+        assert.ok(lastSpawn.args.includes('--skip-brief'), '--skip-brief in argv');
       } finally {
         await monitor.close();
       }
@@ -2656,18 +2847,18 @@ describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
     }
   });
 
-  it("POST /api/missions/draft rejects path-traversal targetFile → 400", async () => {
+  it('POST /api/missions/draft rejects path-traversal targetFile → 400', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await postJson(`${baseUrl(monitor)}/api/missions/draft`, {
-          desc: "build feature",
-          targetFile: "../../etc/passwd",
+          desc: 'build feature',
+          targetFile: '../../etc/passwd',
         });
         assert.equal(res.status, 400);
         assert.match(res.body.error, /projectRoot/i);
-        assert.equal(lastSpawn, null, "no spawn on validation failure");
+        assert.equal(lastSpawn, null, 'no spawn on validation failure');
       } finally {
         await monitor.close();
       }
@@ -2676,14 +2867,14 @@ describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
     }
   });
 
-  it("POST /api/missions/draft rejects illegal flowHint chars → 400", async () => {
+  it('POST /api/missions/draft rejects illegal flowHint chars → 400', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await postJson(`${baseUrl(monitor)}/api/missions/draft`, {
-          desc: "build feature",
-          flowHint: "bad flow;rm -rf",
+          desc: 'build feature',
+          flowHint: 'bad flow;rm -rf',
         });
         assert.equal(res.status, 400);
         assert.match(res.body.error, /flowHint/i);
@@ -2696,25 +2887,25 @@ describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
     }
   });
 
-  it("GET /api/flows returns top-level flows, excludes subflows, no kind tag", async () => {
+  it('GET /api/flows returns top-level flows, excludes subflows, no kind tag', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/flows`);
         assert.equal(res.status, 200);
-        assert.ok(Array.isArray(res.body.flows), "flows is an array");
-        assert.ok(res.body.flows.length > 0, "non-empty (tool flows scanned)");
+        assert.ok(Array.isArray(res.body.flows), 'flows is an array');
+        assert.ok(res.body.flows.length > 0, 'non-empty (tool flows scanned)');
         const byName = Object.fromEntries(res.body.flows.map((f) => [f.name, f]));
         // Top-level flows present.
-        assert.ok(byName["mission-driver"], "mission-driver present");
-        assert.ok(byName["mission-driver"].stepCount > 0, "stepCount > 0");
-        assert.ok(byName["mission-driver"].entry, "entry populated");
+        assert.ok(byName['mission-driver'], 'mission-driver present');
+        assert.ok(byName['mission-driver'].stepCount > 0, 'stepCount > 0');
+        assert.ok(byName['mission-driver'].entry, 'entry populated');
         // No kind tag (a flow defines itself; no dev/test label).
-        assert.equal(byName["mission-driver"].kind, undefined, "kind removed");
+        assert.equal(byName['mission-driver'].kind, undefined, 'kind removed');
         // Subflows (referenced via subflow steps) are filtered out — they are
         // not valid top-level mission flows.
-        for (const sub of ["plan-execution", "deep-audit-loop"]) {
+        for (const sub of ['plan-execution', 'deep-audit-loop']) {
           assert.equal(byName[sub], undefined, `${sub} (subflow) excluded`);
         }
       } finally {
@@ -2725,29 +2916,29 @@ describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
     }
   });
 
-  it("GET /api/browse returns project entries (skips _tmp/node_modules/hidden)", async () => {
+  it('GET /api/browse returns project entries (skips _tmp/node_modules/hidden)', async () => {
     const root = makeTmpProject();
     try {
       // seed some entries in the temp project root
-      mkdirSync(join(root, "src"), { recursive: true });
-      mkdirSync(join(root, "node_modules"), { recursive: true });
-      writeFileSync(join(root, "README.md"), "# hi");
-      writeFileSync(join(root, ".hidden"), "x");
+      mkdirSync(join(root, 'src'), { recursive: true });
+      mkdirSync(join(root, 'node_modules'), { recursive: true });
+      writeFileSync(join(root, 'README.md'), '# hi');
+      writeFileSync(join(root, '.hidden'), 'x');
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/browse`);
         assert.equal(res.status, 200);
         const names = res.body.entries.map((e) => e.name);
-        assert.ok(names.includes("src"), "src listed");
-        assert.ok(names.includes("README.md"), "README.md listed");
-        assert.ok(!names.includes("_tmp"), "_tmp skipped");
-        assert.ok(!names.includes("node_modules"), "node_modules skipped");
-        assert.ok(!names.includes(".hidden"), "hidden file skipped");
+        assert.ok(names.includes('src'), 'src listed');
+        assert.ok(names.includes('README.md'), 'README.md listed');
+        assert.ok(!names.includes('_tmp'), '_tmp skipped');
+        assert.ok(!names.includes('node_modules'), 'node_modules skipped');
+        assert.ok(!names.includes('.hidden'), 'hidden file skipped');
         // entries carry project-relative paths
-        const src = res.body.entries.find((e) => e.name === "src");
+        const src = res.body.entries.find((e) => e.name === 'src');
         assert.equal(src.isDir, true);
-        assert.ok(src.path, "path field populated");
+        assert.ok(src.path, 'path field populated');
       } finally {
         await monitor.close();
       }
@@ -2756,20 +2947,20 @@ describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
     }
   });
 
-  it("GET /api/browse?prefix=tools drills into a subdirectory", async () => {
+  it('GET /api/browse?prefix=tools drills into a subdirectory', async () => {
     const root = makeTmpProject();
     try {
-      mkdirSync(join(root, "tools"), { recursive: true });
-      writeFileSync(join(root, "tools", "build.js"), "x");
+      mkdirSync(join(root, 'tools'), { recursive: true });
+      writeFileSync(join(root, 'tools', 'build.js'), 'x');
 
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/browse?prefix=tools`);
         assert.equal(res.status, 200);
         const names = res.body.entries.map((e) => e.name);
-        assert.ok(names.includes("build.js"), "build.js listed under tools/");
-        const entry = res.body.entries.find((e) => e.name === "build.js");
-        assert.equal(entry.path, "tools/build.js", "project-relative path");
+        assert.ok(names.includes('build.js'), 'build.js listed under tools/');
+        const entry = res.body.entries.find((e) => e.name === 'build.js');
+        assert.equal(entry.path, 'tools/build.js', 'project-relative path');
       } finally {
         await monitor.close();
       }
@@ -2778,10 +2969,10 @@ describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
     }
   });
 
-  it("GET /api/browse?prefix=../../ rejects path traversal → 400", async () => {
+  it('GET /api/browse?prefix=../../ rejects path traversal → 400', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/browse?prefix=../../`);
         assert.equal(res.status, 400);
@@ -2797,7 +2988,7 @@ describe("Monitor — P2 draft body extension + flows + browse (mdo-4)", () => {
 
 // ── mdr-remediate-2 N2: monitor-side pre-validation (handleStartDraft) ─────
 
-describe("Monitor — handleStartDraft pre-validation (mdr-remediate-2 N2)", () => {
+describe('Monitor — handleStartDraft pre-validation (mdr-remediate-2 N2)', () => {
   // Mirror the __setSpawnerForTest setup at the mdo-2 draft test block. A
   // spawn counter captures how many times the spawner was invoked so N2
   // tests can assert "0 spawns on validation failure" and N2-D can assert
@@ -2818,73 +3009,73 @@ describe("Monitor — handleStartDraft pre-validation (mdr-remediate-2 N2)", () 
   });
 
   function makeTmpRoot() {
-    const root = mkdtempSync(join(tmpdir(), "md-n2-"));
-    mkdirSync(join(root, "_tmp"), { recursive: true });
-    mkdirSync(join(root, "missions"), { recursive: true });
+    const root = mkdtempSync(join(tmpdir(), 'md-n2-'));
+    mkdirSync(join(root, '_tmp'), { recursive: true });
+    mkdirSync(join(root, 'missions'), { recursive: true });
     return root;
   }
 
   function draftDirs(root) {
     try {
-      return readdirSync(join(root, "_tmp")).filter((f) => f.startsWith("draft-"));
+      return readdirSync(join(root, '_tmp')).filter((f) => f.startsWith('draft-'));
     } catch {
       return [];
     }
   }
 
-  it("N2-A: rejects too-short desc → 400, no spawn, no jobDir", () => {
+  it('N2-A: rejects too-short desc → 400, no spawn, no jobDir', () => {
     const root = makeTmpRoot();
     try {
-      const res = handleStartDraft(root, { desc: "d" });
+      const res = handleStartDraft(root, { desc: 'd' });
       assert.equal(res.status, 400);
       assert.match(res.error, /too short/i);
-      assert.equal(spawnCount, 0, "spawner not invoked on validation failure");
-      assert.equal(draftDirs(root).length, 0, "no jobDir created under _tmp/draft-*");
+      assert.equal(spawnCount, 0, 'spawner not invoked on validation failure');
+      assert.equal(draftDirs(root).length, 0, 'no jobDir created under _tmp/draft-*');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  it("N2-B: rejects placeholder desc → 400, no spawn", () => {
+  it('N2-B: rejects placeholder desc → 400, no spawn', () => {
     const root = makeTmpRoot();
     try {
-      const res = handleStartDraft(root, { desc: "test" });
+      const res = handleStartDraft(root, { desc: 'test' });
       assert.equal(res.status, 400);
       assert.match(res.error, /placeholder/i);
-      assert.equal(spawnCount, 0, "spawner not invoked on placeholder rejection");
-      assert.equal(draftDirs(root).length, 0, "no jobDir created");
+      assert.equal(spawnCount, 0, 'spawner not invoked on placeholder rejection');
+      assert.equal(draftDirs(root).length, 0, 'no jobDir created');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  it("N2-C: honors base.json draft.minDescLength override → 400, no spawn", () => {
+  it('N2-C: honors base.json draft.minDescLength override → 400, no spawn', () => {
     const root = makeTmpRoot();
     try {
       writeFileSync(
-        join(root, "missions", "base.json"),
+        join(root, 'missions', 'base.json'),
         JSON.stringify({ draft: { minDescLength: 8 } }),
       );
       // "add xy" has length 6 — passes default threshold (4) but < 8.
-      const res = handleStartDraft(root, { desc: "add xy" });
+      const res = handleStartDraft(root, { desc: 'add xy' });
       assert.equal(res.status, 400);
       assert.match(res.error, /too short/i);
-      assert.equal(spawnCount, 0, "spawner not invoked when configured threshold rejects");
-      assert.equal(draftDirs(root).length, 0, "no jobDir created");
+      assert.equal(spawnCount, 0, 'spawner not invoked when configured threshold rejects');
+      assert.equal(draftDirs(root).length, 0, 'no jobDir created');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  it("N2-D: valid desc proceeds → jobId/pid returned, spawner invoked once", () => {
+  it('N2-D: valid desc proceeds → jobId/pid returned, spawner invoked once', () => {
     const root = makeTmpRoot();
     try {
-      const res = handleStartDraft(root, { desc: "add audit count to dashboard" });
-      assert.ok(res.jobId, "jobId returned");
-      assert.ok(res.jobId.startsWith("draft-"), "jobId has draft- prefix");
-      assert.equal(res.pid, 9900, "pid from fake spawner");
-      assert.equal(spawnCount, 1, "spawner invoked exactly once for valid desc");
-      assert.equal(draftDirs(root).length, 1, "jobDir created");
+      const res = handleStartDraft(root, { desc: 'add audit count to dashboard' });
+      assert.ok(res.jobId, 'jobId returned');
+      assert.ok(res.jobId.startsWith('draft-'), 'jobId has draft- prefix');
+      assert.equal(res.pid, 9900, 'pid from fake spawner');
+      assert.equal(spawnCount, 1, 'spawner invoked exactly once for valid desc');
+      assert.equal(draftDirs(root).length, 1, 'jobDir created');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -2893,7 +3084,7 @@ describe("Monitor — handleStartDraft pre-validation (mdr-remediate-2 N2)", () 
 
 // ── P6 Context Explorer: memory GET/PUT endpoints (Phase 3) ────────────────
 
-describe("Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)", () => {
+describe('Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)', () => {
   // PUT helper (the global fetchJson is GET-only).
   function putJson(urlstr, body) {
     return new Promise((resolve, reject) => {
@@ -2904,36 +3095,39 @@ describe("Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)", (
           hostname: u.hostname,
           port: u.port,
           path: u.pathname + u.search,
-          method: "PUT",
-          headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) },
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(payload),
+          },
           agent: false,
         },
         (res) => {
-          let data = "";
-          res.on("data", (chunk) => (data += chunk));
-          res.on("end", () => {
+          let data = '';
+          res.on('data', (chunk) => (data += chunk));
+          res.on('end', () => {
             try {
               resolve({ status: res.statusCode, body: JSON.parse(data) });
             } catch {
               resolve({ status: res.statusCode, body: data });
             }
           });
-        }
+        },
       );
-      req.on("error", reject);
+      req.on('error', reject);
       req.write(payload);
       req.end();
     });
   }
 
-  it("GET /api/memory/self/_index.md returns the raw memory file", async () => {
+  it('GET /api/memory/self/_index.md returns the raw memory file', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/memory/self/_index.md`);
         assert.equal(res.status, 200);
-        assert.ok(res.body.content.includes("Top rules") || res.body.content.length > 0);
+        assert.ok(res.body.content.includes('Top rules') || res.body.content.length > 0);
       } finally {
         await monitor.close();
       }
@@ -2942,17 +3136,17 @@ describe("Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)", (
     }
   });
 
-  it("PUT then GET roundtrip writes content atomically (demo-mod store in tmpdir)", async () => {
+  it('PUT then GET roundtrip writes content atomically (demo-mod store in tmpdir)', async () => {
     const root = makeTmpProject();
     // Fabricate an isolated demo-mod memory store under the tmp project root so the
     // PUT never touches the real docs/memory/demo-mod files.
-    mkdirSync(join(root, "docs", "memory", "demo-mod"), { recursive: true });
-    writeFileSync(join(root, "docs", "memory", "demo-mod", "_index.md"), "old content\n");
+    mkdirSync(join(root, 'docs', 'memory', 'demo-mod'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'memory', 'demo-mod', '_index.md'), 'old content\n');
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const putRes = await putJson(`${baseUrl(monitor)}/api/memory/demo-mod/_index.md`, {
-          content: "---\nlesson_count: 1\n---\n# new content\n",
+          content: '---\nlesson_count: 1\n---\n# new content\n',
         });
         assert.equal(putRes.status, 200);
         assert.equal(putRes.body.ok, true);
@@ -2961,9 +3155,9 @@ describe("Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)", (
 
         const getRes = await fetchJson(`${baseUrl(monitor)}/api/memory/demo-mod/_index.md`);
         assert.equal(getRes.status, 200);
-        assert.ok(getRes.body.content.includes("new content"));
+        assert.ok(getRes.body.content.includes('new content'));
         // Original was overwritten (atomic rename), not appended.
-        assert.ok(!getRes.body.content.includes("old content"));
+        assert.ok(!getRes.body.content.includes('old content'));
       } finally {
         await monitor.close();
       }
@@ -2972,13 +3166,13 @@ describe("Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)", (
     }
   });
 
-  it("PUT store=../../ rejects path traversal → 404 (unknown store)", async () => {
+  it('PUT store=../../ rejects path traversal → 404 (unknown store)', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await putJson(`${baseUrl(monitor)}/api/memory/..%2F..%2F/_index.md`, {
-          content: "x",
+          content: 'x',
         });
         // The encoded slashes survive decodeURIComponent as literal chars, so
         // the store param is "../../" which is not in the whitelist → 404.
@@ -2991,10 +3185,10 @@ describe("Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)", (
     }
   });
 
-  it("GET/PUT file=foo.md (non-whitelist) → 400", async () => {
+  it('GET/PUT file=foo.md (non-whitelist) → 400', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const getRes = await fetchJson(`${baseUrl(monitor)}/api/memory/self/foo.md`);
         assert.equal(getRes.status, 400);
@@ -3007,10 +3201,10 @@ describe("Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)", (
     }
   });
 
-  it("GET store=unknown → 404", async () => {
+  it('GET store=unknown → 404', async () => {
     const root = makeTmpProject();
     try {
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/memory/unknown/_index.md`);
         assert.equal(res.status, 404);
@@ -3032,50 +3226,54 @@ describe("Monitor — memory file GET/PUT (P6 Phase 3 / FSD §3.5.2 panel 2)", (
 // from base.json must display valid config on every API face; graceful
 // degrade (null/skip, never 500) and the no-roadmapPath base filter stay.
 
-describe("Monitor — mission config extends merge (M5-WI40 P2)", () => {
+describe('Monitor — mission config extends merge (M5-WI40 P2)', () => {
   function seedExtendsProject(root) {
     // base.json: shared defaults; NOT a runnable mission (no roadmapPath).
-    makeMission(root, "base", {
-      plansDir: "docs/plans/inherited",
-      commands: { test: "npm --prefix tools/mission-driver test", build: "npm run build" },
-      description: "base description",
-      flowName: "base-flow",
-      _internal: "stripped-at-merge",
+    makeMission(root, 'base', {
+      plansDir: 'docs/plans/inherited',
+      commands: { test: 'npm --prefix tools/mission-driver test', build: 'npm run build' },
+      description: 'base description',
+      flowName: 'base-flow',
+      _internal: 'stripped-at-merge',
     });
     // ext-mission.json: inherits everything except its own identity + roadmap.
-    makeMission(root, "ext-mission", {
-      extends: "base",
-      name: "ext-mission",
-      roadmapPath: "docs/roadmaps/ext.md",
+    makeMission(root, 'ext-mission', {
+      extends: 'base',
+      name: 'ext-mission',
+      roadmapPath: 'docs/roadmaps/ext.md',
     });
   }
 
-  it("① /api/configs lists an extends mission with merged-chain fields visible", async () => {
+  it('① /api/configs lists an extends mission with merged-chain fields visible', async () => {
     const root = makeTmpProject();
     try {
       seedExtendsProject(root);
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.total, 1, "only the extends mission lists (base filtered)");
+        assert.equal(res.body.total, 1, 'only the extends mission lists (base filtered)');
         const row = res.body.configs[0];
-        assert.equal(row.name, "ext-mission");
-        assert.equal(row.roadmapPath, "docs/roadmaps/ext.md");
-        assert.equal(row.description, "base description", "description inherited from base");
-        assert.equal(row.flowName, "base-flow", "flowName inherited from base");
+        assert.equal(row.name, 'ext-mission');
+        assert.equal(row.roadmapPath, 'docs/roadmaps/ext.md');
+        assert.equal(row.description, 'base description', 'description inherited from base');
+        assert.equal(row.flowName, 'base-flow', 'flowName inherited from base');
 
         // Run-detail config face benefits too (readMissionConfig shared path):
         // inherited plansDir/commands surface through the whitelist.
-        const runId = "2026-08-27-ext1-mission-driver";
+        const runId = '2026-08-27-ext1-mission-driver';
         makeRun(root, runId, {
-          state: { missionName: "ext-mission", runId, status: "running", steps: [] },
+          state: { missionName: 'ext-mission', runId, status: 'running', steps: [] },
         });
         const detail = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(detail.status, 200);
-        assert.equal(detail.body.config.roadmapPath, "docs/roadmaps/ext.md");
-        assert.equal(detail.body.config.plansDir, "docs/plans/inherited", "plansDir inherited via merge");
-        assert.equal(detail.body.config.commands.test, "npm --prefix tools/mission-driver test");
+        assert.equal(detail.body.config.roadmapPath, 'docs/roadmaps/ext.md');
+        assert.equal(
+          detail.body.config.plansDir,
+          'docs/plans/inherited',
+          'plansDir inherited via merge',
+        );
+        assert.equal(detail.body.config.commands.test, 'npm --prefix tools/mission-driver test');
       } finally {
         await monitor.close();
       }
@@ -3084,21 +3282,27 @@ describe("Monitor — mission config extends merge (M5-WI40 P2)", () => {
     }
   });
 
-  it("② /api/configs/:name/roadmap resolves an inherited roadmapPath", async () => {
+  it('② /api/configs/:name/roadmap resolves an inherited roadmapPath', async () => {
     const root = makeTmpProject();
     try {
       seedExtendsProject(root);
-      const roadmapDir = join(root, "docs", "roadmaps");
+      const roadmapDir = join(root, 'docs', 'roadmaps');
       mkdirSync(roadmapDir, { recursive: true });
       writeFileSync(
-        join(roadmapDir, "ext.md"),
-        ["## 阶段状态", "", "- 1. 继承链条目甲：`done`", "- 2. 继承链条目乙：`todo`", ""].join("\n"),
+        join(roadmapDir, 'ext.md'),
+        ['## 阶段状态', '', '- 1. 继承链条目甲：`done`', '- 2. 继承链条目乙：`todo`', ''].join(
+          '\n',
+        ),
       );
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/ext-mission/roadmap`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.roadmapPath, "docs/roadmaps/ext.md", "own field beats nothing; resolves");
+        assert.equal(
+          res.body.roadmapPath,
+          'docs/roadmaps/ext.md',
+          'own field beats nothing; resolves',
+        );
         assert.equal(res.body.phases.length, 2);
         assert.equal(res.body.overallProgress, 0.5);
       } finally {
@@ -3109,21 +3313,24 @@ describe("Monitor — mission config extends merge (M5-WI40 P2)", () => {
     }
   });
 
-  it("③ /api/configs/:name/plans reads an inherited plansDir", async () => {
+  it('③ /api/configs/:name/plans reads an inherited plansDir', async () => {
     const root = makeTmpProject();
     try {
       seedExtendsProject(root);
-      const plansDir = join(root, "docs", "plans", "inherited");
+      const plansDir = join(root, 'docs', 'plans', 'inherited');
       mkdirSync(plansDir, { recursive: true });
-      writeFileSync(join(plansDir, "2026-08-27-001-plan.md"), "> Status: active\n\n## Phase\n- [ ] w\n");
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      writeFileSync(
+        join(plansDir, '2026-08-27-001-plan.md'),
+        '> Status: active\n\n## Phase\n- [ ] w\n',
+      );
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs/ext-mission/plans`);
         assert.equal(res.status, 200);
-        assert.equal(res.body.plansDir, "docs/plans/inherited", "plansDir inherited from base");
+        assert.equal(res.body.plansDir, 'docs/plans/inherited', 'plansDir inherited from base');
         assert.equal(res.body.plans.length, 1);
-        assert.equal(res.body.plans[0].fileName, "2026-08-27-001-plan.md");
-        assert.equal(res.body.plans[0].status, "active");
+        assert.equal(res.body.plans[0].fileName, '2026-08-27-001-plan.md');
+        assert.equal(res.body.plans[0].status, 'active');
       } finally {
         await monitor.close();
       }
@@ -3132,23 +3339,27 @@ describe("Monitor — mission config extends merge (M5-WI40 P2)", () => {
     }
   });
 
-  it("④ base.local.json override precedence: base.local > base, mission-own > both", async () => {
+  it('④ base.local.json override precedence: base.local > base, mission-own > both', async () => {
     const root = makeTmpProject();
     try {
       seedExtendsProject(root);
       // base.json sets description "base description"; base.local.json overrides it.
-      makeMission(root, "base.local", {
-        description: "local override description",
+      makeMission(root, 'base.local', {
+        description: 'local override description',
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs`);
         assert.equal(res.status, 200);
-        const row = res.body.configs.find((c) => c.name === "ext-mission");
-        assert.ok(row, "extends mission lists");
-        assert.equal(row.description, "local override description", "base.local beats base");
-        assert.equal(row.roadmapPath, "docs/roadmaps/ext.md", "mission-own field beats base/base.local");
-        assert.equal(res.body.total, 1, "base.local itself is not listed (no roadmapPath)");
+        const row = res.body.configs.find((c) => c.name === 'ext-mission');
+        assert.ok(row, 'extends mission lists');
+        assert.equal(row.description, 'local override description', 'base.local beats base');
+        assert.equal(
+          row.roadmapPath,
+          'docs/roadmaps/ext.md',
+          'mission-own field beats base/base.local',
+        );
+        assert.equal(res.body.total, 1, 'base.local itself is not listed (no roadmapPath)');
       } finally {
         await monitor.close();
       }
@@ -3157,23 +3368,25 @@ describe("Monitor — mission config extends merge (M5-WI40 P2)", () => {
     }
   });
 
-  it("⑤ dangling extends target → graceful skip (no 500, not listed, empty roadmap face)", async () => {
+  it('⑤ dangling extends target → graceful skip (no 500, not listed, empty roadmap face)', async () => {
     const root = makeTmpProject();
     try {
       seedExtendsProject(root);
-      makeMission(root, "dangling-mission", {
-        extends: "no-such-base",
-        name: "dangling-mission",
-        roadmapPath: "docs/roadmaps/dangling.md",
+      makeMission(root, 'dangling-mission', {
+        extends: 'no-such-base',
+        name: 'dangling-mission',
+        roadmapPath: 'docs/roadmaps/dangling.md',
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs`);
-        assert.equal(res.status, 200, "no 500 on dangling extends");
+        assert.equal(res.status, 200, 'no 500 on dangling extends');
         const names = res.body.configs.map((c) => c.name);
-        assert.ok(!names.includes("dangling-mission"), "dangling mission skipped from list");
+        assert.ok(!names.includes('dangling-mission'), 'dangling mission skipped from list');
 
-        const roadmapRes = await fetchJson(`${baseUrl(monitor)}/api/configs/dangling-mission/roadmap`);
+        const roadmapRes = await fetchJson(
+          `${baseUrl(monitor)}/api/configs/dangling-mission/roadmap`,
+        );
         assert.equal(roadmapRes.status, 200);
         assert.deepEqual(roadmapRes.body, { roadmapPath: null, phases: [], overallProgress: 0 });
 
@@ -3188,17 +3401,20 @@ describe("Monitor — mission config extends merge (M5-WI40 P2)", () => {
     }
   });
 
-  it("⑥ base.json (no roadmapPath) stays filtered from /api/configs (regression pin)", async () => {
+  it('⑥ base.json (no roadmapPath) stays filtered from /api/configs (regression pin)', async () => {
     const root = makeTmpProject();
     try {
       seedExtendsProject(root);
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/configs`);
         assert.equal(res.status, 200);
         const names = res.body.configs.map((c) => c.name);
-        assert.ok(!names.includes("base"), "base.json filtered (loadMission throws: missing roadmapPath)");
-        assert.ok(!names.includes("base.local"), "base.local.json filtered");
+        assert.ok(
+          !names.includes('base'),
+          'base.json filtered (loadMission throws: missing roadmapPath)',
+        );
+        assert.ok(!names.includes('base.local'), 'base.local.json filtered');
       } finally {
         await monitor.close();
       }
@@ -3207,61 +3423,61 @@ describe("Monitor — mission config extends merge (M5-WI40 P2)", () => {
     }
   });
 
-  it("⑦ no-extends mission: response shapes unchanged (backward-compat pin)", async () => {
+  it('⑦ no-extends mission: response shapes unchanged (backward-compat pin)', async () => {
     const root = makeTmpProject();
     try {
-      makeMission(root, "plain-mission", {
-        name: "plain-mission",
-        description: "plain",
-        roadmapPath: "docs/roadmaps/plain.md",
-        plansDir: "docs/plans/plain",
-        moduleDir: "tools/x",
-        flowName: "plain-flow",
-        auditsDir: "docs/audits/x",
-        contextDir: "docs/context",
-        commands: { test: "npm test", build: "npm run build" },
-        commitFormat: "feat: x",
+      makeMission(root, 'plain-mission', {
+        name: 'plain-mission',
+        description: 'plain',
+        roadmapPath: 'docs/roadmaps/plain.md',
+        plansDir: 'docs/plans/plain',
+        moduleDir: 'tools/x',
+        flowName: 'plain-flow',
+        auditsDir: 'docs/audits/x',
+        contextDir: 'docs/context',
+        commands: { test: 'npm test', build: 'npm run build' },
+        commitFormat: 'feat: x',
       });
-      const runId = "2026-08-27-plain-mission-driver";
+      const runId = '2026-08-27-plain-mission-driver';
       makeRun(root, runId, {
-        state: { missionName: "plain-mission", runId, status: "running", steps: [] },
+        state: { missionName: 'plain-mission', runId, status: 'running', steps: [] },
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const list = await fetchJson(`${baseUrl(monitor)}/api/configs`);
         assert.equal(list.status, 200);
         assert.equal(list.body.total, 1);
         assert.deepEqual(Object.keys(list.body.configs[0]).sort(), [
-          "description",
-          "flowName",
-          "lastRunId",
-          "lastRunStatus",
-          "moduleDir",
-          "name",
-          "roadmapPath",
+          'description',
+          'flowName',
+          'lastRunId',
+          'lastRunStatus',
+          'moduleDir',
+          'name',
+          'roadmapPath',
         ]);
 
         const detail = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}`);
         assert.equal(detail.status, 200);
         assert.deepEqual(Object.keys(detail.body.config).sort(), [
-          "auditsDir",
-          "commands",
-          "commitFormat",
-          "contextDir",
-          "description",
-          "flowName",
-          "moduleDir",
-          "name",
-          "planGuide",
-          "plansDir",
-          "roadmapPath",
+          'auditsDir',
+          'commands',
+          'commitFormat',
+          'contextDir',
+          'description',
+          'flowName',
+          'moduleDir',
+          'name',
+          'planGuide',
+          'plansDir',
+          'roadmapPath',
         ]);
-        assert.equal(detail.body.config.commands.test, "npm test");
+        assert.equal(detail.body.config.commands.test, 'npm test');
         assert.equal(detail.body.config.workflow, undefined);
 
         const roadmap = await fetchJson(`${baseUrl(monitor)}/api/configs/plain-mission/roadmap`);
         assert.equal(roadmap.status, 200);
-        assert.equal(roadmap.body.roadmapPath, "docs/roadmaps/plain.md");
+        assert.equal(roadmap.body.roadmapPath, 'docs/roadmaps/plain.md');
       } finally {
         await monitor.close();
       }
@@ -3273,8 +3489,8 @@ describe("Monitor — mission config extends merge (M5-WI40 P2)", () => {
 
 // ── M5-WI49 (age-autonomy) Phase 1: ghost-run-dir elimination + read guards ──
 
-describe("Monitor — WI49 robustness: ghost dirs + read guards (Phase 1)", () => {
-  const MAIN_JS = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "main.js");
+describe('Monitor — WI49 robustness: ghost dirs + read guards (Phase 1)', () => {
+  const MAIN_JS = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'main.js');
 
   function postJsonLocal(urlstr, body) {
     return new Promise((reslove, reject) => {
@@ -3285,23 +3501,26 @@ describe("Monitor — WI49 robustness: ghost dirs + read guards (Phase 1)", () =
           hostname: u.hostname,
           port: u.port,
           path: u.pathname + u.search,
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) },
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(payload),
+          },
           agent: false,
         },
         (res) => {
-          let data = "";
-          res.on("data", (chunk) => (data += chunk));
-          res.on("end", () => {
+          let data = '';
+          res.on('data', (chunk) => (data += chunk));
+          res.on('end', () => {
             try {
               reslove({ status: res.statusCode, body: JSON.parse(data) });
             } catch {
               reslove({ status: res.statusCode, body: data });
             }
           });
-        }
+        },
       );
-      req.on("error", reject);
+      req.on('error', reject);
       req.write(payload);
       req.end();
     });
@@ -3309,40 +3528,41 @@ describe("Monitor — WI49 robustness: ghost dirs + read guards (Phase 1)", () =
 
   function tmpRunDirs(root) {
     try {
-      return readdirSync(join(root, "_tmp")).filter((f) => f.endsWith("-mission-driver"));
+      return readdirSync(join(root, '_tmp')).filter((f) => f.endsWith('-mission-driver'));
     } catch {
       return [];
     }
   }
 
-  it("WI49-1: POST /api/runs invalid targets → 400 with NO ghost runDir under _tmp/", async () => {
+  it('WI49-1: POST /api/runs invalid targets → 400 with NO ghost runDir under _tmp/', async () => {
     const root = makeTmpProject();
     let prevSpawner = null;
     try {
-      makeMission(root, "wi49-run", {
-        name: "wi49-run",
-        roadmapPath: "docs/roadmaps/wi49.md",
-        plansDir: "docs/plans/wi49",
-        commands: { test: "npm test" },
+      makeMission(root, 'wi49-run', {
+        name: 'wi49-run',
+        roadmapPath: 'docs/roadmaps/wi49.md',
+        plansDir: 'docs/plans/wi49',
+        commands: { test: 'npm test' },
       });
       let spawnCount = 0;
       prevSpawner = __setSpawnerForTest(() => {
         spawnCount += 1;
         return { unref() {} };
       });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const before = tmpRunDirs(root);
         const res = await postJsonLocal(`${baseUrl(monitor)}/api/runs`, {
-          missionName: "wi49-run",
+          missionName: 'wi49-run',
           targets: [{ noKeyOrScenario: true }],
         });
         assert.equal(res.status, 400);
         assert.match(res.body.error, /key or scenario/i);
-        assert.equal(spawnCount, 0, "no spawn on validation failure");
+        assert.equal(spawnCount, 0, 'no spawn on validation failure');
         assert.deepEqual(
-          tmpRunDirs(root), before,
-          "400 must not leave a ghost `<ts>-mission-driver` dir under _tmp/ (validation now precedes mkdir)",
+          tmpRunDirs(root),
+          before,
+          '400 must not leave a ghost `<ts>-mission-driver` dir under _tmp/ (validation now precedes mkdir)',
         );
       } finally {
         await monitor.close();
@@ -3353,26 +3573,26 @@ describe("Monitor — WI49 robustness: ghost dirs + read guards (Phase 1)", () =
     }
   });
 
-  it("WI49-2: handleGetLog read failure (file becomes unreadable) → 404, monitor stays alive", async () => {
+  it('WI49-2: handleGetLog read failure (file becomes unreadable) → 404, monitor stays alive', async () => {
     const root = makeTmpProject();
     try {
-      const runId = "2026-08-28-wi49-log-mission-driver";
+      const runId = '2026-08-28-wi49-log-mission-driver';
       const runDir = makeRun(root, runId, {});
       // A DIRECTORY named like a step log: passes the readdir/statSync prefix
       // search but makes readFileSync throw (EISDIR) — the deterministic
       // stand-in for a concurrent DELETE between listing and reading.
-      mkdirSync(join(runDir, "oc-CHECK-1784000000000-dir.log"), { recursive: true });
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      mkdirSync(join(runDir, 'oc-CHECK-1784000000000-dir.log'), { recursive: true });
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const res = await fetchJson(`${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK`);
-        assert.equal(res.status, 404, "unreadable log artifact must 404, not crash the handler");
-        assert.equal(res.body.error, "log not found");
+        assert.equal(res.status, 404, 'unreadable log artifact must 404, not crash the handler');
+        assert.equal(res.body.error, 'log not found');
 
         // Same via the ?file= fast path (existsSync passes for a directory).
         const res2 = await fetchJson(
           `${baseUrl(monitor)}/api/runs/${runId}/logs/CHECK?file=oc-CHECK-1784000000000-dir.log`,
         );
-        assert.equal(res2.status, 404, "?file= read failure must also 404");
+        assert.equal(res2.status, 404, '?file= read failure must also 404');
 
         // Monitor process survived (subsequent API call still answers).
         const alive = await fetchJson(`${baseUrl(monitor)}/api/runs`);
@@ -3385,30 +3605,30 @@ describe("Monitor — WI49 robustness: ghost dirs + read guards (Phase 1)", () =
     }
   });
 
-  it("WI49-3: serveStaticFile/serveIndex read failure after stat check → 404 (TOCTOU guard)", async () => {
+  it('WI49-3: serveStaticFile/serveIndex read failure after stat check → 404 (TOCTOU guard)', async () => {
     const root = makeTmpProject();
     try {
-      writeFileSync(join(root, "web", "index.html"), "<!DOCTYPE html><html><body>UI</body></html>");
-      mkdirSync(join(root, "web", "assets"), { recursive: true });
-      writeFileSync(join(root, "web", "assets", "app.js"), "console.log(1)");
+      writeFileSync(join(root, 'web', 'index.html'), '<!DOCTYPE html><html><body>UI</body></html>');
+      mkdirSync(join(root, 'web', 'assets'), { recursive: true });
+      writeFileSync(join(root, 'web', 'assets', 'app.js'), 'console.log(1)');
       // Replace both files with directories after startup. This is portable across
       // Windows and POSIX and simulates a path replacement between checks and reads.
-      rmSync(join(root, "web", "index.html"));
-      rmSync(join(root, "web", "assets", "app.js"));
-      mkdirSync(join(root, "web", "index.html"));
-      mkdirSync(join(root, "web", "assets", "app.js"));
-      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, "web") });
+      rmSync(join(root, 'web', 'index.html'));
+      rmSync(join(root, 'web', 'assets', 'app.js'));
+      mkdirSync(join(root, 'web', 'index.html'));
+      mkdirSync(join(root, 'web', 'assets', 'app.js'));
+      const monitor = await startMonitor({ projectRoot: root, port: 0, webDir: join(root, 'web') });
       try {
         const indexRes = await fetchJson(`${baseUrl(monitor)}/`);
-        assert.equal(indexRes.status, 404, "serveIndex read failure must 404, not crash");
-        assert.equal(indexRes.body.error, "not found");
+        assert.equal(indexRes.status, 404, 'serveIndex read failure must 404, not crash');
+        assert.equal(indexRes.body.error, 'not found');
 
         const assetRes = await fetchJson(`${baseUrl(monitor)}/assets/app.js`);
-        assert.equal(assetRes.status, 404, "serveStaticFile read failure must 404, not crash");
-        assert.equal(assetRes.body.error, "not found");
+        assert.equal(assetRes.status, 404, 'serveStaticFile read failure must 404, not crash');
+        assert.equal(assetRes.body.error, 'not found');
 
         const alive = await fetchJson(`${baseUrl(monitor)}/api/runs`);
-        assert.equal(alive.status, 200, "monitor survives the failed reads");
+        assert.equal(alive.status, 200, 'monitor survives the failed reads');
       } finally {
         await monitor.close();
       }
@@ -3417,31 +3637,32 @@ describe("Monitor — WI49 robustness: ghost dirs + read guards (Phase 1)", () =
     }
   });
 
-  it("WI49-4: `list-steps` CLI leaves no empty `<ts>-mission-driver` dir under _tmp/", () => {
+  it('WI49-4: `list-steps` CLI leaves no empty `<ts>-mission-driver` dir under _tmp/', () => {
     const root = makeTmpProject();
     try {
       // Real paths so loadMission's existence checks pass.
-      mkdirSync(join(root, "docs", "roadmaps"), { recursive: true });
-      writeFileSync(join(root, "docs", "roadmaps", "wi49.md"), "# roadmap\n");
-      const plansDir = join(root, "docs", "plans", "wi49");
+      mkdirSync(join(root, 'docs', 'roadmaps'), { recursive: true });
+      writeFileSync(join(root, 'docs', 'roadmaps', 'wi49.md'), '# roadmap\n');
+      const plansDir = join(root, 'docs', 'plans', 'wi49');
       mkdirSync(plansDir, { recursive: true });
-      writeFileSync(join(plansDir, ".keep"), "");
-      makeMission(root, "wi49-steps", {
-        name: "wi49-steps",
-        roadmapPath: "docs/roadmaps/wi49.md",
-        plansDir: "docs/plans/wi49",
-        commands: { test: "npm test" },
+      writeFileSync(join(plansDir, '.keep'), '');
+      makeMission(root, 'wi49-steps', {
+        name: 'wi49-steps',
+        roadmapPath: 'docs/roadmaps/wi49.md',
+        plansDir: 'docs/plans/wi49',
+        commands: { test: 'npm test' },
       });
 
-      const r = spawnSync(process.execPath, [MAIN_JS, "list-steps", "wi49-steps", "--dir", root], {
-        encoding: "utf8",
+      const r = spawnSync(process.execPath, [MAIN_JS, 'list-steps', 'wi49-steps', '--dir', root], {
+        encoding: 'utf8',
         timeout: 30000,
       });
       assert.equal(r.status, 0, `list-steps must exit 0; stderr: ${r.stderr}`);
       assert.match(r.stdout, /Available top-level steps:/);
       assert.equal(
-        tmpRunDirs(root).length, 0,
-        "read-only list-steps must NOT create a run directory under _tmp/ (resolveConfig mkdir side effect removed)",
+        tmpRunDirs(root).length,
+        0,
+        'read-only list-steps must NOT create a run directory under _tmp/ (resolveConfig mkdir side effect removed)',
       );
     } finally {
       rmSync(root, { recursive: true, force: true });

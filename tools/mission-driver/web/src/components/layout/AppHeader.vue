@@ -1,12 +1,6 @@
 <template>
   <div class="app-header">
-    <n-button
-      v-if="showBack"
-      quaternary
-      size="small"
-      class="back-btn"
-      @click="goBack"
-    >
+    <n-button v-if="showBack" quaternary size="small" class="back-btn" @click="goBack">
       <template #icon>
         <n-icon :component="ArrowBack" />
       </template>
@@ -38,58 +32,63 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from 'vue'
-import { useRouter } from 'vue-router'
-import { NButton, NIcon, NTag, NText } from 'naive-ui'
-import { ArrowBack, SettingsOutline, TerminalOutline, GridOutline } from '@vicons/ionicons5'
-import type { RunStatus } from '@/types/run'
-import { useClock } from '@/composables/useClock'
+import { computed, inject } from 'vue';
+import { useRouter } from 'vue-router';
+import { NButton, NIcon, NTag, NText } from 'naive-ui';
+import { ArrowBack, SettingsOutline, TerminalOutline, GridOutline } from '@vicons/ionicons5';
+import type { RunStatus } from '@/types/run';
+import { useClock } from '@/composables/useClock';
 
 const props = defineProps<{
-  title?: string | null
-  status?: RunStatus | null
-  startedAt?: string | null
-  showBack?: boolean
-  missionName?: string | null
-}>()
+  title?: string | null;
+  status?: RunStatus | null;
+  startedAt?: string | null;
+  showBack?: boolean;
+  missionName?: string | null;
+}>();
 
-const router = useRouter()
-const openBaseConfig = inject<() => void>('openBaseConfig', () => {})
-const openCommandModal = inject<(missionName?: string | null) => void>('openCommandModal', () => {})
+const router = useRouter();
+const openBaseConfig = inject<() => void>('openBaseConfig', () => {});
+const openCommandModal = inject<(missionName?: string | null) => void>(
+  'openCommandModal',
+  () => {},
+);
 
 // FSD §4.3 header — status tag type mirrors the run status mapping used
 // elsewhere (running→info, completed→success, failed→error, max_*→warning).
 // WI5 — `single_step_done` maps to success here too so the RunDetail header
 // stays consistent with RunList's status tag (AppHeader.vue:60-61 mirror rule).
 const statusTagType = computed<'info' | 'success' | 'error' | 'warning' | 'default'>(() => {
-  const s = props.status
-  if (!s) return 'default'
-  if (s === 'running') return 'info'
-  if (s === 'completed') return 'success'
-  if (s === 'single_step_done') return 'success'
-  if (s === 'failed') return 'error'
-  if (typeof s === 'string' && s.startsWith('max_')) return 'warning'
-  return 'default'
-})
+  const s = props.status;
+  if (!s) return 'default';
+  if (s === 'running') return 'info';
+  if (s === 'completed') return 'success';
+  if (s === 'single_step_done') return 'success';
+  if (s === 'failed') return 'error';
+  if (typeof s === 'string' && s.startsWith('max_')) return 'warning';
+  return 'default';
+});
 
 // Elapsed only ticks while the run is running. Once status is terminal
 // (completed/failed/max_*), the getter returns null and the clock stops.
-const { elapsedText } = useClock(() => props.status === 'running' ? (props.startedAt ?? null) : null)
+const { elapsedText } = useClock(() =>
+  props.status === 'running' ? (props.startedAt ?? null) : null,
+);
 
 function goBack(): void {
-  router.back()
+  router.back();
 }
 
 function goContext(): void {
-  router.push('/context')
+  router.push('/context');
 }
 
 function handleOpenBaseConfig(): void {
-  openBaseConfig?.()
+  openBaseConfig?.();
 }
 
 function handleOpenCommandModal(): void {
-  openCommandModal?.(props.missionName ?? null)
+  openCommandModal?.(props.missionName ?? null);
 }
 </script>
 

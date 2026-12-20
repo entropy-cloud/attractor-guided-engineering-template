@@ -36,7 +36,7 @@ For plans whose exit criteria claim speedups, allocation reductions, or "no regr
    - Ledger format (frontmatter `status:`): set frontmatter `status: active`. Additionally append your review receipt to the `## Draft Review Record` section (create the section if absent, directly after the last Phase) — two lines, append-only:
      - `- dispatch review #review-<runId>-<plan-file-stem>-<iteration>-<nonce8hex> to <your-session-id>`
      - `- <YYYY-MM-DD>：iteration <n>，共识 <verdict> #review-<runId>-<plan-file-stem>-<iteration>-<same-nonce8hex>`
-     (generate a fresh 8-hex nonce for this round; the two lines must share the same id)
+       (generate a fresh 8-hex nonce for this round; the two lines must share the same id)
    - Legacy format: change `> Plan Status: draft` to `> Plan Status: active`.
 
 ### Holding a plan that is not ready (fix-forward, with an escape hatch)
@@ -45,4 +45,4 @@ Review is **fix-forward**: normally you resolve issues in place and promote the 
 
 **IMPORTANT: Upstream dependency satisfaction is NOT a review blocker.** If the plan references upstream work items (e.g. "M2-WI1 must complete first"), that is a normal execution dependency, not a plan defect. REVIEW_PLANS checks whether the plan itself is well-formed (clear goals, exit criteria, baseline inventory, no scope creep). EXEC_PLANS checks upstream dependencies at execution time. Do NOT hold a plan solely because its upstream work items are not yet `done`.
 
-Your output MUST end with exactly one `<AI_STEP_RESULT>approved</AI_STEP_RESULT>` marker. 
+Your output MUST end with exactly one `<AI_STEP_RESULT>approved</AI_STEP_RESULT>` marker.

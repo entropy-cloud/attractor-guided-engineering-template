@@ -3,9 +3,9 @@
 Vendored (供应商内联) third-party dependencies, committed so that the tool runs
 directly after `git clone` with **no `npm/pnpm install` and no build step**.
 
-| package | version | source | why vendored |
-|---------|---------|--------|--------------|
-| commander | 15.0.0 | https://www.npmjs.com/package/commander | CLI 层唯一依赖；纯 ESM、零传递依赖、无原生二进制 → vendor 零风险 |
+| package   | version | source                                  | why vendored                                                     |
+| --------- | ------- | --------------------------------------- | ---------------------------------------------------------------- |
+| commander | 15.0.0  | https://www.npmjs.com/package/commander | CLI 层唯一依赖；纯 ESM、零传递依赖、无原生二进制 → vendor 零风险 |
 
 ## 升级步骤 (revendor)
 
