@@ -67,6 +67,40 @@ export const groups = {
     description: "B1 starter profile in autonomy policy (eval-side reader: policy-profile.mjs)",
     overlays: replaceOverlay(BASELINE_OVERLAYS, "missions/autonomy.policy.yml", "tools/eval/variants/b1/autonomy.policy.yml"),
   },
+  "a7-scoped": {
+    description: "A7 scoped retry: quick-reference index (≤30 lines) injected ONLY for the mini-plan task; other tasks assemble identical to baseline",
+    overlays: [...BASELINE_OVERLAYS],
+    taskOverlays: {
+      "mini-plan": [
+        "tools/eval/variants/a7/AGENTS.md > AGENTS.md",
+        "tools/eval/variants/a7-scoped/quick-reference.md > docs/references/quick-reference.md",
+      ],
+    },
+  },
+  "a8-control": {
+    description: "A8 comparison arm: fixture + debt-register overlay, NO exemptions convention (freshly measured n=3, never reuses batch-1 baseline); AGENTS.md stripped back to the pre-A8-convention shipped base",
+    overlays: [
+      ...replaceOverlay(BASELINE_OVERLAYS, "AGENTS.md", "tools/eval/variants/a8-shared/AGENTS.md"),
+      "tools/eval/variants/a8-shared/debt-register.md > docs/debt-register.md",
+    ],
+  },
+  a8: {
+    description: "A8 registered-exemptions convention: debt-register overlay + exemptions convention + AGENTS.md section",
+    overlays: [
+      ...BASELINE_OVERLAYS,
+      "tools/eval/variants/a8-shared/debt-register.md > docs/debt-register.md",
+      "tools/eval/variants/a8/registered-exemptions.md > docs/registered-exemptions.md",
+      "tools/eval/variants/a8/AGENTS.md > AGENTS.md",
+    ],
+  },
+  a6: {
+    description: "A6 precedence skeleton (≤40 lines) + warn-only doc-ssot check + AGENTS.md routing line",
+    overlays: [
+      ...replaceOverlay(BASELINE_OVERLAYS, "AGENTS.md", "tools/eval/variants/a6/AGENTS.md"),
+      "tools/eval/variants/a6/source-of-truth-and-precedence.md > docs/context/source-of-truth-and-precedence.md",
+      "tools/eval/variants/a6/check-doc-ssot.mjs > tools/check-doc-ssot.mjs",
+    ],
+  },
 };
 
 function replaceOverlay(overlays, dst, newSrcLine) {

@@ -124,3 +124,14 @@ against the rubric's three defect classes.
   ≥10% mean reduction; otherwise within-noise → revert. Defect/success
   criteria unchanged (they remain above the noise floor). Implemented in
   `adjudicate` (tools/eval/lib.mjs) with updated unit tests.
+- 2026-12-20 (batch-2): screening stage added per batch-2 plan (§9); A8 fresh
+  control arm defined; baseline-reuse guard recorded. No change to §1–§8
+  semantics.
+
+## 9. Protocol v2 — Screening Stage (batch-2, 2026-12-20)
+Source: `docs/plans/template-tolerance-eval/2026-12-20-0000-template-tolerance-improvements-batch2-plan.md` Phase 1. v2 is strictly incremental: §8 final adjudication criteria are unchanged.
+
+- **Screening**: each candidate × task runs n=1 (`run-eval.mjs --screen`, runs forced to 1, records carry `stage: "screen"`). Pass condition = success rate not lower AND defect mean not increased AND token ≤ 1.3× the comparison arm's mean (`screenVerdict`). Only survivors advance to n=3 finals; screen failures are recorded and reverted without finals.
+- **Comparison arms**: A7-scoped and A6 reuse the batch-1 baseline (`baseline-20261219-0000/baseline`). A8 does NOT: its debt-register overlay changes the task environment, so its comparison arm is **freshly measured** — `a8-control` = fixture + identical debt overlay, no exemptions convention, n=3, runId `batch2-control`. Screening and finals for A8 compare against this fresh control only.
+- **Baseline-reuse guard**: fixture (`tools/eval/fixture/`) and task definitions (`tools/eval/tasks/tasks.mjs`) are unchanged in batch 2 — asserted by the untouched-file unit tests — so reusing `baseline.md` for A7-scoped/A6 is legitimate. Any future change to fixture/tasks semantics triggers a full baseline re-measure and a protocol revision note here first.
+- Screen data uses the same record format and lives under the screen runId; summary lines are prefixed `SCREEN` and embedded in `summary.json` per task.

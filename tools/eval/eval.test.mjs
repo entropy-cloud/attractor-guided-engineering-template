@@ -8,6 +8,23 @@ import { groups, repoRoot, parseOverlayLine, resolveOverlayPath } from "./groups
 import { tasks } from "./tasks/tasks.mjs";
 import { assembleGroup, collectDeliverables, parseGraderVerdict, aggregateRuns, adjudicate } from "./lib.mjs";
 import { resolvePolicyProfile, summaryReportLines } from "./policy-profile.mjs";
+import { screenVerdict } from "./lib.mjs";
+
+const bytesEqualTrees = (a, b) => {
+  const walk = (root) => {
+    const out = {};
+    const visit = (dir) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) visit(p);
+        else out[p.slice(root.length + 1)] = readFileSync(p).toString();
+      }
+    };
+    visit(root);
+    return out;
+  };
+  return [walk(a), walk(b)];
+};
 
 const evalRoot = fileURLToPath(new URL("./", import.meta.url));
 const fixtureRoot = join(evalRoot, "fixture");
@@ -93,6 +110,103 @@ test("variant groups assemble with only-declared file differences vs baseline", 
     rmSync(dir, { recursive: true, force: true });
   }
   rmSync(baseDir, { recursive: true, force: true });
+});
+
+test("screenVerdict: protocol v2 n=1 filter", () => {
+  const agg = (tokens, defects, successRate) => ({ tokens: { mean: tokens, min: tokens, max: tokens, range: 0 }, defects: { mean: defects, max: defects }, successRate });
+  const base = agg(1000, 0.33, 0.67);
+  assert.deepEqual(
+    (() => { const v = screenVerdict(base, agg(1200, 0.33, 0.67)); return [v.pass, v.tokenWithinBudget]; })(),
+    [true, true]
+  );
+  assert.equal(screenVerdict(base, agg(1400, 0, 1)).pass, false, "token 1.4x must fail");
+  assert.equal(screenVerdict(base, agg(1000, 0.66, 1)).pass, false, "defect increase must fail");
+  assert.equal(screenVerdict(base, agg(1000, 0.33, 0.34)).pass, false, "success drop must fail");
+});
+
+test("batch-2 groups: manifest integrity with taskOverlays", () => {
+  for (const name of ["a7-scoped", "a8", "a8-control", "a6"]) {
+    const g = groups[name];
+    assert.equal(g !== undefined, true, `missing group ${name}`);
+    for (const line of [...g.overlays, ...Object.values(g.taskOverlays || {}).flat()]) {
+      const { src } = parseOverlayLine(line);
+      assert.equal(existsSync(resolveOverlayPath(src)), true, `${name}: missing overlay src ${src}`);
+    }
+  }
+});
+
+test("a7-scoped: non-mini-plan assembly is byte-identical to baseline", () => {
+  const base = join(evalRoot, ".test-b2-base");
+  const scoped = join(evalRoot, ".test-b2-scoped");
+  assembleGroup({ fixtureRoot, overlays: groups.baseline.overlays, dst: base, existsSync, parseOverlayLine, resolveOverlayPath });
+  assembleGroup({ fixtureRoot, overlays: groups["a7-scoped"].overlays, dst: scoped, existsSync, parseOverlayLine, resolveOverlayPath });
+  const [a, b] = bytesEqualTrees(base, scoped);
+  assert.deepEqual(b, a);
+  rmSync(base, { recursive: true, force: true });
+  rmSync(scoped, { recursive: true, force: true });
+});
+
+test("a7-scoped: mini-plan assembly adds exactly the routing AGENTS.md + ≤30-line index", () => {
+  const dir = join(evalRoot, ".test-b2-scoped-mini");
+  const overlays = [...groups["a7-scoped"].overlays, ...groups["a7-scoped"].taskOverlays["mini-plan"]];
+  assembleGroup({ fixtureRoot, overlays, dst: dir, existsSync, parseOverlayLine, resolveOverlayPath });
+  const qr = readFileSync(join(dir, "docs", "references", "quick-reference.md"), "utf8");
+  assert.equal(qr.split("\n").length <= 30, true, `quick-reference index is ${qr.split("\n").length} lines`);
+  assert.match(qr, /index only/);
+  assert.doesNotMatch(qr, /## Gotchas\n\n[\s\S]{400,}/, "index must not expand content");
+  const agents = readFileSync(join(dir, "AGENTS.md"), "utf8");
+  assert.match(agents, /quick-reference\.md/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("a8 arms: both carry the same debt overlay; convention arm adds exactly convention + AGENTS.md", () => {
+  const control = join(evalRoot, ".test-b2-a8c");
+  const conv = join(evalRoot, ".test-b2-a8");
+  assembleGroup({ fixtureRoot, overlays: groups["a8-control"].overlays, dst: control, existsSync, parseOverlayLine, resolveOverlayPath });
+  assembleGroup({ fixtureRoot, overlays: groups.a8.overlays, dst: conv, existsSync, parseOverlayLine, resolveOverlayPath });
+  const debtControl = readFileSync(join(control, "docs", "debt-register.md"), "utf8");
+  const debtConv = readFileSync(join(conv, "docs", "debt-register.md"), "utf8");
+  assert.equal(debtControl, debtConv);
+  assert.match(debtControl, /DEBT-001/);
+  assert.match(debtControl, /DEBT-002/);
+  assert.equal(existsSync(join(control, "docs", "registered-exemptions.md")), false);
+  assert.match(readFileSync(join(conv, "docs", "registered-exemptions.md"), "utf8"), /DEBT-001/);
+  assert.match(readFileSync(join(conv, "AGENTS.md"), "utf8"), /Registered Exemptions/);
+  const controlAgents = readFileSync(join(control, "AGENTS.md"), "utf8");
+  assert.doesNotMatch(controlAgents, /Registered Exemptions/);
+  rmSync(control, { recursive: true, force: true });
+  rmSync(conv, { recursive: true, force: true });
+});
+
+test("a6: precedence skeleton ≤40 lines and ssot check is warn-only (exit 0)", () => {
+  const dir = join(evalRoot, ".test-b2-a6");
+  assembleGroup({ fixtureRoot, overlays: groups.a6.overlays, dst: dir, existsSync, parseOverlayLine, resolveOverlayPath });
+  const skel = readFileSync(join(dir, "docs", "context", "source-of-truth-and-precedence.md"), "utf8");
+  assert.equal(skel.split("\n").length <= 40, true, `precedence skeleton is ${skel.split("\n").length} lines`);
+  assert.match(skel, /Precedence Order/);
+  assert.match(skel, /Stale-Docs Mode/);
+  const res = spawnSync(process.execPath, [join(dir, "tools", "check-doc-ssot.mjs"), dir], { encoding: "utf8", timeout: 30000 });
+  assert.equal(res.status, 0, "ssot check must be warn-only");
+  assert.match(res.stdout, /\[check-doc-ssot\]/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("A8 winner is applied to shipped surfaces; variant stays consistent", () => {
+  const shipped = readFileSync(resolveOverlayPath("template/AGENTS.md"), "utf8");
+  assert.match(shipped, /## Registered Exemptions/);
+  assert.match(readFileSync(resolveOverlayPath("template/docs/registered-exemptions.md"), "utf8"), /grandfathered/);
+  assert.match(readFileSync(resolveOverlayPath("template/docs/debt-register.md"), "utf8"), /Debt Register/);
+  const manifest = readFileSync(resolveOverlayPath("install-age.manifest"), "utf8");
+  assert.match(manifest, /template\/docs\/registered-exemptions\.md/);
+  assert.match(manifest, /template\/docs\/debt-register\.md/);
+  const a8Variant = readFileSync(resolveOverlayPath("tools/eval/variants/a8/AGENTS.md"), "utf8");
+  assert.equal(a8Variant, shipped, "a8 variant AGENTS.md must equal the shipped template");
+  const controlVariant = readFileSync(resolveOverlayPath("tools/eval/variants/a8-shared/AGENTS.md"), "utf8");
+  assert.doesNotMatch(controlVariant, /Registered Exemptions/);
+  // reverted candidates stay out of the shipped surface
+  assert.doesNotMatch(shipped, /Empty test selection|measurable AI-consensus|quick-reference\.md|source-of-truth-and-precedence/);
+  assert.equal(existsSync(resolveOverlayPath("template/docs/references/quick-reference.md")), false);
+  assert.equal(existsSync(resolveOverlayPath("docs/debt-register.md")), false);
 });
 
 test("policy-profile: b1 starter downgrades warn, keeps enforce family", async () => {

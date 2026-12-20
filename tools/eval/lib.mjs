@@ -119,3 +119,15 @@ export function adjudicate(baselineAgg, experimentAgg) {
   else verdict = "revert";
   return { tokenDelta, tokenSeparated, tokenPass, defectPass, noiseBand, verdict };
 }
+
+// Protocol v2 screening filter (batch-2 plan Phase 1): an n=1 run passes the
+// screen when success is not lower, the defect mean is not higher, and tokens
+// stay within 1.3× the comparison arm's mean. Screening is a cheap filter,
+// not a verdict — survivors still go to n=3 finals under §8.
+export function screenVerdict(baselineAgg, screenAgg) {
+  const tokenRatio = screenAgg.tokens.mean / baselineAgg.tokens.mean;
+  const successNotLower = screenAgg.successRate >= baselineAgg.successRate;
+  const defectsNotIncreased = screenAgg.defects.mean <= baselineAgg.defects.mean;
+  const tokenWithinBudget = tokenRatio <= 1.3;
+  return { tokenRatio, successNotLower, defectsNotIncreased, tokenWithinBudget, pass: successNotLower && defectsNotIncreased && tokenWithinBudget };
+}

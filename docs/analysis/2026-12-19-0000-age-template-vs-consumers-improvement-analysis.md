@@ -78,3 +78,17 @@ autonomy.policy 17 个 gate 全 `enforce`，对浅采用项目（kms 型）过�
 | B1 starter gate profile | revert（−10.2% 不满足完全分离） / revert / revert | **回退**（fixture 无 gate 运行时，证据弱） |
 
 **第一批零保留**——协议判据下的合法结论。三条超越单批的经验事实：(1) 模板规则增补在 workflow 重任务（mini-plan）上有可测的 token 成本（1.2M→最高 5.6M/次），任何后续候选必须声明 token 预算；(2) 三组实验各出现一次同一根因的"虚假验证声明"（声称更新了 codebase-map.md 但未交付），A2 规则文本未能抑制它——提示词级的"只报告实际写过的产物"可能是更有效的杠杆；(3) A5/B1 的机制在评测夹具中无 gate 运行时承载，其 A/B 数据只测了阅读成本，不构成否定证据。
+
+---
+
+## 第二批实证结果（2026-12-20 回写）
+
+> 来源: `docs/plans/template-tolerance-eval/2026-12-20-0000-template-tolerance-improvements-batch2-plan.md`；协议 v2（n=1 筛选 + A8 新测对照臂）见 `docs/testing/tolerance-eval/protocol.md` §9；完整数据 `docs/testing/tolerance-eval/results-batch2.md`。
+
+| 候选 | 筛选（n=1） | 终审（n=3） | 结论 |
+| --- | --- | --- | --- |
+| A7 范围化重试（≤30 行索引、仅 mini-plan 装配） | mini-plan **token 3.49× 超预算**（缺陷 0.33→0 仍复现） | 未进终审；其余任务装配与基线零差异（无测量意义） | **回退**——token 崩塌的驱动因素是 mini-plan runner 执行全量模板流程，不是索引内容大小 |
+| A8 registered-exemptions 约定 | 3 任务全过（vs 新测债务对照臂） | mini-plan：缺陷 0.33→0、成功率 0.67→1.0、**token −58.6%**（1.13M vs 对照 2.73M）；另两臂零回归 | **保留并落模板面**（AGENTS.md 章节 + debt-register/registered-exemptions 骨架 + manifest） |
+| A6 precedence 骨架 + doc-ssot warn | mini-plan token 5.04× 超预算 | 存活两臂：fix-defect 平、add-feature 缺陷回归 0→0.33 | **回退** |
+
+结论与教训：A8 是两批中首个达标候选——其对照臂（含债务无约定）本身 mini-plan 成本升至 2.73M/次、并复现"被存量债务卡死"的失败模式，而约定使其回落到 1.13M 且缺陷清零；"存量红登记豁免、只拦新增红"从推断升级为实证。A7-scoped 的范围化假设被证伪：cost 由流程放大而非内容体积决定。A6 提示 precedence 类元文档在无冲突场景是净负担。

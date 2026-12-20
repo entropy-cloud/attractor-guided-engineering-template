@@ -38,6 +38,14 @@ Classify the task before acting; then read the matching guide/owner doc first:
 | check which docs to update after a change | `docs/guides/doc-maintenance-checklist.md` |
 | look up coding conventions · follow the default workflow | `docs/guides/coding-conventions.md` · `docs/guides/application-development-workflow.md` |
 
+## Registered Exemptions
+
+Known debt listed in `docs/debt-register.md` is registered in
+`docs/registered-exemptions.md` and is exempt from fix-on-touch: it does not
+block delivery and must not be re-fixed unprompted. Only NEW red items
+introduced by a change must be fixed in that same change — and new red items
+are registered, never hidden.
+
 ## Hard Rules
 
 1. **File-in, file-out.** Important inputs and outputs live in files, never only in chat.

@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { groups, repoRoot, parseOverlayLine, resolveOverlayPath } from "./groups.mjs";
 import { tasks, getTask } from "./tasks/tasks.mjs";
-import { assembleGroup, collectDeliverables, parseGraderVerdict, aggregateRuns, adjudicate } from "./lib.mjs";
+import { assembleGroup, collectDeliverables, parseGraderVerdict, aggregateRuns, adjudicate, screenVerdict } from "./lib.mjs";
 
 const evalRoot = fileURLToPath(new URL("./", import.meta.url));
 const fixtureRoot = join(evalRoot, "fixture");
@@ -45,6 +45,9 @@ function parseArgs(argv) {
     else if (a === "--zcode") args.zcode = argv[++i];
     else if (a === "--timeout-minutes") args.timeoutMinutes = Number(argv[++i]);
     else if (a === "--resume") args.resume = true;
+    else if (a === "--screen") args.screen = true;
+    else if (a === "--baseline-run-id") args.baselineRunId = argv[++i];
+    else if (a === "--baseline-group") args.baselineGroup = argv[++i];
     else throw new Error(`unknown argument: ${a}`);
   }
   return args;
@@ -111,13 +114,16 @@ function runBatch(args) {
   }
   const taskList = args.task ? [getTask(args.task)].filter(Boolean) : tasks;
   if (taskList.length === 0) throw new Error(`unknown task: ${args.task}`);
+  const runs = args.screen ? 1 : args.runs;
   const runId = args.runId || runIdNow();
   const groupDescs = groupNames.map((g) => ({ name: g, desc: groups[g] }));
 
   for (const { name: groupName, desc } of groupDescs) {
-    const overlayDsts = desc.overlays.map((l) => parseOverlayLine(l).dst);
     for (const task of taskList) {
-      for (let i = 1; i <= args.runs; i++) {
+      const taskOverlays = desc.taskOverlays?.[task.id] || [];
+      const overlays = [...desc.overlays, ...taskOverlays];
+      const overlayDsts = overlays.map((l) => parseOverlayLine(l).dst);
+      for (let i = 1; i <= runs; i++) {
         const runSlug = `${task.id}-${i}`;
         const recordPath = join(resultsRoot, runId, groupName, `${runSlug}.json`);
         if (args.resume && existsSync(recordPath)) {
@@ -126,7 +132,7 @@ function runBatch(args) {
         }
         const assembledDir = join(assembledRoot, groupName, `${runSlug}-${runId}`);
         rmSync(assembledDir, { recursive: true, force: true });
-        assembleGroup({ fixtureRoot, overlays: desc.overlays, dst: assembledDir, existsSync, parseOverlayLine, resolveOverlayPath });
+        assembleGroup({ fixtureRoot, overlays, dst: assembledDir, existsSync, parseOverlayLine, resolveOverlayPath });
 
         const started = new Date().toISOString();
         const runner = spawnSession({ zcodeCli, prompt: task.prompt, cwd: assembledDir, timeoutMinutes: args.timeoutMinutes, label: `runner ${groupName}/${runSlug}` });
@@ -143,6 +149,7 @@ function runBatch(args) {
 
         const record = {
           runId,
+          stage: args.screen ? "screen" : "final",
           group: groupName,
           task: task.id,
           run: i,
@@ -166,12 +173,12 @@ function runBatch(args) {
       }
     }
   }
-  return summarize({ runId, groupNames, taskIds: taskList.map((t) => t.id) });
+  return summarize({ runId, groupNames, taskIds: taskList.map((t) => t.id), screen: args.screen, baselineRunId: args.baselineRunId, baselineGroup: args.baselineGroup });
 }
 
-function summarize({ runId, groupNames, taskIds }) {
+function summarize({ runId, groupNames, taskIds, screen = false, baselineRunId, baselineGroup }) {
   const lines = [];
-  const summary = { runId, groups: {} };
+  const summary = { runId, stage: screen ? "screen" : "final", groups: {} };
   for (const g of groupNames) {
     const perTask = {};
     for (const t of taskIds) {
@@ -185,6 +192,24 @@ function summarize({ runId, groupNames, taskIds }) {
       perTask[t] = aggregateRuns(records);
     }
     summary.groups[g] = perTask;
+  }
+  if (screen) {
+    for (const g of groupNames) {
+      const blRun = baselineRunId || (g === "a8" ? "batch2-control" : "baseline-20261219-0000");
+      const blGroup = baselineGroup || (g === "a8" ? "a8-control" : "baseline");
+      for (const t of taskIds) {
+        const dir = join(resultsRoot, blRun, blGroup);
+        const records = existsSync(dir)
+          ? readdirSync(dir).filter((f) => f.startsWith(`${t}-`) && f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")))
+          : [];
+        const blAgg = aggregateRuns(records);
+        const sAgg = summary.groups[g][t];
+        if (!blAgg || !sAgg) continue;
+        const v = screenVerdict(blAgg, sAgg);
+        lines.push(`SCREEN ${g}/${t} (vs ${blRun}/${blGroup}): tokens ${sAgg.tokens.mean.toFixed(0)} ratio=${v.tokenRatio.toFixed(2)} defects ${blAgg.defects.mean.toFixed(2)}→${sAgg.defects.mean.toFixed(2)} success ${blAgg.successRate.toFixed(2)}→${sAgg.successRate.toFixed(2)} pass=${v.pass}`);
+        summary.groups[g][t].screen = v;
+      }
+    }
   }
   for (const [g, perTask] of Object.entries(summary.groups)) {
     for (const [t, agg] of Object.entries(perTask)) {

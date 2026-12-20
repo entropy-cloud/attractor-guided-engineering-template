@@ -35,6 +35,8 @@ template/START-HERE-after-copy.md > START-HERE-after-copy.md
 
 # --- docs root ---
 template/docs/index.md
+template/docs/debt-register.md > docs/debt-register.md
+template/docs/registered-exemptions.md > docs/registered-exemptions.md
 
 # --- docs/context (mandatory AI context) ---
 template/docs/context/project-context.md > docs/context/project-context.md :: fill
