@@ -13,6 +13,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   writeFileSync,
   appendFileSync,
   chmodSync,
@@ -390,7 +391,12 @@ async function main() {
 }
 
 // Run only when invoked directly (not when imported by tests).
-const isMain = process.argv[1] && resolve(process.argv[1]) === __filename;
+// realpathSync on both sides: resolve() does not canonicalize symlinks, so an
+// absolute argv[1] through a symlinked repo root never string-equals the
+// realpath'd __filename and the CLI silently no-ops (found via
+// check-install-age.sh failing every copy assertion on a symlinked checkout).
+const isMain =
+  process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(__filename);
 if (isMain) {
   main().catch((err) => {
     console.error("ERROR:", err.message);

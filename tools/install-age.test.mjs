@@ -9,6 +9,7 @@ import { parseManifestLine, applyFlag, ensureGitignoreEntry, parseArgs, selectEn
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 
 const scratch = fileURLToPath(new URL("../_tmp/install-age-unit/", import.meta.url));
 mkdirSync(scratch, { recursive: true });
@@ -166,6 +167,12 @@ describe("CLI and manifest negative controls", () => {
     test(`rejects manifest ${line}`, () => assert.throws(() => parseManifestLine(line)));
   }
   test("validates programmatic profiles too", () => assert.throws(() => selectEntries([], { profile: "typo" })));
+  test("absolute-path invocation still reaches main() through a symlinked repo root", () => {
+    const script = fileURLToPath(new URL("./install-age.mjs", import.meta.url));
+    const res = spawnSync(process.execPath, [script, "--wat"], { encoding: "utf8" });
+    assert.equal(res.status, 1);
+    assert.match(res.stderr, /Unknown option/);
+  });
 });
 
 describe("capability parity negative controls", () => {

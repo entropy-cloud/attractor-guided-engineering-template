@@ -111,8 +111,11 @@ assert "onboarding roadmap copied" "$COND"
 [ ! -e "$TARGET/missions" ] && COND=1 || COND=0
 assert "missions/ NOT installed (retired from consumer distribution)" "$COND"
 
-[ ! -d "$TARGET/docs/plans/onboarding" ] && COND=1 || COND=0
-assert "docs/plans/onboarding/ NOT created" "$COND"
+# install-age.mjs deliberately creates docs/plans/onboarding (and
+# docs/plans/standalone) at install time — onboarding-roadmap.md lands work
+# items as plans there. Assert present, not absent.
+[ -d "$TARGET/docs/plans/onboarding" ] && COND=1 || COND=0
+assert "docs/plans/onboarding/ created by installer" "$COND"
 
 [ ! -e "$TARGET/.env" ] && COND=1 || COND=0
 assert ".env NOT created" "$COND"
