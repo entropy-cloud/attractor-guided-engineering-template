@@ -354,7 +354,8 @@ export function normalizeXml(text, opts = {}) {
 }
 
 // ---------------- CLI ----------------
-if (import.meta.url === `file://${process.argv[1]}`) {
+import { pathToFileURL } from 'node:url';
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const cmd = args[0];
   const file = args[1];

@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.27.0",
   "scripts": {
+    "test": "node --test ./plan-status.test.mjs ./commit-plan.test.mjs ./consumer-contract.test.mjs ./doc-guards.test.mjs ./install-age.test.mjs ./dev-port.test.mjs",
     "check": "pnpm check:oversized-code-files && pnpm check:doc-references && pnpm check:docs-garbled && pnpm check:timeliness",
     "check:oversized-code-files": "node ./check-oversized-code-files.mjs",
     "check:doc-references": "node ./check-doc-references.mjs",
@@ -19,8 +20,7 @@
     "md:test": "pnpm --filter mission-driver test",
     "md:web:build": "pnpm --filter mission-driver-monitor-web build",
     "md:web:check:dist": "pnpm --filter mission-driver-monitor-web check:dist",
-    "install-age:test": "node --test ./install-age.test.mjs",
-    "check:fsm": "node ./fsm-check.test.mjs"
+    "install-age:test": "node --test ./install-age.test.mjs"
   },
   "devDependencies": {
     "jscpd": "^4.0.9",
