@@ -207,10 +207,25 @@ test("truth table: legal frontmatter plan allows", () => {
   assert.equal(ps(LEGAL_PLAN).decision, "allow");
 });
 
-test("truth table: derived-status write denies (completed is never writable)", () => {
+test("truth table: status: completed is writable (M2-WI45); completed-with-stragglers denies via plan-completed", () => {
+  // M2-WI45 promoted `status: completed` to the writable + terminal set; the
+  // derived-status deny-face no longer exists in plan-structure. The closure
+  // gate moved out of it: the Closure-heading gate lives in the validator and
+  // the body-unchecked gate lives in plan-completed.fullTick.
   const out = ps(LEGAL_PLAN.replace("status: active", "status: completed"));
-  assert.equal(out.decision, "deny");
-  assert.match(out.reason, /derived status/);
+  assert.equal(out.decision, "allow");
+  const pc = (content) =>
+    evaluateGates(
+      { type: "write", path: "/p/x.md", proposedContent: content },
+      { policy: { gates: [{ id: "pc", match: "{{plansDir}}/**/*.md", rule: "plan-completed", mode: "enforce" }] }, ctx: { plansDir: "/p" } },
+    );
+  const straggler = pc(
+    LEGAL_PLAN.replace("status: active", "status: completed").replace("- [x] only item", "- [ ] only item"),
+  );
+  assert.equal(straggler.decision, "deny");
+  assert.match(straggler.reason, /plan-completed: `status: completed` write has 1 unchecked item/);
+  // a fully-ticked completed write passes the fullTick face too
+  assert.equal(pc(LEGAL_PLAN.replace("status: active", "status: completed")).decision, "allow");
 });
 
 test("truth table: unknown frontmatter key denies", () => {
@@ -329,7 +344,8 @@ test("adapter: real cordis waterfall drives a live evaluate + observation log JS
       { name: "write", arguments: { file_path: plan, content: LEGAL_PLAN.replace("status: active", "status: completed") }, agent: { id: "ses-live-1" } },
       () => Promise.resolve({ kind: "allow" }),
     );
-    // observe mode: the would-deny is recorded, the call still passes through
+    // observe mode: M2-WI45 made `status: completed` writable, so the verdict
+    // is allow — the observation is still recorded (the host-face evidence)
     assert.equal(decision.kind, "allow");
     const obsFile = observationFileFor(root);
     assert.ok(existsSync(obsFile), "observation log produced");
@@ -337,7 +353,7 @@ test("adapter: real cordis waterfall drives a live evaluate + observation log JS
     assert.equal(lines.length, 1);
     assert.equal(lines[0].rule, "plan-structure");
     assert.equal(lines[0].mode, "observe");
-    assert.equal(lines[0].verdict, "deny");
+    assert.equal(lines[0].verdict, "allow");
     assert.equal(lines[0].actor.id, "ses-live-1");
     assert.equal(lines[0].enforced, false);
     assert.ok(logs.some((l) => l.level === "info" && /plan-structure/.test(l.m)));
@@ -1918,7 +1934,7 @@ test("corpus: legacy plans (0635-1/2) stay outside the old gates' domains; the W
 
 /* ── 17. work-item registration face (M2-WI21, plan 2026-08-25-0950-1) ────── */
 
-const REAL_ROADMAP_FILE = join(REPO_ROOT, "docs", "backlog", "age-autonomy-implementation-roadmap.md");
+const REAL_ROADMAP_FILE = join(REPO_ROOT, "docs", "roadmaps", "age-autonomy-implementation-roadmap.md");
 const REAL_ROADMAP_TEXT = readFileSync(REAL_ROADMAP_FILE, "utf8");
 const REAL_ROADMAP_SCAN = scanRoadmapLedger(REAL_ROADMAP_TEXT);
 
@@ -1938,42 +1954,33 @@ const FRONTMATTER_CORPUS = [
 ];
 
 test("wi-grammar: single / composite / explicit repeated prefix expand; misses carry the registry hint", () => {
-  assert.deepEqual(expandWorkItemLabel("M2-WI21").items, [{ milestone: 2, wi: "WI21" }]);
-  assert.deepEqual(expandWorkItemLabel("M2-WI21+WI23+WI24").items, [
-    { milestone: 2, wi: "WI21" },
-    { milestone: 2, wi: "WI23" },
-    { milestone: 2, wi: "WI24" },
-  ]);
+  // simplified grammar: every token expands to a plain string ID; the
+  // M<n>-WI<m> form keeps extracting WI<m> for registry matching
+  assert.deepEqual(expandWorkItemLabel("M2-WI21").items, ["WI21"]);
+  assert.deepEqual(expandWorkItemLabel("M2-WI21+WI23+WI24").items, ["WI21", "WI23", "WI24"]);
   // explicit repeated prefixes are the equivalent expansion (accepted)
   assert.deepEqual(expandWorkItemLabel("M2-WI21+M2-WI23").items, expandWorkItemLabel("M2-WI21+WI23").items);
-  // per-token explicit milestone is well-defined (each token reconciles at its own milestone)
-  assert.deepEqual(expandWorkItemLabel("M1-WI1+M2-WI22").items, [
-    { milestone: 1, wi: "WI1" },
-    { milestone: 2, wi: "WI22" },
-  ]);
+  assert.deepEqual(expandWorkItemLabel("M1-WI1+M2-WI22").items, ["WI1", "WI22"]);
+  // milestone prefixes are extraction-only syntax: bare tokens are legal IDs
+  assert.deepEqual(expandWorkItemLabel("WI12").items, ["WI12"]);
   for (const [bad, re] of [
     ["", /work-item label is empty/],
-    ["WI12", /first work-item token "WI12" must carry the milestone prefix/],
     ["M2-WI21+", /trailing "\+" produces an empty token/],
     ["+WI12", /leading "\+" produces an empty token/],
     ["M2-WI21++WI22", /consecutive "\+" produces an empty token/],
-    ["M2-WI21+WI", /token "WI" matches neither WI<m> nor M<n>-WI<m>/],
-    ["M2-WI21+x1", /token "x1" matches neither/],
   ]) {
     const out = expandWorkItemLabel(bad);
     assert.equal(out.ok, false, JSON.stringify(bad));
     assert.match(out.error, re, JSON.stringify(bad));
   }
   // unknown WI number / cross-milestone misfile deny naming the registry
+  // (simplified registry: one flat ID set — the miss names the missing id)
   const unknown = workItemRegistered("M2-WI99", REAL_ROADMAP_SCAN);
   assert.equal(unknown.ok, false);
-  assert.match(unknown.error, /M2-WI99: milestone M2 has no WI99 \(registered: WI12, WI13/);
-  const misfiled = workItemRegistered("M1-WI21", REAL_ROADMAP_SCAN);
-  assert.equal(misfiled.ok, false);
-  assert.match(misfiled.error, /M1-WI21: milestone M1 has no WI21 \(registered: WI1, WI2/);
-  const wrongMilestone = workItemRegistered("M9-WI21", REAL_ROADMAP_SCAN);
-  assert.equal(wrongMilestone.ok, false);
-  assert.match(wrongMilestone.error, /M9-WI21: roadmap has no milestone M9 \(registered milestones: M1, M2/);
+  assert.match(unknown.error, /unregistered work-item\(s\).*WI99: not found in roadmap/);
+  const plain = workItemRegistered("WI99", REAL_ROADMAP_SCAN);
+  assert.equal(plain.ok, false);
+  assert.match(plain.error, /unregistered work-item\(s\).*WI99: not found in roadmap/);
 });
 
 test("wi-registry: injected-scan counterexamples — empty registry and missing milestone fail (never vacuous pass)", () => {
@@ -2022,8 +2029,7 @@ test("wi-plan-structure: registry reconciliation rides the seed rule — deny wi
   // unregistered label with the roadmap injected → deny pointing at the registry
   const deny = ps("M2-WI21+WI99", { roadmapText: REAL_ROADMAP_TEXT });
   assert.equal(deny.decision, "deny");
-  assert.match(deny.reason, /unregistered work-item token\(s\).*M2-WI99: milestone M2 has no WI99/);
-  assert.match(deny.reason, /roadmap-registered items \(02 §4.7\)/);
+  assert.match(deny.reason, /unregistered work-item\(s\).*WI99: not found in roadmap/);
   // grammar denies even without the roadmap (decidable from the label alone)
   const grammar = ps("M2-WI21+");
   assert.equal(grammar.decision, "deny");
@@ -2441,7 +2447,8 @@ test("p8-corpus: the 10-plan frontmatter corpus + 00-guide pass the REAL 18-gate
     projectRoot: REPO_ROOT,
     plansRoots: [join(REPO_ROOT, "docs", "plans"), plansDir],
   };
-  for (const name of [...FRONTMATTER_CORPUS, "../../../docs/plans/00-plan-authoring-and-execution-guide.md"]) {
+  const guideRel = "../../../docs/guides/plan-authoring-and-execution.md";
+  for (const name of [...FRONTMATTER_CORPUS]) {
     const file = resolve(plansDir, name);
     const text = readFileSync(file, "utf8");
     const out = evaluateGates(
@@ -2452,15 +2459,11 @@ test("p8-corpus: the 10-plan frontmatter corpus + 00-guide pass the REAL 18-gate
     // the WI21 faces ran and did not false-kill
     const pgObs = out.observations.find((o) => o.rule === "path-guardrail");
     assert.ok(pgObs, `${name}: path-guardrail observation present`);
-    if (name.endsWith("00-plan-authoring-and-execution-guide.md")) {
-      assert.match(pgObs.reason, /no frontmatter block — not plan-shaped/, `${name}: ${pgObs.reason}`);
-    } else {
-      assert.match(pgObs.reason, /inside registered plans root/, `${name}: ${pgObs.reason}`);
-    }
+    assert.match(pgObs.reason, /inside registered plans root/, `${name}: ${pgObs.reason}`);
   }
   // 00-guide has no plan frontmatter — work-item face not applicable
   const guideOut = evaluateGates(
-    { type: "write", path: resolve(plansDir, "../../../docs/plans/00-plan-authoring-and-execution-guide.md"), proposedContent: readFileSync(resolve(plansDir, "../../../docs/plans/00-plan-authoring-and-execution-guide.md"), "utf8") },
+    { type: "write", path: resolve(plansDir, "../../../docs/guides/plan-authoring-and-execution.md"), proposedContent: readFileSync(resolve(plansDir, "../../../docs/guides/plan-authoring-and-execution.md"), "utf8") },
     { policy: real.policy, ctx },
   );
   assert.equal(guideOut.decision, "allow");
