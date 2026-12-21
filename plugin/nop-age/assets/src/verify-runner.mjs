@@ -24,7 +24,7 @@
 // Captured stdout+stderr is truncated to the LAST maxOutputChars (default
 // 4000) — tails carry the failure diagnostics, heads rarely do.
 
-import { spawn } from "node:child_process";
+import { spawn } from 'node:child_process';
 
 export const DEFAULT_VERIFY_TIMEOUT_MS = 10 * 60 * 1000;
 export const KILL_GRACE_MS = 5000;
@@ -32,11 +32,11 @@ export const MAX_OUTPUT_CHARS = 4000;
 
 // 01 §4.1: verify missing → mission default set = the standard verify keys
 // that exist as non-empty commands (02 §5 names test/build/lint/typecheck).
-export const DEFAULT_VERIFY_KEY_ORDER = ["test", "build", "lint", "typecheck"];
+export const DEFAULT_VERIFY_KEY_ORDER = ['test', 'build', 'lint', 'typecheck'];
 
 export function defaultVerifyKeys(commands) {
-  const map = commands && typeof commands === "object" && !Array.isArray(commands) ? commands : {};
-  return DEFAULT_VERIFY_KEY_ORDER.filter((k) => typeof map[k] === "string" && map[k].trim() !== "");
+  const map = commands && typeof commands === 'object' && !Array.isArray(commands) ? commands : {};
+  return DEFAULT_VERIFY_KEY_ORDER.filter((k) => typeof map[k] === 'string' && map[k].trim() !== '');
 }
 
 /**
@@ -45,25 +45,31 @@ export function defaultVerifyKeys(commands) {
  * @returns {{ ok: boolean, keys: string[], problems: string[], usedDefault: boolean }}
  */
 export function resolveVerifyPlan({ verify, commands }) {
-  const map = commands && typeof commands === "object" && !Array.isArray(commands) ? commands : {};
+  const map = commands && typeof commands === 'object' && !Array.isArray(commands) ? commands : {};
   const problems = [];
   let keys;
   let usedDefault = false;
   if (Array.isArray(verify)) {
-    keys = verify.filter((k) => typeof k === "string");
+    keys = verify.filter((k) => typeof k === 'string');
     for (const k of verify) {
-      if (typeof k !== "string") problems.push(`verify element ${JSON.stringify(k)} is not a command key string`);
+      if (typeof k !== 'string')
+        problems.push(`verify element ${JSON.stringify(k)} is not a command key string`);
     }
   } else if (verify === undefined || verify === null) {
     keys = defaultVerifyKeys(map);
     usedDefault = true;
   } else {
-    return { ok: false, keys: [], problems: [`verify field must be an array of command keys (got ${JSON.stringify(verify)})`], usedDefault: false };
+    return {
+      ok: false,
+      keys: [],
+      problems: [`verify field must be an array of command keys (got ${JSON.stringify(verify)})`],
+      usedDefault: false,
+    };
   }
   for (const key of keys) {
     if (!Object.prototype.hasOwnProperty.call(map, key)) {
       problems.push(`"${key}" is not a mission commands.* key`);
-    } else if (typeof map[key] !== "string" || map[key].trim() === "") {
+    } else if (typeof map[key] !== 'string' || map[key].trim() === '') {
       problems.push(`"${key}" maps to an empty command`);
     }
   }
@@ -71,7 +77,7 @@ export function resolveVerifyPlan({ verify, commands }) {
 }
 
 export function passLineFor({ key, runId, exitCode }) {
-  const exit = exitCode === null || exitCode === undefined ? "null" : String(exitCode);
+  const exit = exitCode === null || exitCode === undefined ? 'null' : String(exitCode);
   return `- pass ${key} ${runId} exit=${exit}`;
 }
 
@@ -84,29 +90,34 @@ function clipOutput(text, maxChars) {
  * Run one command (shell string) in projectRoot with a wall-clock timeout.
  * @returns {Promise<{key: string, command: string, exitCode: number|null, timedOut: boolean, durationMs: number, output: string}>}
  */
-export function runVerifyCommand({ key, command, projectRoot, timeoutMs = DEFAULT_VERIFY_TIMEOUT_MS }) {
+export function runVerifyCommand({
+  key,
+  command,
+  projectRoot,
+  timeoutMs = DEFAULT_VERIFY_TIMEOUT_MS,
+}) {
   return new Promise((resolve) => {
     const startedAt = Date.now();
-    let output = "";
+    let output = '';
     let timedOut = false;
     let settled = false;
     const child = spawn(command, {
       shell: true,
       cwd: projectRoot,
       env: process.env,
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
     const capture = (chunk) => {
-      output += chunk.toString("utf8");
+      output += chunk.toString('utf8');
     };
-    child.stdout.on("data", capture);
-    child.stderr.on("data", capture);
+    child.stdout.on('data', capture);
+    child.stderr.on('data', capture);
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGTERM");
+      child.kill('SIGTERM');
       setTimeout(() => {
         try {
-          child.kill("SIGKILL");
+          child.kill('SIGKILL');
         } catch {
           // already gone
         }
@@ -125,8 +136,8 @@ export function runVerifyCommand({ key, command, projectRoot, timeoutMs = DEFAUL
         output: clipOutput(output, MAX_OUTPUT_CHARS),
       });
     };
-    child.on("close", (code) => finish(timedOut ? null : code));
-    child.on("error", (err) => {
+    child.on('close', (code) => finish(timedOut ? null : code));
+    child.on('error', (err) => {
       output += `\n[spawn error] ${err instanceof Error ? err.message : String(err)}`;
       finish(null);
     });
@@ -137,14 +148,34 @@ export function runVerifyCommand({ key, command, projectRoot, timeoutMs = DEFAUL
  * Run every resolved verify key and attach direct pass-line data.
  * @returns {Promise<{results: Array<{key, command, exitCode, timedOut, durationMs, output, passLine}>}>}
  */
-export async function runVerifyCommands({ keys, commands, projectRoot, planText, runId, timeoutMs }) {
-  const map = commands && typeof commands === "object" && !Array.isArray(commands) ? commands : {};
+export async function runVerifyCommands({
+  keys,
+  commands,
+  projectRoot,
+  planText,
+  runId,
+  timeoutMs,
+}) {
+  const map = commands && typeof commands === 'object' && !Array.isArray(commands) ? commands : {};
   const results = [];
   for (const key of keys) {
-    const command = typeof map[key] === "string" ? map[key] : "";
-    const result = command.trim() === ""
-      ? { key, command, exitCode: null, timedOut: false, durationMs: 0, output: `[verify-runner] no non-empty command mapped to "${key}"` }
-      : await runVerifyCommand({ key, command, projectRoot, ...(timeoutMs !== undefined ? { timeoutMs } : {}) });
+    const command = typeof map[key] === 'string' ? map[key] : '';
+    const result =
+      command.trim() === ''
+        ? {
+            key,
+            command,
+            exitCode: null,
+            timedOut: false,
+            durationMs: 0,
+            output: `[verify-runner] no non-empty command mapped to "${key}"`,
+          }
+        : await runVerifyCommand({
+            key,
+            command,
+            projectRoot,
+            ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+          });
     results.push({ ...result, passLine: passLineFor({ key, runId, exitCode: result.exitCode }) });
   }
   return { results };

@@ -9,11 +9,11 @@
  * Windows-native tools (PowerShell, taskkill) regardless of the terminal.
  */
 
-import { execSync, execFileSync } from "node:child_process";
+import { execSync, execFileSync } from 'node:child_process';
 
-export const IS_WIN32 = process.platform === "win32";
-export const IS_MACOS = process.platform === "darwin";
-export const IS_LINUX = process.platform === "linux";
+export const IS_WIN32 = process.platform === 'win32';
+export const IS_MACOS = process.platform === 'darwin';
+export const IS_LINUX = process.platform === 'linux';
 
 /**
  * Execute a shell command, returning trimmed stdout or "" on failure.
@@ -21,9 +21,9 @@ export const IS_LINUX = process.platform === "linux";
  */
 export function safeExec(cmd, opts = {}) {
   try {
-    return execSync(cmd, { encoding: "utf8", timeout: 8_000, windowsHide: true, ...opts }).trim();
+    return execSync(cmd, { encoding: 'utf8', timeout: 8_000, windowsHide: true, ...opts }).trim();
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -38,16 +38,16 @@ export function safeExec(cmd, opts = {}) {
 export function powershell(script, timeout = 15_000) {
   try {
     return execFileSync(
-      "powershell",
-      ["-NoProfile", "-NonInteractive", "-Command", script],
+      'powershell',
+      ['-NoProfile', '-NonInteractive', '-Command', script],
       // windowsHide: suppress the console window that powershell.exe otherwise
       // pops on every call. getAllProcesses() invokes this on every run-list /
       // orphan-reap / reconcile path, so without it the test suite (and real
       // mission runs) flash a window per process enumeration.
-      { encoding: "utf8", timeout, windowsHide: true },
+      { encoding: 'utf8', timeout, windowsHide: true },
     ).trim();
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -77,9 +77,9 @@ export function getAllProcesses() {
 }
 
 function _getProcessesUnix() {
-  const raw = safeExec("ps -eo pid,ppid,pgid,rss,command");
+  const raw = safeExec('ps -eo pid,ppid,pgid,rss,command');
   if (!raw) return [];
-  const lines = raw.split("\n").slice(1);
+  const lines = raw.split('\n').slice(1);
   const result = [];
   for (const line of lines) {
     const trimmed = line.trim();
@@ -89,7 +89,7 @@ function _getProcessesUnix() {
     const ppid = parseInt(parts[1], 10);
     const pgid = parseInt(parts[2], 10);
     const rss = parseInt(parts[3], 10);
-    const cmd = parts.slice(4).join(" ");
+    const cmd = parts.slice(4).join(' ');
     if (isNaN(pid)) continue;
     result.push({ pid, ppid, pgid, rss_kb: rss, name: cmd.slice(0, 60), cmd });
   }
@@ -100,17 +100,23 @@ function _getProcessesWindows() {
   // Use an unambiguous multi-char separator. PowerShell single quotes are
   // literal (backtick escapes do NOT work inside them), so a real tab via '`t'
   // would emit the literal backtick-t instead of a tab and break parsing.
-  const SEP = "~#~";
+  const SEP = '~#~';
   const raw = powershell(
-    "Get-CimInstance Win32_Process | " +
-    "ForEach-Object { " +
-    "  $cl = if ($_.CommandLine) { $_.CommandLine } else { $_.Name }; " +
-    "  Write-Output ($_.ProcessId.ToString() + '" + SEP + "' + $_.ParentProcessId.ToString() + '" + SEP + "' + $_.WorkingSetSize.ToString() + '" + SEP + "' + $cl) " +
-    "}"
+    'Get-CimInstance Win32_Process | ' +
+      'ForEach-Object { ' +
+      '  $cl = if ($_.CommandLine) { $_.CommandLine } else { $_.Name }; ' +
+      "  Write-Output ($_.ProcessId.ToString() + '" +
+      SEP +
+      "' + $_.ParentProcessId.ToString() + '" +
+      SEP +
+      "' + $_.WorkingSetSize.ToString() + '" +
+      SEP +
+      "' + $cl) " +
+      '}',
   );
   if (!raw) return [];
   const result = [];
-  for (const line of raw.split("\n")) {
+  for (const line of raw.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const parts = trimmed.split(SEP);
@@ -118,7 +124,7 @@ function _getProcessesWindows() {
     const pid = parseInt(parts[0], 10);
     const ppid = parseInt(parts[1], 10);
     const rssBytes = parseInt(parts[2], 10) || 0;
-    const cmd = parts.slice(3).join("\t") || "";
+    const cmd = parts.slice(3).join('\t') || '';
     if (isNaN(pid)) continue;
     result.push({
       pid,
@@ -145,12 +151,12 @@ export function killPid(pid, force = false) {
   try {
     if (IS_WIN32) {
       execSync(`taskkill /PID ${pid} /T /F`, {
-        stdio: "ignore",
+        stdio: 'ignore',
         timeout: 5_000,
         windowsHide: true,
       });
     } else {
-      process.kill(pid, force ? "SIGKILL" : "SIGTERM");
+      process.kill(pid, force ? 'SIGKILL' : 'SIGTERM');
     }
     return true;
   } catch {
@@ -181,12 +187,12 @@ export function killProcessTree(rootPid) {
   try {
     if (IS_WIN32) {
       execSync(`taskkill /PID ${rootPid} /T /F`, {
-        stdio: "ignore",
+        stdio: 'ignore',
         timeout: 5_000,
         windowsHide: true,
       });
     } else {
-      process.kill(-rootPid, "SIGKILL");
+      process.kill(-rootPid, 'SIGKILL');
     }
   } catch {}
 }

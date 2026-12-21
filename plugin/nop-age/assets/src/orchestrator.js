@@ -19,17 +19,17 @@
  * spawner.mjs — that is the M2 bundling boundary.
  */
 
-import { existsSync, readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from "node:fs";
-import { resolve, dirname, relative, isAbsolute } from "node:path";
-import { fileURLToPath } from "node:url";
-import { resolveConfig, inferModuleName } from "./config.js";
-import { createRunner, resetMockState } from "./runner.js";
-import { FlowEngine, stripAnsiControl } from "./engine.js";
-import { createMissionDriverFlow, loadSubFlow, createExpressionFunctions } from "./flow-loader.js";
-import { resolveTemplateVars } from "./expression.mjs";
-import { runPostmortem } from "./postmortem.mjs";
-import { loadDotenv } from "./env-loader.js";
-import { EXIT_MAP } from "./exit-map.js";
+import { existsSync, readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
+import { resolve, dirname, relative, isAbsolute } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resolveConfig, inferModuleName } from './config.js';
+import { createRunner, resetMockState } from './runner.js';
+import { FlowEngine, stripAnsiControl } from './engine.js';
+import { createMissionDriverFlow, loadSubFlow, createExpressionFunctions } from './flow-loader.js';
+import { resolveTemplateVars } from './expression.mjs';
+import { runPostmortem } from './postmortem.mjs';
+import { loadDotenv } from './env-loader.js';
+import { EXIT_MAP } from './exit-map.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -91,12 +91,12 @@ function resolveProjectRoot(opts) {
 function resolveMissionsDir(opts, projectRoot) {
   return opts.missionsDir
     ? resolve(projectRoot, opts.missionsDir)
-    : resolve(projectRoot, "missions");
+    : resolve(projectRoot, 'missions');
 }
 
 function getTopSteps() {
-  const flowFile = resolve(__dirname, "..", "flows", "mission-driver.json");
-  const flow = JSON.parse(readFileSync(flowFile, "utf8"));
+  const flowFile = resolve(__dirname, '..', 'flows', 'mission-driver.json');
+  const flow = JSON.parse(readFileSync(flowFile, 'utf8'));
   return Object.keys(flow.steps || {});
 }
 
@@ -112,9 +112,9 @@ export { resolveProjectRoot, resolveMissionsDir, getTopSteps };
  */
 function readMemoryIndex(file) {
   try {
-    return readFileSync(file, "utf8");
+    return readFileSync(file, 'utf8');
   } catch {
-    return "";
+    return '';
   }
 }
 
@@ -145,15 +145,18 @@ function readMemoryIndex(file) {
  */
 export function validateDraftDesc(desc, minLen) {
   const threshold = Number.isFinite(+minLen) && +minLen > 0 ? +minLen : 4;
-  const trimmed = String(desc ?? "").trim();
+  const trimmed = String(desc ?? '').trim();
   if (trimmed.length === 0) {
-    return { ok: false, reason: "description is empty" };
+    return { ok: false, reason: 'description is empty' };
   }
   if (/^(test|asdf|foo|bar|todo|xxx|none|null|n\/a)$/i.test(trimmed)) {
     return { ok: false, reason: `description looks like a placeholder ("${trimmed}")` };
   }
   if (trimmed.length < threshold) {
-    return { ok: false, reason: `description too short (${trimmed.length} chars); need at least a phrase describing the mission goal` };
+    return {
+      ok: false,
+      reason: `description too short (${trimmed.length} chars); need at least a phrase describing the mission goal`,
+    };
   }
   return { ok: true };
 }
@@ -165,7 +168,7 @@ export function validateDraftDesc(desc, minLen) {
  * produce a file — stage 2 then runs in backward-compatible desc-only mode).
  */
 function extractBriefPath(resultText) {
-  if (typeof resultText !== "string") return null;
+  if (typeof resultText !== 'string') return null;
   // mdr-remediate-3 N1: strip ANSI BEFORE the marker match so log-colored brief
   // output (e.g. `\x1b[32m<BRIEF_FILE>...\x1b[0m`) does not defeat the strict
   // `[^<]+` value matcher. Mirrors the engine-layer discipline (memory L009).
@@ -193,12 +196,12 @@ function extractBriefPath(resultText) {
  * inside `<BRIEF_GATE>` (mirrors `extractBriefPath`'s contract).
  */
 export function extractBriefGate(resultText) {
-  if (typeof resultText !== "string") return { gate: null, reason: null };
+  if (typeof resultText !== 'string') return { gate: null, reason: null };
   // mdr-remediate-3 N1: strip ANSI BEFORE the marker match (see extractBriefPath).
   const clean = stripAnsiControl(resultText);
   const m = clean.match(/<BRIEF_GATE>\s*(pass|blocked)\s*<\/BRIEF_GATE>/i);
   const r = clean.match(/<BRIEF_GATE_REASON>\s*(.+?)\s*<\/BRIEF_GATE_REASON>/is);
-  return { gate: m ? m[1].toLowerCase() : null, reason: r ? (r[1].trim() || null) : null };
+  return { gate: m ? m[1].toLowerCase() : null, reason: r ? r[1].trim() || null : null };
 }
 
 /**
@@ -218,15 +221,15 @@ export function extractBriefGate(resultText) {
 export function parseDraftArtifact(resultText, missionsDir) {
   const out = { missionName: null, roadmapPath: null, missionFile: null };
   // 1. <MISSION_FILE> tag
-  if (typeof resultText === "string") {
+  if (typeof resultText === 'string') {
     // mdr-remediate-3 N1: strip ANSI BEFORE the marker match (see extractBriefPath).
     const clean = stripAnsiControl(resultText);
     const m = clean.match(/<MISSION_FILE>\s*([^\s<]+)\s*<\/MISSION_FILE>/i);
     if (m && m[1]) {
       const file = m[1].trim();
       try {
-        const mission = JSON.parse(readFileSync(file, "utf8"));
-        if (mission && typeof mission === "object") {
+        const mission = JSON.parse(readFileSync(file, 'utf8'));
+        if (mission && typeof mission === 'object') {
           out.missionFile = file;
           out.missionName = mission.name || basenameNoExt(file);
           out.roadmapPath = mission.roadmapPath || null;
@@ -239,11 +242,11 @@ export function parseDraftArtifact(resultText, missionsDir) {
           // from a sub-module is a legitimate use case (design §4.3.4).
           if (missionsDir) {
             const rel = relative(resolve(missionsDir), resolve(dirname(file)));
-            if (rel.startsWith("..") || isAbsolute(rel)) {
+            if (rel.startsWith('..') || isAbsolute(rel)) {
               process.stderr.write(
                 `[WARN] mission.json landed outside expected missionsDir: ` +
-                `got ${file}, expected under ${resolve(missionsDir)}. ` +
-                `This usually means projectRoot / cwd mismatch.\n`,
+                  `got ${file}, expected under ${resolve(missionsDir)}. ` +
+                  `This usually means projectRoot / cwd mismatch.\n`,
               );
             }
           }
@@ -258,11 +261,15 @@ export function parseDraftArtifact(resultText, missionsDir) {
   try {
     if (existsSync(missionsDir)) {
       const cands = readdirSync(missionsDir)
-        .filter((f) => f.endsWith(".json"))
+        .filter((f) => f.endsWith('.json'))
         .map((f) => {
           const full = resolve(missionsDir, f);
           let st;
-          try { st = statSync(full); } catch { st = { mtimeMs: 0, isDirectory: () => false }; }
+          try {
+            st = statSync(full);
+          } catch {
+            st = { mtimeMs: 0, isDirectory: () => false };
+          }
           return { f, full, mtimeMs: st.mtimeMs, isDir: st.isDirectory ? st.isDirectory() : false };
         })
         .filter((c) => !c.isDir);
@@ -270,11 +277,13 @@ export function parseDraftArtifact(resultText, missionsDir) {
       const withRoadmap = [];
       for (const c of cands) {
         try {
-          const mission = JSON.parse(readFileSync(c.full, "utf8"));
-          if (mission && typeof mission === "object" && mission.roadmapPath) {
+          const mission = JSON.parse(readFileSync(c.full, 'utf8'));
+          if (mission && typeof mission === 'object' && mission.roadmapPath) {
             withRoadmap.push({ ...c, mission });
           }
-        } catch { /* skip */ }
+        } catch {
+          /* skip */
+        }
       }
       if (withRoadmap.length > 0) {
         withRoadmap.sort((a, b) => b.mtimeMs - a.mtimeMs);
@@ -292,9 +301,9 @@ export function parseDraftArtifact(resultText, missionsDir) {
 
 /** Basename without extension (small helper, avoids a path import churn). */
 function basenameNoExt(p) {
-  const norm = String(p).replace(/\\/g, "/");
-  const base = norm.slice(norm.lastIndexOf("/") + 1);
-  const dot = base.lastIndexOf(".");
+  const norm = String(p).replace(/\\/g, '/');
+  const base = norm.slice(norm.lastIndexOf('/') + 1);
+  const dot = base.lastIndexOf('.');
   return dot > 0 ? base.slice(0, dot) : base;
 }
 
@@ -302,9 +311,8 @@ async function cmdDraftMission(desc, opts) {
   const projectRoot = resolveProjectRoot(opts);
   loadDotenv(projectRoot);
   const dryRun = opts.dryRun === true;
-  const pure = opts.pure === true
-    || process.env.OPENCODE_PURE === "1"
-    || process.env.OPENCODE_PURE === "true";
+  const pure =
+    opts.pure === true || process.env.OPENCODE_PURE === '1' || process.env.OPENCODE_PURE === 'true';
   const config = {
     projectRoot,
     missionsDir: resolveMissionsDir(opts, projectRoot),
@@ -333,8 +341,10 @@ async function cmdDraftMission(desc, opts) {
   // REQUIRED_FIELDS), mirroring monitor.js handleGetBaseConfig's pattern.
   let baseConfig = {};
   try {
-    baseConfig = JSON.parse(readFileSync(resolve(resolved.missionsDir, "base.json"), "utf8"));
-  } catch { baseConfig = {}; }
+    baseConfig = JSON.parse(readFileSync(resolve(resolved.missionsDir, 'base.json'), 'utf8'));
+  } catch {
+    baseConfig = {};
+  }
 
   // mdr-remediate-3 A1: stateFile + writeDraftState must be declared BEFORE
   // validateDraftDesc so the WI1 reject branch below can record a terminal
@@ -342,12 +352,16 @@ async function cmdDraftMission(desc, opts) {
   // Earlier the closure lived after the reject branch, so referencing it
   // there would have thrown a TDZ ReferenceError. Definition order is the
   // only change; semantics at all existing call sites are unchanged.
-  const stateFile = resolved.runDir ? resolve(resolved.runDir, "draft-state.json") : null;
+  const stateFile = resolved.runDir ? resolve(resolved.runDir, 'draft-state.json') : null;
   const writeDraftState = (patch) => {
     if (!stateFile) return;
     try {
       let prev = {};
-      try { prev = JSON.parse(readFileSync(stateFile, "utf8")) || {}; } catch { prev = {}; }
+      try {
+        prev = JSON.parse(readFileSync(stateFile, 'utf8')) || {};
+      } catch {
+        prev = {};
+      }
       writeFileSync(stateFile, JSON.stringify({ ...prev, ...patch }, null, 2));
     } catch {
       // best-effort: never interrupt the agent's main flow
@@ -357,7 +371,9 @@ async function cmdDraftMission(desc, opts) {
   const v = validateDraftDesc(desc, baseConfig?.draft?.minDescLength);
   if (!v.ok) {
     console.error(`[DRAFT VALIDATION] ${v.reason}`);
-    console.error(`Hint: draft 需要一句描述目标的话；示例：draft '为 mission-driver 增加 audit 计数'`);
+    console.error(
+      `Hint: draft 需要一句描述目标的话；示例：draft '为 mission-driver 增加 audit 计数'`,
+    );
     // mdr-remediate-3 A1: terminal state write for the draft-job UI. Without
     // this, startDraftJob's initial `status: "running"` would persist forever
     // (child stderr is `stdio: "ignore"`-discarded by the parent, and
@@ -367,8 +383,8 @@ async function cmdDraftMission(desc, opts) {
     // The merge semantics preserve `desc` written by startDraftJob.
     if (opts.draftJobDir) {
       writeDraftState({
-        status: "failed",
-        phase: "rejected",
+        status: 'failed',
+        phase: 'rejected',
         endedAt: new Date().toISOString(),
         error: v.reason,
       });
@@ -385,10 +401,10 @@ async function cmdDraftMission(desc, opts) {
   // abort the agent.
   if (opts.draftJobDir) {
     writeDraftState({
-      status: "running",
+      status: 'running',
       startedAt: new Date().toISOString(),
       desc,
-      phase: resolved.skipBrief ? "draft" : "brief",
+      phase: resolved.skipBrief ? 'draft' : 'brief',
       flowHint: resolved.flowHint,
       targetFile: resolved.targetFile,
     });
@@ -408,36 +424,36 @@ async function cmdDraftMission(desc, opts) {
   // Generate a scope-gate brief first; skip entirely when skipBrief collapses
   // to the legacy single-stage draft (backward compatible with mdo-2).
   if (!skipBrief) {
-    const briefPromptFile = resolve(__dirname, "..", "prompts", "mission-brief.md");
-    const rawBriefPrompt = readFileSync(briefPromptFile, "utf8");
+    const briefPromptFile = resolve(__dirname, '..', 'prompts', 'mission-brief.md');
+    const rawBriefPrompt = readFileSync(briefPromptFile, 'utf8');
     const briefPrompt = resolveTemplateVars(rawBriefPrompt, {
       missionsDir: resolved.missionsDir,
       projectRoot: resolved.projectRoot,
-      backlogDir: resolve(resolved.projectRoot, "docs/backlog"),
-      flowHint: resolved.flowHint || "",
-      targetFile: resolved.targetFile || "",
+      backlogDir: resolve(resolved.projectRoot, 'docs/backlog'),
+      flowHint: resolved.flowHint || '',
+      targetFile: resolved.targetFile || '',
     });
     let briefResult;
     try {
       briefResult = await runner.runAgent(
-        "mission-brief",
+        'mission-brief',
         `${briefPrompt}\n\n## User Goal\n\n${desc}\n\nProject root: ${resolved.projectRoot}`,
-        "",
-        null
+        '',
+        null,
       );
     } catch (err) {
       if (opts.draftJobDir) {
         writeDraftState({
-          status: "failed",
+          status: 'failed',
           endedAt: new Date().toISOString(),
-          phase: "brief",
+          phase: 'brief',
           error: err && err.message ? err.message : String(err),
         });
       }
       await runner.close();
       throw err;
     }
-    console.log("\n" + (briefResult.text || "(no brief output)"));
+    console.log('\n' + (briefResult.text || '(no brief output)'));
     briefPath = extractBriefPath(briefResult.text);
     // WI2: parenthesised destructuring (NOT `const`) — assigns to the outer
     // `gate` / `reason` so the gate branch below can read them.
@@ -446,7 +462,7 @@ async function cmdDraftMission(desc, opts) {
       // briefGate / briefGateReason are written for ALL gate values (pass /
       // blocked / null). null is explicit — distinguishes "Stage 1 ran but AI
       // emitted no marker" from "Stage 1 was skipped / never reached".
-      writeDraftState({ phase: "brief_done", briefPath, briefGate: gate, briefGateReason: reason });
+      writeDraftState({ phase: 'brief_done', briefPath, briefGate: gate, briefGateReason: reason });
     }
   }
 
@@ -458,11 +474,13 @@ async function cmdDraftMission(desc, opts) {
   // through to Stage 2 (backward-compatible, design §5.3). `process.exitCode`
   // is deliberately NOT set — gate-blocked is a normal workflow outcome, not an
   // error (WI1's validateDraftDesc failure path uses exitCode 1 for contrast).
-  if (gate === "blocked") {
-    console.log(`\n[BRIEF GATE] blocked: ${reason || "(no reason)"}`);
-    console.log(`Brief written to ${briefPath || "(unknown)"}. Resolve the open questions there, then re-run draft.`);
+  if (gate === 'blocked') {
+    console.log(`\n[BRIEF GATE] blocked: ${reason || '(no reason)'}`);
+    console.log(
+      `Brief written to ${briefPath || '(unknown)'}. Resolve the open questions there, then re-run draft.`,
+    );
     if (opts.draftJobDir) {
-      writeDraftState({ status: "blocked", endedAt: new Date().toISOString() });
+      writeDraftState({ status: 'blocked', endedAt: new Date().toISOString() });
     }
     await runner.close();
     return;
@@ -470,32 +488,32 @@ async function cmdDraftMission(desc, opts) {
 
   // ── Stage 2: draft (roadmap + mission.json) ──────────────────────────────
   if (opts.draftJobDir) {
-    writeDraftState({ phase: "draft" });
+    writeDraftState({ phase: 'draft' });
   }
-  const promptFile = resolve(__dirname, "..", "prompts", "mission-draft.md");
-  const rawPrompt = readFileSync(promptFile, "utf8");
+  const promptFile = resolve(__dirname, '..', 'prompts', 'mission-draft.md');
+  const rawPrompt = readFileSync(promptFile, 'utf8');
   const prompt = resolveTemplateVars(rawPrompt, {
     missionsDir: resolved.missionsDir,
     projectRoot: resolved.projectRoot,
-    backlogDir: resolve(resolved.projectRoot, "docs/backlog"),
-    briefPath: briefPath || "",
-    flowHint: resolved.flowHint || "",
+    backlogDir: resolve(resolved.projectRoot, 'docs/backlog'),
+    briefPath: briefPath || '',
+    flowHint: resolved.flowHint || '',
   });
 
   let result;
   try {
     result = await runner.runAgent(
-      "draft-mission",
+      'draft-mission',
       `${prompt}\n\n## User Request\n\nGenerate a mission.json for: ${desc}\n\nProject root: ${resolved.projectRoot}`,
-      "",
-      null
+      '',
+      null,
     );
   } catch (err) {
     if (opts.draftJobDir) {
       writeDraftState({
-        status: "failed",
+        status: 'failed',
         endedAt: new Date().toISOString(),
-        phase: "draft",
+        phase: 'draft',
         error: err && err.message ? err.message : String(err),
       });
     }
@@ -503,14 +521,14 @@ async function cmdDraftMission(desc, opts) {
     throw err;
   }
 
-  console.log("\n" + (result.text || "(no output)"));
+  console.log('\n' + (result.text || '(no output)'));
 
   if (opts.draftJobDir) {
     const artifact = parseDraftArtifact(result.text, resolved.missionsDir);
     writeDraftState({
-      status: "completed",
+      status: 'completed',
       endedAt: new Date().toISOString(),
-      phase: "completed",
+      phase: 'completed',
       briefPath,
       missionName: artifact.missionName,
       roadmapPath: artifact.roadmapPath,
@@ -585,19 +603,20 @@ export async function orchestrateRun({ config, executor }) {
   // keep getting a runDir. Recursive mkdir on an existing dir (monitor
   // handleStartRun pre-creates and passes --run-dir) is a no-op.
   if (config.runDir) {
-    try { mkdirSync(config.runDir, { recursive: true }); } catch {}
+    try {
+      mkdirSync(config.runDir, { recursive: true });
+    } catch {}
   }
   const g = config.mission;
   const flow = createMissionDriverFlow({
     flowName: g.flowName,
-    projectFlowsDir: resolve(config.missionsDir, "flows"),
+    projectFlowsDir: resolve(config.missionsDir, 'flows'),
     // mdr-fix-2: mission-level promptsDir wins, then shared missions/prompts/,
     // then built-in TOOL_ROOT/prompts/ (loadPrompt fallback). filter(Boolean)
     // drops the empty string when missionPromptsDir is unset.
-    projectPromptDirs: [
-      config.missionPromptsDir,
-      resolve(config.missionsDir, "prompts"),
-    ].filter(Boolean),
+    projectPromptDirs: [config.missionPromptsDir, resolve(config.missionsDir, 'prompts')].filter(
+      Boolean,
+    ),
   });
   const delegates = {
     config,
@@ -608,36 +627,46 @@ export async function orchestrateRun({ config, executor }) {
       missionsDir: config.missionsDir,
       roadmapPath: g.roadmapPath,
       plansDir: g.plansDir,
-      planGuide: g.planGuide || g.plansDir + "/00-plan-authoring-and-execution-guide.md",
-      auditsDir: g.auditsDir || "audits",
-      contextDir: g.contextDir || "",
+      planGuide: g.planGuide || g.plansDir + '/00-plan-authoring-and-execution-guide.md',
+      auditsDir: g.auditsDir || 'audits',
+      contextDir: g.contextDir || '',
       moduleContextFile: (() => {
-        const p = resolve(config.projectRoot, g.moduleDir || "", "CONTEXT.md");
+        const p = resolve(config.projectRoot, g.moduleDir || '', 'CONTEXT.md');
         return existsSync(p) ? p : `${p} (不存在)`;
       })(),
-      moduleDir: g.moduleDir || "",
+      moduleDir: g.moduleDir || '',
       testCmd: g.commands.test,
-      buildCmd: g.commands.build || "",
-      lintCmd: g.commands.lint || "",
-      typecheckCmd: g.commands.typecheck || "",
-      checkCmd: g.commands.check || "",
-      commitFormat: g.commitFormat || "",
-      multiAuditPrompt: g.prompts?.multiAudit || "",
-      openAuditPrompt: g.prompts?.openAudit || "",
+      buildCmd: g.commands.build || '',
+      lintCmd: g.commands.lint || '',
+      typecheckCmd: g.commands.typecheck || '',
+      checkCmd: g.commands.check || '',
+      commitFormat: g.commitFormat || '',
+      multiAuditPrompt: g.prompts?.multiAudit || '',
+      openAuditPrompt: g.prompts?.openAudit || '',
+      // F3 (postmortem 2026-09-01): both deep-audit prompt slots empty means
+      // DEEP_AUDIT is a silent no-op (both children skip via their `when`
+      // gates in 0 ms) while auditRound still increments — surface it loudly
+      // at run start instead of discovering it in the postmortem.
+      ...(!g.prompts?.multiAudit && !g.prompts?.openAudit
+        ? (console.warn(
+            `[WARN] mission '${config.missionName}': prompts.multiAudit and prompts.openAudit are both empty — DEEP_AUDIT will be a silent no-op (maxAuditRounds budget consumed with zero audit work). Add project-level audit prompt paths to the mission config to enable deep audits.`,
+          ),
+          {})
+        : {}),
       sourcePaths: g.sourcePaths
-        ? (Array.isArray(g.sourcePaths) ? g.sourcePaths.join("\n") : String(g.sourcePaths))
-        : "",
+        ? Array.isArray(g.sourcePaths)
+          ? g.sourcePaths.join('\n')
+          : String(g.sourcePaths)
+        : '',
       TIMESTAMP: config.timestamp,
-      runDir: config.runDir || "",
-      selfMemoryIndex: readMemoryIndex(
-        resolve(__dirname, "..", "memory", "_index.md")
-      ),
+      runDir: config.runDir || '',
+      selfMemoryIndex: readMemoryIndex(resolve(__dirname, '..', 'memory', '_index.md')),
       moduleMemoryIndex: (() => {
-          const md = g.moduleDir || "";
-          if (/^tools[\/\\]/.test(md)) return ""; // selfMemoryIndex already covers tool modules
-          const mn = inferModuleName(md, config.missionName) || "";
-          return readMemoryIndex(resolve(config.projectRoot, "docs", "memory", mn, "_index.md"));
-        })(),
+        const md = g.moduleDir || '';
+        if (/^tools[\/\\]/.test(md)) return ''; // selfMemoryIndex already covers tool modules
+        const mn = inferModuleName(md, config.missionName) || '';
+        return readMemoryIndex(resolve(config.projectRoot, 'docs', 'memory', mn, '_index.md'));
+      })(),
     },
     executor,
     logFile: config.logFile,
@@ -647,8 +676,10 @@ export async function orchestrateRun({ config, executor }) {
   if (config.entryStep) {
     const step = flow.steps[config.entryStep];
     if (!step) {
-      console.error(`ERROR: step "${config.entryStep}" not found in flow. Use list-steps to see available steps.`);
-      console.error("Available top-level steps:");
+      console.error(
+        `ERROR: step "${config.entryStep}" not found in flow. Use list-steps to see available steps.`,
+      );
+      console.error('Available top-level steps:');
       for (const s of getTopSteps()) console.error(`  ${s}`);
       return { exitCode: 1 };
     }
@@ -660,8 +691,10 @@ export async function orchestrateRun({ config, executor }) {
   } else if (config.fromStep) {
     const step = flow.steps[config.fromStep];
     if (!step) {
-      console.error(`ERROR: step "${config.fromStep}" not found in flow. Use list-steps to see available steps.`);
-      console.error("Available top-level steps:");
+      console.error(
+        `ERROR: step "${config.fromStep}" not found in flow. Use list-steps to see available steps.`,
+      );
+      console.error('Available top-level steps:');
       for (const s of getTopSteps()) console.error(`  ${s}`);
       return { exitCode: 1 };
     }

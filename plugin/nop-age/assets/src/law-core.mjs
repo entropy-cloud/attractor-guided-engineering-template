@@ -23,19 +23,32 @@
 //     observation on mismatch without denying — the deny routing rides the
 //     Q4 single-writer adjudication (02 §4.5) deferred to M3.
 
-import { createHash } from "node:crypto";
-import { validatePlanFrontmatter } from "./ledger-frontmatter.mjs";
-import { scanPlanLedger, scanRoadmapLedger } from "./ledger-sections.mjs";
-import { readPlanStatus } from "./ledger-dualread.mjs";
+import { createHash } from 'node:crypto';
+import { validatePlanFrontmatter } from './ledger-frontmatter.mjs';
+import { scanPlanLedger, scanRoadmapLedger } from './ledger-sections.mjs';
+import { readPlanStatus } from './ledger-dualread.mjs';
 
 export const PROPOSED_ACTION_TYPES = [
-  "write", "edit", "str_replace_editor", "claim", "dispatch", "terminal-claim",
+  'write',
+  'edit',
+  'str_replace_editor',
+  'claim',
+  'dispatch',
+  'terminal-claim',
 ];
 
-export const ACTOR_ROLES = ["human", "drafter", "reviewer", "auditor", "supervisor", "engine", "executor"];
+export const ACTOR_ROLES = [
+  'human',
+  'drafter',
+  'reviewer',
+  'auditor',
+  'supervisor',
+  'engine',
+  'executor',
+];
 
 export function sha256Text(text) {
-  return createHash("sha256").update(String(text), "utf8").digest("hex");
+  return createHash('sha256').update(String(text), 'utf8').digest('hex');
 }
 
 // ── proposedAction contract (02 §2) ─────────────────────────────────────────
@@ -46,41 +59,47 @@ export function sha256Text(text) {
  *   Never throws — invalid input is a decidable malformed fact (deny, not crash).
  */
 export function parseProposedAction(input) {
-  if (input === null || typeof input !== "object" || Array.isArray(input)) {
-    return { ok: false, error: "proposedAction must be a plain object" };
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    return { ok: false, error: 'proposedAction must be a plain object' };
   }
   const { type, path, proposedContent, baseHash, actor } = input;
-  if (typeof type !== "string" || !PROPOSED_ACTION_TYPES.includes(type)) {
+  if (typeof type !== 'string' || !PROPOSED_ACTION_TYPES.includes(type)) {
     return {
       ok: false,
-      error: `unknown proposedAction.type ${JSON.stringify(type)} — must be one of: ${PROPOSED_ACTION_TYPES.join(" | ")}`,
+      error: `unknown proposedAction.type ${JSON.stringify(type)} — must be one of: ${PROPOSED_ACTION_TYPES.join(' | ')}`,
     };
   }
-  if (typeof path !== "string" || path.trim() === "") {
-    return { ok: false, error: "proposedAction.path must be a non-empty string" };
+  if (typeof path !== 'string' || path.trim() === '') {
+    return { ok: false, error: 'proposedAction.path must be a non-empty string' };
   }
-  if (typeof proposedContent !== "string") {
-    return { ok: false, error: "proposedAction.proposedContent must be a string" };
+  if (typeof proposedContent !== 'string') {
+    return { ok: false, error: 'proposedAction.proposedContent must be a string' };
   }
-  if (baseHash !== undefined && (typeof baseHash !== "string" || !/^[0-9a-f]{64}$/.test(baseHash))) {
-    return { ok: false, error: "proposedAction.baseHash must be a sha256 hex string when present" };
+  if (
+    baseHash !== undefined &&
+    (typeof baseHash !== 'string' || !/^[0-9a-f]{64}$/.test(baseHash))
+  ) {
+    return { ok: false, error: 'proposedAction.baseHash must be a sha256 hex string when present' };
   }
   let actorOut;
   if (actor !== undefined) {
-    if (actor === null || typeof actor !== "object" || Array.isArray(actor)) {
-      return { ok: false, error: "proposedAction.actor must be { id?, role? } when present" };
+    if (actor === null || typeof actor !== 'object' || Array.isArray(actor)) {
+      return { ok: false, error: 'proposedAction.actor must be { id?, role? } when present' };
     }
-    if (actor.id !== undefined && (typeof actor.id !== "string" || actor.id === "")) {
-      return { ok: false, error: "proposedAction.actor.id must be a non-empty string when present" };
+    if (actor.id !== undefined && (typeof actor.id !== 'string' || actor.id === '')) {
+      return {
+        ok: false,
+        error: 'proposedAction.actor.id must be a non-empty string when present',
+      };
     }
     if (actor.role !== undefined && !ACTOR_ROLES.includes(actor.role)) {
       return {
         ok: false,
-        error: `proposedAction.actor.role ${JSON.stringify(actor.role)} is not one of: ${ACTOR_ROLES.join(" | ")}`,
+        error: `proposedAction.actor.role ${JSON.stringify(actor.role)} is not one of: ${ACTOR_ROLES.join(' | ')}`,
       };
     }
     if (actor.id === undefined && actor.role === undefined) {
-      return { ok: false, error: "proposedAction.actor must carry id and/or role" };
+      return { ok: false, error: 'proposedAction.actor must carry id and/or role' };
     }
     actorOut = {
       ...(actor.id !== undefined ? { id: actor.id } : {}),
@@ -114,8 +133,8 @@ export function parseProposedAction(input) {
 const RULES = new Map();
 
 export function registerRule(id, fn, meta = {}) {
-  if (typeof id !== "string" || id === "") throw new Error("rule id must be a non-empty string");
-  if (typeof fn !== "function") throw new Error(`rule ${id} must be a function`);
+  if (typeof id !== 'string' || id === '') throw new Error('rule id must be a non-empty string');
+  if (typeof fn !== 'function') throw new Error(`rule ${id} must be a function`);
   if (RULES.has(id)) throw new Error(`rule ${id} is already registered`);
   RULES.set(id, { id, fn, structural: meta.structural === true });
 }
@@ -134,27 +153,27 @@ export function getRule(id) {
 
 // ── gate matching ───────────────────────────────────────────────────────────
 
-export const POLICY_PLACEHOLDERS = ["{{plansDir}}", "{{roadmapPath}}", "{{projectRoot}}"];
+export const POLICY_PLACEHOLDERS = ['{{plansDir}}', '{{roadmapPath}}', '{{projectRoot}}'];
 
 function globToRegExp(glob) {
-  let out = "";
+  let out = '';
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i];
-    if (c === "*") {
-      if (glob[i + 1] === "*") {
+    if (c === '*') {
+      if (glob[i + 1] === '*') {
         // `**/` matches zero or more path segments (a/**/*.md hits a/x.md);
         // a bare trailing `**` matches anything (including /).
-        if (glob[i + 2] === "/") {
-          out += "(?:[\\s\\S]*/)?";
+        if (glob[i + 2] === '/') {
+          out += '(?:[\\s\\S]*/)?';
           i += 2;
         } else {
-          out += "[\\s\\S]*";
+          out += '[\\s\\S]*';
           i++;
         }
       } else {
-        out += "[^/]*";
+        out += '[^/]*';
       }
-    } else if ("\\^$.|?+()[]{}".includes(c)) {
+    } else if ('\\^$.|?+()[]{}'.includes(c)) {
       out += `\\${c}`;
     } else {
       out += c;
@@ -164,7 +183,7 @@ function globToRegExp(glob) {
 }
 
 function toPosix(p) {
-  return String(p).split("\\").join("/");
+  return String(p).split('\\').join('/');
 }
 
 /**
@@ -177,18 +196,19 @@ function toPosix(p) {
  *     via notes at evaluate level).
  */
 export function matchGate(pattern, action, ctx = {}) {
-  if (typeof pattern !== "string" || pattern === "") return false;
-  if (pattern.startsWith("action:")) {
-    const t = pattern.slice("action:".length);
+  if (typeof pattern !== 'string' || pattern === '') return false;
+  if (pattern.startsWith('action:')) {
+    const t = pattern.slice('action:'.length);
     return PROPOSED_ACTION_TYPES.includes(t) && action.type === t;
   }
   let resolved = pattern;
   let unresolved = false;
   for (const ph of POLICY_PLACEHOLDERS) {
     if (!resolved.includes(ph)) continue;
-    const key = ph === "{{plansDir}}" ? "plansDir" : ph === "{{roadmapPath}}" ? "roadmapPath" : "projectRoot";
+    const key =
+      ph === '{{plansDir}}' ? 'plansDir' : ph === '{{roadmapPath}}' ? 'roadmapPath' : 'projectRoot';
     const val = ctx[key];
-    if (typeof val !== "string" || val === "") {
+    if (typeof val !== 'string' || val === '') {
       unresolved = true;
       continue;
     }
@@ -198,65 +218,36 @@ export function matchGate(pattern, action, ctx = {}) {
   return globToRegExp(toPosix(resolved)).test(toPosix(action.path));
 }
 
-// ── work-item composite label grammar + registration predicate (M2-WI21) ────
+// ── work-item ID grammar + registration predicate ──────────────────────────
 //
-// Composite-label grammar ruling (0815-3 Non-Goal hand-off, adjudicated here):
-// legal = `M<n>-WI<a>` single, or `M<n>-WI<a>+WI<b>+…` composite where the
-// FIRST token carries the milestone prefix and subsequent bare `WI<m>` tokens
-// inherit it; subsequent tokens that explicitly repeat an `M<n>-` prefix are
-// ACCEPTED as the equivalent expansion (corpus-divergence tolerance). Each
-// expanded `M<n>-WI<m>` pair must hit the scanRoadmapLedger registry at
-// exactly that milestone — a wrong-but-existing milestone number (e.g.
-// M3-WI21) misses the (milestone, id) pair and denies.
-
-const WI_FIRST_TOKEN_RE = /^M(\d+)-WI(\d+)$/;
-const WI_BARE_TOKEN_RE = /^WI(\d+)$/;
+// Simplified: work-item is any non-empty string ID (e.g. "WI21", "auth-refactor",
+// "M2-WI21", "123"). No format enforcement — just string matching against the
+// roadmap registry. Backward compatible with M<n>-WI<m> format.
 
 /**
- * Expand one work-item label into (milestone, id) pairs.
- * @returns {{ ok: true, items: Array<{ milestone: number, wi: string }> } |
- *           { ok: false, error: string }}
+ * Expand one work-item label into an array of IDs.
+ * Supports "+" separated multi-token labels (backward compatible with M<n>-WI<m>).
+ * For M<n>-WI<m> format, extracts the WI<m> part for matching against roadmap.
+ * @returns {{ ok: true, items: string[] } | { ok: false, error: string }}
  */
 export function expandWorkItemLabel(label) {
-  if (typeof label !== "string" || label.trim() === "") {
-    return { ok: false, error: "work-item label is empty — legal shapes are M<n>-WI<m> or M<n>-WI<a>+WI<b>+… (bare WI<m> tokens inherit the first token's milestone)" };
+  if (typeof label !== 'string' || label.trim() === '') {
+    return { ok: false, error: 'work-item label is empty' };
   }
-  const tokens = label.split("+");
+  const tokens = label.split('+');
   const items = [];
   for (let i = 0; i < tokens.length; i++) {
-    const tok = tokens[i];
-    if (tok === "") {
-      const where = i === 0 ? "leading" : i === tokens.length - 1 ? "trailing" : "consecutive";
+    const tok = tokens[i].trim();
+    if (tok === '') {
+      const where = i === 0 ? 'leading' : i === tokens.length - 1 ? 'trailing' : 'consecutive';
       return {
         ok: false,
         error: `malformed separator in work-item label ${JSON.stringify(label)} — ${where} "+" produces an empty token`,
       };
     }
-    if (i === 0) {
-      const m = tok.match(WI_FIRST_TOKEN_RE);
-      if (!m) {
-        return {
-          ok: false,
-          error: `first work-item token ${JSON.stringify(tok)} must carry the milestone prefix — legal shapes are M<n>-WI<m> or M<n>-WI<a>+WI<b>+… (subsequent tokens may stay bare WI<m> and inherit the milestone)`,
-        };
-      }
-      items.push({ milestone: Number(m[1]), wi: `WI${m[2]}` });
-      continue;
-    }
-    const bare = tok.match(WI_BARE_TOKEN_RE);
-    if (bare) {
-      items.push({ milestone: items[0].milestone, wi: `WI${bare[1]}` });
-      continue;
-    }
-    const prefixed = tok.match(WI_FIRST_TOKEN_RE);
-    if (prefixed) {
-      items.push({ milestone: Number(prefixed[1]), wi: `WI${prefixed[2]}` });
-      continue;
-    }
-    return {
-      ok: false,
-      error: `work-item token ${JSON.stringify(tok)} matches neither WI<m> nor M<n>-WI<m> (label ${JSON.stringify(label)})`,
-    };
+    // Backward compatible: M<n>-WI<m> → extract WI<m> part
+    const mMatch = tok.match(/^M\d+-(WI\d+)$/);
+    items.push(mMatch ? mMatch[1] : tok);
   }
   return { ok: true, items };
 }
@@ -273,39 +264,42 @@ export function expandWorkItemLabel(label) {
 export function workItemRegistered(label, roadmapScan) {
   const expanded = expandWorkItemLabel(label);
   if (!expanded.ok) return { ok: false, items: [], error: expanded.error };
-  const milestones = roadmapScan && Array.isArray(roadmapScan.milestones) ? roadmapScan.milestones : [];
-  const idsByMilestone = new Map();
+
+  // Collect all work-item IDs from all milestones
+  const allIds = new Set();
+  const milestones =
+    roadmapScan && Array.isArray(roadmapScan.milestones) ? roadmapScan.milestones : [];
   for (const ms of milestones) {
-    if (!idsByMilestone.has(ms.number)) idsByMilestone.set(ms.number, []);
     for (const wi of ms.workItems ?? []) {
-      if (typeof wi.id === "string" && wi.id !== "") idsByMilestone.get(ms.number).push(wi.id);
+      if (typeof wi.id === 'string' && wi.id !== '') allIds.add(wi.id);
     }
   }
-  if (idsByMilestone.size === 0) {
+
+  if (allIds.size === 0) {
     return {
       ok: false,
       items: expanded.items,
-      error: "work-item registration not verifiable against an empty roadmap registry — no ### M<n> milestone block with work-item lines was found; labels may only reference roadmap-registered items (02 §4.7)",
+      error:
+        'work-item registration not verifiable against an empty roadmap registry — no work-item lines found in roadmap',
     };
   }
+
   const misses = [];
-  for (const { milestone, wi } of expanded.items) {
-    const ids = idsByMilestone.get(milestone);
-    if (ids === undefined) {
-      misses.push(`M${milestone}-${wi}: roadmap has no milestone M${milestone} (registered milestones: ${[...idsByMilestone.keys()].map((n) => `M${n}`).join(", ")})`);
-    } else if (!ids.includes(wi)) {
-      misses.push(`M${milestone}-${wi}: milestone M${milestone} has no ${wi} (registered: ${ids.join(", ")})`);
+  for (const id of expanded.items) {
+    if (!allIds.has(id)) {
+      misses.push(`${id}: not found in roadmap`);
     }
   }
+
   if (misses.length > 0) {
     return {
       ok: false,
       items: expanded.items,
       misses,
-      error: `unregistered work-item token(s) — ${misses.join("; ")}; work-item labels may only reference roadmap-registered items (02 §4.7)`,
+      error: `unregistered work-item(s) — ${misses.join('; ')}`,
     };
   }
-  return { ok: true, items: expanded.items, hits: expanded.items.map((i) => `M${i.milestone}-${i.wi}`) };
+  return { ok: true, items: expanded.items, hits: expanded.items };
 }
 
 // ── seed rule: plan-structure (02 §4.7 structural face + 01 §2/§5.2) ────────
@@ -330,14 +324,14 @@ function planStructureRule(action, currentFileState, ctx = {}) {
   // out-of-domain branch below.
   if (scan.fmError) {
     return {
-      verdict: "deny",
+      verdict: 'deny',
       reason: `plan-structure: proposed content is not a legal plan ledger — frontmatter: ${scan.fmError}`,
     };
   }
   if (!scan.hasFrontmatter) {
     const read = readPlanStatus(action.proposedContent);
     return {
-      verdict: "allow",
+      verdict: 'allow',
       reason: `format=${read.format} — not a frontmatter ledger plan; outside plan-structure domain (dual-read transition)`,
     };
   }
@@ -351,29 +345,31 @@ function planStructureRule(action, currentFileState, ctx = {}) {
   // ctx.roadmapText — absent, the registry fact is unobservable → note,
   // never a deny (02 §2 structural-subset discipline).
   let registrationNote = null;
-  if (typeof scan.fm["work-item"] === "string") {
-    if (typeof ctx.roadmapText === "string" && ctx.roadmapText !== "") {
-      const reg = workItemRegistered(scan.fm["work-item"], scanRoadmapLedger(ctx.roadmapText));
+  if (typeof scan.fm['work-item'] === 'string') {
+    if (typeof ctx.roadmapText === 'string' && ctx.roadmapText !== '') {
+      const reg = workItemRegistered(scan.fm['work-item'], scanRoadmapLedger(ctx.roadmapText));
       if (!reg.ok) problems.push(reg.error);
     } else {
-      const expanded = expandWorkItemLabel(scan.fm["work-item"]);
+      const expanded = expandWorkItemLabel(scan.fm['work-item']);
       if (!expanded.ok) problems.push(expanded.error);
-      else registrationNote = "work-item registration not verifiable — roadmap not injected on this face (02 §2: never deny on unobservable facts)";
+      else
+        registrationNote =
+          'work-item registration not verifiable — roadmap not injected on this face (02 §2: never deny on unobservable facts)';
     }
   }
   if (problems.length > 0) {
     return {
-      verdict: "deny",
-      reason: `plan-structure: proposed content is not a legal plan ledger — ${problems.join("; ")}`,
+      verdict: 'deny',
+      reason: `plan-structure: proposed content is not a legal plan ledger — ${problems.join('; ')}`,
     };
   }
   if (registrationNote !== null) {
-    return { verdict: "allow", reason: `plan-structure: ${registrationNote}` };
+    return { verdict: 'allow', reason: `plan-structure: ${registrationNote}` };
   }
-  return { verdict: "allow" };
+  return { verdict: 'allow' };
 }
 
-registerRule("plan-structure", planStructureRule, { structural: true });
+registerRule('plan-structure', planStructureRule, { structural: true });
 
 // ── evaluate entry ──────────────────────────────────────────────────────────
 
@@ -400,67 +396,78 @@ export function evaluateGates(actionInput, opts = {}) {
 
   const parsed = parseProposedAction(actionInput);
   if (!parsed.ok) {
-    return { decision: "deny", reason: `malformed-action: ${parsed.error}`, malformed: true, observations, notes };
+    return {
+      decision: 'deny',
+      reason: `malformed-action: ${parsed.error}`,
+      malformed: true,
+      observations,
+      notes,
+    };
   }
   const action = parsed.action;
 
   // Structural-subset posture: no actor at all, or an id-only actor with no
   // role (the DSH pre-execute face — 0815-1 Phase 1 Explore conclusion),
   // runs with the unverified-writer note; identity never feeds the verdict.
-  if (!action.actor || action.actor.role === undefined) notes.push("unverified-writer");
+  if (!action.actor || action.actor.role === undefined) notes.push('unverified-writer');
 
   if (action.baseHash !== undefined) {
-    if (currentFileState && typeof currentFileState.text === "string") {
+    if (currentFileState && typeof currentFileState.text === 'string') {
       const currentHash = currentFileState.hash ?? sha256Text(currentFileState.text);
       if (currentHash !== action.baseHash) {
-        notes.push("stale-write");
+        notes.push('stale-write');
         observations.push({
-          gateId: "(cas)",
-          rule: "baseHash",
-          mode: "observe",
-          verdict: "deny",
-          reason: "stale-write: proposedAction.baseHash does not match currentFileState (M2 observe-only; deny routing deferred to the Q4 single-writer adjudication)",
+          gateId: '(cas)',
+          rule: 'baseHash',
+          mode: 'observe',
+          verdict: 'deny',
+          reason:
+            'stale-write: proposedAction.baseHash does not match currentFileState (M2 observe-only; deny routing deferred to the Q4 single-writer adjudication)',
         });
       }
     } else {
-      notes.push("cas-unverified");
+      notes.push('cas-unverified');
     }
   }
 
   const gates = policy && Array.isArray(policy.gates) ? policy.gates : [];
   let denyReason = null;
   for (const gate of gates) {
-    if (!gate || typeof gate !== "object") continue;
+    if (!gate || typeof gate !== 'object') continue;
     const matched = matchGate(gate.match, action, ctx);
     if (!matched) continue;
-    const mode = gate.mode === "enforce" ? "enforce" : "observe";
+    const mode = gate.mode === 'enforce' ? 'enforce' : 'observe';
     const entry = RULES.get(gate.rule);
     if (!entry) {
       observations.push({
         gateId: gate.id,
         rule: gate.rule,
         mode,
-        verdict: "observe",
+        verdict: 'observe',
         reason: `unknown-rule: ${gate.rule} is not in the kernel registry (policy should have failed schema validation)`,
       });
       continue;
     }
     let verdict;
     try {
-      verdict = entry.fn(action, currentFileState, ctx) ?? { verdict: "observe", reason: "rule returned nothing" };
+      verdict = entry.fn(action, currentFileState, ctx) ?? {
+        verdict: 'observe',
+        reason: 'rule returned nothing',
+      };
     } catch (err) {
       // fail-open per rule: one broken rule never blocks other gates (02 §6)
       observations.push({
         gateId: gate.id,
         rule: gate.rule,
         mode,
-        verdict: "observe",
+        verdict: 'observe',
         reason: `rule-error: ${err instanceof Error ? err.message : String(err)}`,
         error: String(err),
       });
       continue;
     }
-    const v = verdict.verdict === "deny" || verdict.verdict === "allow" ? verdict.verdict : "observe";
+    const v =
+      verdict.verdict === 'deny' || verdict.verdict === 'allow' ? verdict.verdict : 'observe';
     observations.push({
       gateId: gate.id,
       rule: gate.rule,
@@ -468,13 +475,13 @@ export function evaluateGates(actionInput, opts = {}) {
       verdict: v,
       reason: verdict.reason ?? null,
     });
-    if (v === "deny" && mode === "enforce" && denyReason === null) {
-      denyReason = `gate ${gate.id} (${gate.rule}) denied: ${verdict.reason ?? "no reason given"}`;
+    if (v === 'deny' && mode === 'enforce' && denyReason === null) {
+      denyReason = `gate ${gate.id} (${gate.rule}) denied: ${verdict.reason ?? 'no reason given'}`;
     }
   }
 
   return {
-    decision: denyReason === null ? "allow" : "deny",
+    decision: denyReason === null ? 'allow' : 'deny',
     reason: denyReason,
     malformed: false,
     observations,

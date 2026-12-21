@@ -6,12 +6,12 @@
  * schema for ANY project, does not read project-specific config.
  */
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const REQUIRED_FIELDS = ["name", "roadmapPath", "plansDir", "commands"];
-const REQUIRED_COMMANDS = ["test"];
+const REQUIRED_FIELDS = ['name', 'roadmapPath', 'plansDir', 'commands'];
+const REQUIRED_COMMANDS = ['test'];
 
 /**
  * Shallow-merge base config into mission. Merge priority (low → high):
@@ -28,19 +28,18 @@ function resolveExtends(mission, missionDir) {
   if (!existsSync(baseFile)) {
     throw new Error(`extends target not found: ${baseFile}`);
   }
-  const base = JSON.parse(readFileSync(baseFile, "utf8"));
+  const base = JSON.parse(readFileSync(baseFile, 'utf8'));
   // Recursively resolve nested extends (base may extend another base).
   const resolved = resolveExtends(base, missionDir);
   // Strip _-prefixed internal keys from both base and mission.
-  const stripMeta = (obj) => Object.fromEntries(
-    Object.entries(obj).filter(([k]) => !k.startsWith("_"))
-  );
+  const stripMeta = (obj) =>
+    Object.fromEntries(Object.entries(obj).filter(([k]) => !k.startsWith('_')));
   // User-local overrides: {extends}.local.json takes precedence over base
   // but can still be overridden by mission-specific fields.
   const localFile = resolve(missionDir, `${baseName}.local.json`);
   let localOverrides = {};
   if (existsSync(localFile)) {
-    localOverrides = stripMeta(JSON.parse(readFileSync(localFile, "utf8")));
+    localOverrides = stripMeta(JSON.parse(readFileSync(localFile, 'utf8')));
   }
   // Remove `extends` (load-time directive) from mission.
   const { extends: _, ...missionRest } = mission;
@@ -67,19 +66,19 @@ export function validateMission(mission, projectRoot) {
       if (!mission.commands[c]) errors.push(`commands.${c} is required`);
     }
   } else if (mission.commands !== undefined) {
-    errors.push("commands must be an object");
+    errors.push('commands must be an object');
   }
 
   if (projectRoot) {
     for (const [field, val] of [
-      ["roadmapPath", mission.roadmapPath],
-      ["plansDir", mission.plansDir],
-      ["contextDir", mission.contextDir],
-      ["moduleDir", mission.moduleDir],
-      ["promptsDir", mission.promptsDir],
+      ['roadmapPath', mission.roadmapPath],
+      ['plansDir', mission.plansDir],
+      ['contextDir', mission.contextDir],
+      ['moduleDir', mission.moduleDir],
+      ['promptsDir', mission.promptsDir],
       // M2/WI13: optional autonomyPolicy joins the set-if-present existence
       // family (typo fail-fast, same as contextDir/moduleDir/promptsDir).
-      ["autonomyPolicy", mission.autonomyPolicy],
+      ['autonomyPolicy', mission.autonomyPolicy],
     ]) {
       if (val && !existsSync(resolve(projectRoot, val))) {
         errors.push(`${field} does not exist: ${val}`);
@@ -99,11 +98,11 @@ export function validateMission(mission, projectRoot) {
  */
 export function loadMission(missionFile, projectRoot) {
   const missionDir = dirname(missionFile);
-  const raw = JSON.parse(readFileSync(missionFile, "utf8"));
+  const raw = JSON.parse(readFileSync(missionFile, 'utf8'));
   const mission = resolveExtends(raw, missionDir);
   const { valid, errors } = validateMission(mission, projectRoot);
   if (!valid) {
-    throw new Error(`Invalid mission '${missionFile}':\n  ${errors.join("\n  ")}`);
+    throw new Error(`Invalid mission '${missionFile}':\n  ${errors.join('\n  ')}`);
   }
   return mission;
 }
@@ -121,16 +120,20 @@ export function loadMission(missionFile, projectRoot) {
 export function discoverOwningMission(planAbs) {
   let dir = dirname(planAbs);
   for (;;) {
-    const missionsDir = join(dir, "missions");
+    const missionsDir = join(dir, 'missions');
     if (existsSync(missionsDir)) {
       for (const entry of readdirSync(missionsDir)) {
-        if (!entry.endsWith(".json")) continue;
+        if (!entry.endsWith('.json')) continue;
         const missionFile = join(missionsDir, entry);
         try {
           const mission = loadMission(missionFile, dir);
-          if (typeof mission.plansDir === "string" && mission.plansDir !== "") {
+          if (typeof mission.plansDir === 'string' && mission.plansDir !== '') {
             const plansAbs = resolve(dir, mission.plansDir);
-            if (planAbs === plansAbs || planAbs.startsWith(plansAbs + "/") || planAbs.startsWith(plansAbs + "\\")) {
+            if (
+              planAbs === plansAbs ||
+              planAbs.startsWith(plansAbs + '/') ||
+              planAbs.startsWith(plansAbs + '\\')
+            ) {
               return { mission, projectRoot: dir, missionFile };
             }
           }
@@ -172,13 +175,18 @@ export function checkRoadmapUniqueness(missionsDir) {
     return { ok: true, conflicts: [], errors: [] };
   }
   for (const entry of entries) {
-    if (!entry.endsWith(".json")) continue;
+    if (!entry.endsWith('.json')) continue;
     try {
       const mission = loadMission(join(missionsDir, entry));
-      if (mission !== null && typeof mission === "object" && typeof mission.roadmapPath === "string" && mission.roadmapPath !== "") {
-        const resolved = toPosix(resolve(missionsDir, "..", mission.roadmapPath));
+      if (
+        mission !== null &&
+        typeof mission === 'object' &&
+        typeof mission.roadmapPath === 'string' &&
+        mission.roadmapPath !== ''
+      ) {
+        const resolved = toPosix(resolve(missionsDir, '..', mission.roadmapPath));
         if (!claims.has(resolved)) claims.set(resolved, []);
-        claims.get(resolved).push(String(mission.name ?? entry.replace(/\.json$/, "")));
+        claims.get(resolved).push(String(mission.name ?? entry.replace(/\.json$/, '')));
       }
     } catch {
       // malformed / unvalidatable mission config contributes no roadmap claim
@@ -189,19 +197,19 @@ export function checkRoadmapUniqueness(missionsDir) {
     .map(([roadmapPath, missions]) => ({ roadmapPath, missions }));
   const errors = conflicts.map(
     (c) =>
-      `one-mission-one-roadmap violated: roadmap ${c.roadmapPath} is declared by multiple missions (${c.missions.join(", ")}) — a roadmap belongs to exactly one mission (01-file-ledger boundary)`,
+      `one-mission-one-roadmap violated: roadmap ${c.roadmapPath} is declared by multiple missions (${c.missions.join(', ')}) — a roadmap belongs to exactly one mission (01-file-ledger boundary)`,
   );
   return { ok: errors.length === 0, conflicts, errors };
 }
 
 function toPosix(p) {
-  return String(p).split("\\").join("/");
+  return String(p).split('\\').join('/');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [file, root] = process.argv.slice(2);
   if (!file) {
-    console.error("Usage: mission-check.mjs <mission.json> [projectRoot]");
+    console.error('Usage: mission-check.mjs <mission.json> [projectRoot]');
     process.exit(2);
   }
   try {
@@ -210,7 +218,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // whole missions/ directory — a load-face error, exit 1.
     const uniqueness = checkRoadmapUniqueness(dirname(resolve(file)));
     if (!uniqueness.ok) {
-      console.error(uniqueness.errors.join("\n"));
+      console.error(uniqueness.errors.join('\n'));
       process.exit(1);
     }
     console.log(JSON.stringify({ valid: true, name: mission.name, file }, null, 2));

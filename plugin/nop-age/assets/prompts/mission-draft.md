@@ -19,12 +19,14 @@ If a roadmap already exists at `{{backlogDir}}/{mission-name}-roadmap.md` or is 
 When `{{flowHint}}` is non-empty, set the mission.json `flowName` to `{{flowHint}}` (the user/wizard explicitly selected this flow). Only omit `flowName` (to use the built-in `mission-driver` flow) when `{{flowHint}}` is empty.
 
 Scan the project to determine correct values. Generate the file at `{{missionsDir}}/{mission-name}.json` and return results in the following format:
+
 ```
 <AI_STEP_RESULT>created</AI_STEP_RESULT>
 <MISSION_FILE>{{missionsDir}}/{mission-name}.json</MISSION_FILE>
 ```
 
 The mission.json MUST follow this format:
+
 ```json
 {
   "name": "{mission-name}",
@@ -52,6 +54,7 @@ The mission.json MUST follow this format:
 ```
 
 Notes:
+
 - `plansDir` — MUST be a per-mission subdirectory: `docs/plans/{USER}/{mission-name}`. Determine `{USER}` from `git config user.name` (slug: lowercase, spaces to `-`). Each mission MUST have its own subdirectory to prevent plan cross-contamination between missions. Create the directory if it does not exist.
 - `flowName` — custom main flow name; omit to use the built-in `mission-driver` flow. When a flow hint was provided via `{{flowHint}}`, use that value verbatim. Custom flows are loaded from `missions/flows/<flowName>.json` first, then the tool's built-in `flows/`
 - `moduleDir` — the target module or project directory for this mission; audit steps focus on this scope (code, config, tests, docs). Use project root for simple single-module projects

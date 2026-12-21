@@ -13,7 +13,7 @@ emit the result marker the engine parses.
 The prompt you receive is the complete instruction for ONE step. It is
 self-contained: it tells you the step's goal, the files to read (roadmap, plans,
 owner docs, run-state), and the exact `<AI_STEP_RESULT>` marker you
-    must emit.
+must emit.
 
 - Read the prompt fully before acting. The prompt already carries the context
   you need (it injects `{{roadmapPath}}`, `{{contextDir}}`, `{{PLAN_FILE}}`, etc.).

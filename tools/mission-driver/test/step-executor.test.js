@@ -82,11 +82,11 @@ describe('ProcessExecutor — (a) per-arg parameter forwarding to the runner', (
   it('executeTool forwards (stepName, command, opts) in order', async () => {
     const runner = makeFakeRunner();
     const ex = new ProcessExecutor(runner);
-    await ex.executeTool('BUILD', 'pnpm build', { timeout: 77 });
+    await ex.executeTool('BUILD', 'pnpm build', { timeoutMs: 77 });
     assert.deepEqual(runner.calls.tool[0], {
       stepName: 'BUILD',
       command: 'pnpm build',
-      opts: { timeout: 77 },
+      opts: { timeoutMs: 77 },
     });
   });
 });
@@ -176,7 +176,7 @@ describe('FlowEngine via delegates.executor — (c) minimal flow, field-identica
       BUILD: {
         type: 'tool',
         command: 'echo build-ok',
-        timeout: 77,
+        timeoutMs: 77,
         transitions: { pass: { goto: 'FINAL' }, fail: { done: 'failed' } },
       },
       FINAL: {
@@ -243,9 +243,9 @@ describe('FlowEngine via delegates.executor — (c) minimal flow, field-identica
       runner.calls.tool.map((c) => ({
         stepName: c.stepName,
         command: c.command,
-        timeout: c.opts?.timeout ?? null,
+        timeoutMs: c.opts?.timeoutMs ?? null,
       })),
-      [{ stepName: 'BUILD', command: 'echo build-ok', timeout: 77 }],
+      [{ stepName: 'BUILD', command: 'echo build-ok', timeoutMs: 77 }],
     );
   });
 });

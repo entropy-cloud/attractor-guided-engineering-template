@@ -350,6 +350,7 @@ export function execute(config, label, cmd, args, opts = {}) {
   let lastBeatWallMs = Date.now();
   let progressTimer = null;
   let sigkillTimer = null;
+  let deadlineTimer = null;
   let settled = false;
   let timedOut = false;
 
@@ -363,6 +364,23 @@ export function execute(config, label, cmd, args, opts = {}) {
     } catch {}
     sigkillTimer = setTimeout(() => killTree(childPid), SIGKILL_DELAY);
   }
+
+  // dre-d7 G2 precision: the liveness beat above runs every
+  // LIVENESS_CHECK_MS (5min), which can never honor a sub-5min timeoutMs.
+  // Arm a dedicated deadline timer so the documented per-step watchdog value
+  // is honored at its actual deadline (scenario tool-timeout-drift,
+  // 2026-12-21: a 100ms tool timeout silently elapsed while the child ran to
+  // completion at 800ms). quiet callers still get the kill — the flag only
+  // suppresses progress LOGGING.
+  deadlineTimer = setTimeout(
+    () => {
+      if (settled || child.exitCode !== null) return;
+      if (Date.now() < deadline) return; // defensive: deadline moved (not used today)
+      timedOut = true;
+      killGroup();
+    },
+    Math.max(0, effectiveTimeoutMs),
+  );
 
   if (!opts.quiet) {
     progressTimer = setInterval(() => {
@@ -457,6 +475,10 @@ export function execute(config, label, cmd, args, opts = {}) {
     if (sigkillTimer) {
       clearTimeout(sigkillTimer);
       sigkillTimer = null;
+    }
+    if (deadlineTimer) {
+      clearTimeout(deadlineTimer);
+      deadlineTimer = null;
     }
     try {
       closeSync(fd);

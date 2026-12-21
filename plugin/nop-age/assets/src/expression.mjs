@@ -39,7 +39,7 @@ export function evaluateExpression(expr, vars = {}, funcs = {}) {
  * "x != ''"       → true  (comparison)
  */
 export function isExpression(str) {
-  if (typeof str !== "string") return false;
+  if (typeof str !== 'string') return false;
   return /[()'"]/.test(str) || /[=!<>]/.test(str) || /\.\w/.test(str);
 }
 
@@ -51,7 +51,7 @@ export function isExpression(str) {
  * @returns {string} Resolved string (unknown vars left as-is)
  */
 export function resolveTemplateVars(str, vars = {}) {
-  if (typeof str !== "string") return str;
+  if (typeof str !== 'string') return str;
   return str.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     if (vars[k] === undefined) return `{{${k}}}`;
     return vars[k];

@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { execSync } from "node:child_process";
-import { execute } from "./executor.js";
-import { IS_WIN32, killProcessTree, isAlive } from "./platform.mjs";
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { execSync } from 'node:child_process';
+import { execute } from './executor.js';
+import { IS_WIN32, killProcessTree, isAlive } from './platform.mjs';
 
 /**
  * Build CLI args for the configured driver.
@@ -20,65 +20,66 @@ import { IS_WIN32, killProcessTree, isAlive } from "./platform.mjs";
  * not via a wrapper script. config.js injects mission.env into process.env before
  * spawning, so the child process inherits them via executor's env spread.
  */
-const DEFAULT_DRIVER_ARGS = "run -m {model} --agent {agent} --dangerously-skip-permissions {session}";
+const DEFAULT_DRIVER_ARGS =
+  'run -m {model} --agent {agent} --dangerously-skip-permissions {session}';
 
-export function resolveDriverExecutable(driver = "opencode", env = process.env) {
-  if (!IS_WIN32 || driver !== "opencode") return driver;
+export function resolveDriverExecutable(driver = 'opencode', env = process.env) {
+  if (!IS_WIN32 || driver !== 'opencode') return driver;
 
   // Git Bash exposes npm's POSIX shell shim on PATH, but Windows Node cannot
   // spawn that shim. npm's global package contains the native executable.
   const appData = env.APPDATA;
   const npmExecutable = appData
-    ? join(appData, "npm", "node_modules", "opencode-ai", "bin", "opencode.exe")
+    ? join(appData, 'npm', 'node_modules', 'opencode-ai', 'bin', 'opencode.exe')
     : null;
   return npmExecutable && existsSync(npmExecutable) ? npmExecutable : driver;
 }
 
 function buildDriverArgs(config, sessionId, prompt) {
   const template = config.driverArgs || DEFAULT_DRIVER_ARGS;
-  const promptMode = config.promptMode || "stdin";
+  const promptMode = config.promptMode || 'stdin';
 
   let rendered = template
-    .replace("{model}", config.model || "")
-    .replace("{agent}", config.agent || "build");
+    .replace('{model}', config.model || '')
+    .replace('{agent}', config.agent || 'build');
 
   // {agentFile}: pi loads a persona via --append-system-prompt @{agentFile}.
   // When set, substitute the path; when unset (non-pi drivers, or a custom
   // non-pi template that references the token), strip the whole token incl.
   // any leading '@' so no standalone '@' arg survives.
   if (config.agentFile) {
-    rendered = rendered.replace("{agentFile}", config.agentFile);
+    rendered = rendered.replace('{agentFile}', config.agentFile);
   } else {
-    rendered = rendered.replace(/@?\{agentFile\}/g, "");
+    rendered = rendered.replace(/@?\{agentFile\}/g, '');
   }
 
   if (sessionId) {
-    rendered = rendered.replace("{session}", `--session ${sessionId}`);
+    rendered = rendered.replace('{session}', `--session ${sessionId}`);
   } else {
-    rendered = rendered.replace(/\s*\{session\}/g, "");
+    rendered = rendered.replace(/\s*\{session\}/g, '');
   }
 
   const args = rendered.split(/\s+/).filter(Boolean);
   // --pure / --variant are opencode-specific flags (github/main extras); skip
   // them for non-opencode drivers (e.g. pi, cline) that do not recognize them.
-  const ocExtras = (config.driver || "opencode") === "opencode";
-  if (ocExtras && config.pure && !args.includes("--pure")) args.splice(1, 0, "--pure");
-  if (ocExtras && config.variant) args.push("--variant", config.variant);
+  const ocExtras = (config.driver || 'opencode') === 'opencode';
+  if (ocExtras && config.pure && !args.includes('--pure')) args.splice(1, 0, '--pure');
+  if (ocExtras && config.variant) args.push('--variant', config.variant);
   // cline persona: `-s <content>` must receive the WHOLE persona as ONE literal
   // value (it may contain spaces/newlines). The template render is split on
   // whitespace, so we inject it as a dedicated argv pair AFTER the split — a
   // whitespace-split template could never represent multi-line content as one
   // token. Injected before the positional prompt so cline parses `-s`+value.
-  if (config.driver === "cline" && config.agentFile) {
-    args.push("-s", readFileSync(config.agentFile, "utf8").trim());
+  if (config.driver === 'cline' && config.agentFile) {
+    args.push('-s', readFileSync(config.agentFile, 'utf8').trim());
   }
-  if (promptMode === "arg" && prompt) args.push(prompt);
+  if (promptMode === 'arg' && prompt) args.push(prompt);
 
   return {
     args,
-    useStdin: promptMode === "stdin",
+    useStdin: promptMode === 'stdin',
     shell: false,
-    exe: resolveDriverExecutable(config.driver || "opencode"),
+    exe: resolveDriverExecutable(config.driver || 'opencode'),
   };
 }
 
@@ -89,16 +90,18 @@ async function killTree(pid) {
       return;
     }
     // Phase 1: SIGTERM - allow graceful shutdown (MCP cleanup, turbo teardown)
-    process.kill(-pid, "SIGTERM");
+    process.kill(-pid, 'SIGTERM');
     // Phase 2: Wait up to 6s for the process group to exit
     const deadline = Date.now() + 6000;
     while (Date.now() < deadline) {
       if (!isAlive(pid)) return; // process exited gracefully
-      await new Promise(r => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 100));
     }
     // Phase 3: SIGKILL - force kill if still alive
-    process.stderr.write(`  [WARN] process group ${pid} did not exit after SIGTERM, sending SIGKILL\n`);
-    process.kill(-pid, "SIGKILL");
+    process.stderr.write(
+      `  [WARN] process group ${pid} did not exit after SIGTERM, sending SIGKILL\n`,
+    );
+    process.kill(-pid, 'SIGKILL');
   } catch {}
 }
 
@@ -113,45 +116,45 @@ export function resetMockState() {
 }
 
 const STEP_KEY_MAP = {
-  "FIX_BUILD": "fix-build",
-  "EXECUTE": "execute",
-  "CLOSURE_AUDIT": "closure-audit",
-  "MULTI_AUDIT": "multi-audit",
-  "OPEN_AUDIT": "open-audit",
-  "BUILD_VERIFY": "build-verify",
+  FIX_BUILD: 'fix-build',
+  EXECUTE: 'execute',
+  CLOSURE_AUDIT: 'closure-audit',
+  MULTI_AUDIT: 'multi-audit',
+  OPEN_AUDIT: 'open-audit',
+  BUILD_VERIFY: 'build-verify',
 };
 
 function _normalizeStepName(stepName) {
   if (STEP_KEY_MAP[stepName]) return STEP_KEY_MAP[stepName];
-  return stepName.toLowerCase().replace(/_/g, "-");
+  return stepName.toLowerCase().replace(/_/g, '-');
 }
 
 function mockAgentResponse(stepName) {
   const n = _normalizeStepName(stepName);
 
-  if (n === "fix-build") return "<AI_STEP_RESULT>fixed</AI_STEP_RESULT>";
+  if (n === 'fix-build') return '<AI_STEP_RESULT>fixed</AI_STEP_RESULT>';
 
-  if (n === "execute") return "<AI_STEP_RESULT>success</AI_STEP_RESULT>";
+  if (n === 'execute') return '<AI_STEP_RESULT>success</AI_STEP_RESULT>';
 
-  if (n === "closure-audit") {
+  if (n === 'closure-audit') {
     _mockClosureCount++;
     return _mockClosureCount === 1
-      ? "<AI_STEP_RESULT>issues</AI_STEP_RESULT>\n<REMAINING><item>mock: insufficient test coverage</item></REMAINING>"
-      : "<AI_STEP_RESULT>approved</AI_STEP_RESULT>";
+      ? '<AI_STEP_RESULT>issues</AI_STEP_RESULT>\n<REMAINING><item>mock: insufficient test coverage</item></REMAINING>'
+      : '<AI_STEP_RESULT>approved</AI_STEP_RESULT>';
   }
 
-  if (n === "multi-audit") {
+  if (n === 'multi-audit') {
     _mockMultiAuditCount++;
     return _mockMultiAuditCount <= 1
-      ? "<AI_STEP_RESULT>issues</AI_STEP_RESULT>"
-      : "<AI_STEP_RESULT>clean</AI_STEP_RESULT>";
+      ? '<AI_STEP_RESULT>issues</AI_STEP_RESULT>'
+      : '<AI_STEP_RESULT>clean</AI_STEP_RESULT>';
   }
 
-  if (n === "open-audit") return "<AI_STEP_RESULT>clean</AI_STEP_RESULT>";
+  if (n === 'open-audit') return '<AI_STEP_RESULT>clean</AI_STEP_RESULT>';
 
-  if (n === "build-verify") return "<AI_STEP_RESULT>pass</AI_STEP_RESULT>";
+  if (n === 'build-verify') return '<AI_STEP_RESULT>pass</AI_STEP_RESULT>';
 
-  return "<AI_STEP_RESULT>ok</AI_STEP_RESULT>";
+  return '<AI_STEP_RESULT>ok</AI_STEP_RESULT>';
 }
 
 function extractSessionId(text) {
@@ -169,11 +172,11 @@ export function findLatestSessionId(projectRoot, driver) {
   // opencode-only: pi/cline have no session-continuity equivalent to --session,
   // and if opencode is also installed this would return an unrelated session id
   // that pollutes run-state.json.
-  if (driver === "pi" || driver === "cline") return null;
+  if (driver === 'pi' || driver === 'cline') return null;
   try {
-    const out = execSync("opencode session list -n 1 --format json", {
+    const out = execSync('opencode session list -n 1 --format json', {
       cwd: projectRoot,
-      encoding: "utf8",
+      encoding: 'utf8',
       timeout: 10_000,
       windowsHide: true,
     });
@@ -193,11 +196,11 @@ export async function createRunner(config, executeFn = execute) {
 
     process.stderr.write(`\n╔═══════════════════════════════════════════════\n`);
     process.stderr.write(`║ STEP: ${stepName}\n`);
-    process.stderr.write(`║ Driver: ${config.driver || "opencode"}  Model: ${model}\n`);
+    process.stderr.write(`║ Driver: ${config.driver || 'opencode'}  Model: ${model}\n`);
     if (sessionId) process.stderr.write(`║ Session: ${sessionId.slice(0, 30)}...\n`);
     process.stderr.write(`╠═══════════════════════════════════════════════\n`);
-    const preview = prompt.length > 500 ? prompt.slice(0, 500) + "..." : prompt;
-    process.stderr.write(preview + "\n");
+    const preview = prompt.length > 500 ? prompt.slice(0, 500) + '...' : prompt;
+    process.stderr.write(preview + '\n');
     process.stderr.write(`╚═══════════════════════════════════════════════\n`);
 
     // Tag the spawned opencode with the run's identity so the startup reaper
@@ -207,15 +210,20 @@ export async function createRunner(config, executeFn = execute) {
     // reaper regex matches BOTH forms (optional runId), so old/new coexist.
     const runTag = config.runDir
       ? `[MISSION_DRIVER:${basename(config.runDir)}]`
-      : "[MISSION_DRIVER]";
+      : '[MISSION_DRIVER]';
     const markedPrompt = `${runTag} ${prompt}`;
     const effectiveModel = modelOverride || config.model;
     const { args, useStdin, shell, exe } = buildDriverArgs(
-      { ...config, model: effectiveModel }, sessionId, markedPrompt
+      { ...config, model: effectiveModel },
+      sessionId,
+      markedPrompt,
     );
-    const onStepUpdate = typeof opts.onStepUpdate === "function"
-      ? opts.onStepUpdate
-      : (typeof config.onStepUpdate === "function" ? config.onStepUpdate : null);
+    const onStepUpdate =
+      typeof opts.onStepUpdate === 'function'
+        ? opts.onStepUpdate
+        : typeof config.onStepUpdate === 'function'
+          ? config.onStepUpdate
+          : null;
     let sessionPollTimer = null;
     const result = await executeFn(config, `oc-${stepName}`, exe, args, {
       cwd: config.projectRoot,
@@ -228,7 +236,9 @@ export async function createRunner(config, executeFn = execute) {
       onSpawn(pid, logFile) {
         currentPid = pid;
         const promptFile = logFile + '.prompt';
-        try { writeFileSync(promptFile, markedPrompt, 'utf8'); } catch {}
+        try {
+          writeFileSync(promptFile, markedPrompt, 'utf8');
+        } catch {}
         if (onStepUpdate) {
           onStepUpdate({ stepName, logFile, promptFile });
         }
@@ -238,7 +248,10 @@ export async function createRunner(config, executeFn = execute) {
           const sid = findLatestSessionId(config.projectRoot, config.driver);
           if (sid && onStepUpdate) {
             onStepUpdate({ stepName, sessionId: sid });
-            if (sessionPollTimer) { clearTimeout(sessionPollTimer); sessionPollTimer = null; }
+            if (sessionPollTimer) {
+              clearTimeout(sessionPollTimer);
+              sessionPollTimer = null;
+            }
             return;
           }
           if (pollAttempts < 4 && sessionPollTimer != null) {
@@ -248,7 +261,10 @@ export async function createRunner(config, executeFn = execute) {
         sessionPollTimer = setTimeout(tryFindSession, 6000);
       },
     });
-    if (sessionPollTimer) { clearTimeout(sessionPollTimer); sessionPollTimer = null; }
+    if (sessionPollTimer) {
+      clearTimeout(sessionPollTimer);
+      sessionPollTimer = null;
+    }
     currentPid = null;
 
     // Always surface stderr so spawn/crash errors are visible in the console
@@ -259,9 +275,13 @@ export async function createRunner(config, executeFn = execute) {
       process.stderr.write(`  [ERROR] exit=${result.exitCode} ${result.errorTail}\n`);
     }
 
-    let text = "";
+    let text = '';
     if (result.logFile) {
-      try { text = readFileSync(result.logFile, "utf8").trim(); } catch { text = ""; }
+      try {
+        text = readFileSync(result.logFile, 'utf8').trim();
+      } catch {
+        text = '';
+      }
     }
 
     let extractedSessionId = extractSessionId(text);
@@ -269,7 +289,16 @@ export async function createRunner(config, executeFn = execute) {
       extractedSessionId = findLatestSessionId(config.projectRoot, config.driver);
     }
 
-    return { text, logFile: result.logFile, promptFile: result.logFile ? result.logFile + '.prompt' : null, ok: result.ok, sessionId: extractedSessionId, exitCode: result.exitCode, errorTail: result.errorTail, stderrTail: result.stderrTail || null };
+    return {
+      text,
+      logFile: result.logFile,
+      promptFile: result.logFile ? result.logFile + '.prompt' : null,
+      ok: result.ok,
+      sessionId: extractedSessionId,
+      exitCode: result.exitCode,
+      errorTail: result.errorTail,
+      stderrTail: result.stderrTail || null,
+    };
   };
 
   const mockRun = async (stepName, prompt, system) => {
@@ -291,13 +320,18 @@ export async function createRunner(config, executeFn = execute) {
     // Execute the command verbatim. Unlike the Maven variant, pnpm/turbo
     // commands are passed through as-is (the build/test commands live in the
     // flow JSON / prompts, which already include any --filter scoping).
-    const parts = command.split(" ").filter(Boolean);
+    const parts = command.split(' ').filter(Boolean);
     const cmd = parts[0];
     const cmdArgs = parts.slice(1);
     const result = await executeFn(config, stepName, cmd, cmdArgs, {
       cwd: config.projectRoot,
-      onSpawn(pid) { currentPid = pid; },
+      onSpawn(pid) {
+        currentPid = pid;
+      },
       shell: IS_WIN32,
+      // dre-d7 G2: positive opts.timeoutMs overrides the 60min base watchdog.
+      // Engine forwards flow `timeout` (ms); omitted/0 -> base watchdog.
+      timeoutMs: opts.timeoutMs,
     });
     currentPid = null;
     return result;
@@ -312,7 +346,8 @@ export async function createRunner(config, executeFn = execute) {
     // opencode session. In dry-run mode the mock runner is reused (no model).
     runParseAgent: config.dryRun
       ? runAgent
-      : (stepName, prompt, system, sessionId) => realRun(stepName, prompt, system, sessionId, config.parseModel || config.model),
+      : (stepName, prompt, system, sessionId) =>
+          realRun(stepName, prompt, system, sessionId, config.parseModel || config.model),
     async close() {
       if (currentPid) {
         await killTree(currentPid);

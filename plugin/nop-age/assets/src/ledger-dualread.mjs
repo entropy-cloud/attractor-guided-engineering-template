@@ -7,8 +7,12 @@
 //                invisible (treated as non-plans), never misparsed
 //   frontmatter— tightening mode (M2 enforce breakpoint): legacy-only files are
 //                rejected, not silently legacy-parsed
-import { parseFrontmatter, TERMINAL_PLAN_STATUSES, validatePlanFrontmatter } from "./ledger-frontmatter.mjs";
-import { splitLedgerSections, deriveCompleted } from "./ledger-sections.mjs";
+import {
+  parseFrontmatter,
+  TERMINAL_PLAN_STATUSES,
+  validatePlanFrontmatter,
+} from './ledger-frontmatter.mjs';
+import { splitLedgerSections, deriveCompleted } from './ledger-sections.mjs';
 
 // The single legacy `> Plan Status:` line matcher — union of the two formerly
 // divergent copies (plan-check.mjs's restricted status charset + flow-loader's
@@ -17,13 +21,16 @@ import { splitLedgerSections, deriveCompleted } from "./ledger-sections.mjs";
 // read as a plan status (guide files are not plans). law-rules.mjs's
 // legacy-plan-freeze (M2-WI22, the retired dsh plan-status-gate's successor
 // face) imports it from the bundled copy of THIS module.
-export const PLAN_STATUS_RE = /^>\s*\*{0,2}(?:[Pp]lan\s+)?[Ss]tatus\*{0,2}\s*:\s*\*{0,2}([A-Za-z][A-Za-z /-]*)\*{0,2}\s*$/m;
+export const PLAN_STATUS_RE =
+  /^>\s*\*{0,2}(?:[Pp]lan\s+)?[Ss]tatus\*{0,2}\s*:\s*\*{0,2}([A-Za-z][A-Za-z /-]*)\*{0,2}\s*$/m;
 
 export function ledgerReadMode() {
-  const raw = (process.env.MISSION_DRIVER_LEDGER ?? "").trim().toLowerCase();
-  const v = raw === "" ? "auto" : raw;
-  if (v !== "auto" && v !== "legacy" && v !== "frontmatter") {
-    throw new Error(`MISSION_DRIVER_LEDGER: invalid value "${raw}" — expected auto | legacy | frontmatter`);
+  const raw = (process.env.MISSION_DRIVER_LEDGER ?? '').trim().toLowerCase();
+  const v = raw === '' ? 'auto' : raw;
+  if (v !== 'auto' && v !== 'legacy' && v !== 'frontmatter') {
+    throw new Error(
+      `MISSION_DRIVER_LEDGER: invalid value "${raw}" — expected auto | legacy | frontmatter`,
+    );
   }
   return v;
 }
@@ -34,11 +41,11 @@ export function ledgerReadMode() {
 export function normalizeLegacyStatus(s) {
   const cut = s.search(/[（(]/);
   const base = cut !== -1 ? s.slice(0, cut) : s;
-  return base.toLowerCase().replace(/\s+/g, " ").trim();
+  return base.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 function fmHasStatus(fm) {
-  return fm !== null && typeof fm === "object" && fm.status !== undefined;
+  return fm !== null && typeof fm === 'object' && fm.status !== undefined;
 }
 
 // M2-WI42: field-set validation rides the ONE read seam — every
@@ -48,8 +55,15 @@ function fmHasStatus(fm) {
 // implementation discipline). Non-frontmatter formats simply don't attach the
 // keys — there is no plan field set to validate on a legacy line or a guide.
 function fmReadResult(mode, split) {
-  const { ok, errors } = validatePlanFrontmatter(split.fm);
-  return { mode, format: "frontmatter", status: split.fm.status, rejected: null, fieldErrors: errors, fieldsValid: ok };
+  const { ok, errors } = validatePlanFrontmatter(split.fm, { split });
+  return {
+    mode,
+    format: 'frontmatter',
+    status: split.fm.status,
+    rejected: null,
+    fieldErrors: errors,
+    fieldsValid: ok,
+  };
 }
 
 /**
@@ -72,35 +86,56 @@ export function readPlanStatus(text) {
   const hasFrontmatter = /^\uFEFF?[ \t]*---[ \t]*(?:\r?\n|$)/.test(text);
   const hasFm = hasFrontmatter && split.fmError === null && fmHasStatus(split.fm);
 
-  if (mode === "frontmatter") {
+  if (mode === 'frontmatter') {
     if (hasFm) return fmReadResult(mode, split);
-    if (hasFrontmatter) return { mode, format: "frontmatter", status: null, rejected: split.fmError ?? "frontmatter missing required status field", fieldErrors: [] };
-    return { mode, format: "none", status: null, rejected: "legacy-or-non-plan-format-rejected-in-frontmatter-mode" };
+    if (hasFrontmatter)
+      return {
+        mode,
+        format: 'frontmatter',
+        status: null,
+        rejected: split.fmError ?? 'frontmatter missing required status field',
+        fieldErrors: [],
+      };
+    return {
+      mode,
+      format: 'none',
+      status: null,
+      rejected: 'legacy-or-non-plan-format-rejected-in-frontmatter-mode',
+    };
   }
 
   // An opened frontmatter block is an explicit format choice. Never let a malformed
   // ledger file fall through into the legacy parser because it happens to contain a
   // legacy-looking status line in prose.
   if (hasFrontmatter && !hasFm) {
-    return { mode, format: "frontmatter", status: null, rejected: split.fmError ?? "frontmatter missing required status field", fieldErrors: [] };
+    return {
+      mode,
+      format: 'frontmatter',
+      status: null,
+      rejected: split.fmError ?? 'frontmatter missing required status field',
+      fieldErrors: [],
+    };
   }
 
   let legacy = null;
   for (let i = 0; i < split.lines.length; i++) {
     if (split.fenced[i]) continue;
     const m = split.lines[i].match(PLAN_STATUS_RE);
-    if (m) { legacy = m[1].trim(); break; }
+    if (m) {
+      legacy = m[1].trim();
+      break;
+    }
   }
 
-  if (mode === "legacy") {
+  if (mode === 'legacy') {
     return legacy !== null
-      ? { mode, format: "legacy", status: legacy, rejected: null }
-      : { mode, format: "none", status: null, rejected: null };
+      ? { mode, format: 'legacy', status: legacy, rejected: null }
+      : { mode, format: 'none', status: null, rejected: null };
   }
 
   if (hasFm) return fmReadResult(mode, split);
-  if (legacy !== null) return { mode, format: "legacy", status: legacy, rejected: null };
-  return { mode, format: "none", status: null, rejected: null };
+  if (legacy !== null) return { mode, format: 'legacy', status: legacy, rejected: null };
+  return { mode, format: 'none', status: null, rejected: null };
 }
 
 /**
@@ -112,21 +147,21 @@ export function readPlanStatus(text) {
  */
 export function planLedgerState(text, opts = {}) {
   const read = readPlanStatus(text);
-  if (read.format === "legacy") {
+  if (read.format === 'legacy') {
     const status = normalizeLegacyStatus(read.status);
     return {
       ...read,
       normalized: status,
-      completed: status === "completed",
-      terminal: ["completed", "cancelled", "superseded", "deferred", "replaced"].includes(status),
+      completed: status === 'completed',
+      terminal: ['completed', 'cancelled', 'superseded', 'deferred', 'replaced'].includes(status),
       derived: null,
     };
   }
-  if (read.format === "frontmatter") {
+  if (read.format === 'frontmatter') {
     const derived = deriveCompleted(text, opts);
     return {
       ...read,
-      normalized: derived.completed ? "completed" : read.status,
+      normalized: derived.completed ? 'completed' : read.status,
       completed: derived.completed,
       terminal: TERMINAL_PLAN_STATUSES.includes(read.status),
       derived,

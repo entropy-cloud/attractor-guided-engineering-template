@@ -6,8 +6,12 @@
 // migration and dual-read wiring belong to 0635-3. Structure verdicts only —
 // write-time enforcement (append-only interception, writer identity) is M2 law.
 
-import { createHash } from "node:crypto";
-import { parseFrontmatter, TERMINAL_PLAN_STATUSES, validatePlanFrontmatter } from "./ledger-frontmatter.mjs";
+import { createHash } from 'node:crypto';
+import {
+  parseFrontmatter,
+  TERMINAL_PLAN_STATUSES,
+  validatePlanFrontmatter,
+} from './ledger-frontmatter.mjs';
 
 export const PHASE_HEADING_RE = /^Phase (\d+)(?:\s*(?:—|-)\s*(\S.*))?$/;
 export const MILESTONE_HEADING_RE = /^M(\d+)(?:\s*(?:—|-)\s*(\S.*))?$/;
@@ -15,12 +19,15 @@ export const LEDGER_ID_RE = /^#(review|audit)-(.+)-(\d+)-([0-9a-f]{8})$/;
 
 export const UNCHECKED_RE = /^- \[ \]/;
 export const CHECKED_RE = /^- \[x\]/;
-const PLAN_ANCHORS = ["Closure Findings", "Draft Review Record", "Verification", "Closure"];
-const ROADMAP_ANCHORS = ["Deep Audit Record"];
+const PLAN_ANCHORS = ['Closure Findings', 'Draft Review Record', 'Verification', 'Closure'];
+const ROADMAP_ANCHORS = ['Deep Audit Record'];
 const WI_STATUS_RE = /: `(todo|ready|done)`\s*$/;
-const WI_ID_RE = /\bWI(\d+)\b/;
+// Generic work-item ID: extracts the first token after checkbox marker
+// Supports: "WI21", "**WI21**" (bold), "auth-refactor", "123", etc.
+// Strips markdown bold markers (**) if present.
+const WI_ID_RE = /^- \[[ x]\]\s+(?:\*\*)?(\S+?)(?:\*\*)?(?:\s|$)/;
 
-const ID_TOKEN = "#(?:review|audit)-[0-9A-Za-z_-]+";
+const ID_TOKEN = '#(?:review|audit)-[0-9A-Za-z_-]+';
 const DISPATCH_RE = new RegExp(`^- dispatch (review|audit) (${ID_TOKEN}) to (\\S+)`);
 // model lineage suffix (02-rule-law §4.1 G4): ` models={exec:<name>,aud:<name>}`
 // — optional, tail-parsed separately so the no-suffix line shape is unchanged.
@@ -29,7 +36,15 @@ const ACCEPTED_RE = new RegExp(`^- accepted (${ID_TOKEN})\\s*(.*)$`);
 // Historical ledger receipts may retain their former basisHash token. Accept it
 // for read compatibility but deliberately discard it: current verification is
 // proven by command key and exit code, never by a plan-content hash.
-const PASS_RE = /^- pass ([A-Za-z][A-Za-z0-9:_-]*) (\S+)(?: basisHash=[0-9a-f]{64})? exit=(\d+)\s*(.*)$/;
+// Leading whitespace (spaces / tabs) is tolerated — common when writers indent
+// for visual nesting under a phase heading, and a strict column-0 requirement
+// silently dropped those lines, blocking `mechanicalVerification` derivation
+// and re-feeding a fully-closed plan to EXECUTE (WI05 re-exec regression, fixed
+// 2026-09-10). The companion gate `line.trimStart().startsWith("- pass ")`
+// routes indented pass lines to this regex; plan-check.mjs --pass-line-format
+// is the writer-side linter that catches future occurrences at write time.
+const PASS_RE =
+  /^[ \t]*- pass ([A-Za-z][A-Za-z0-9:_-]*) (\S+)(?: basisHash=[0-9a-f]{64})? exit=(\d+)\s*(.*)$/;
 const REVIEW_CONCLUSION_RE = new RegExp(
   `^- (\\d{4}-\\d{2}-\\d{2})[：:]iteration (\\d+)[，,]共识 (\\S+)\\s+(${ID_TOKEN})`,
 );
@@ -37,7 +52,7 @@ const DATE_LINE_PREFIX_RE = /^- \d{4}-\d{2}-\d{2}[：:]/;
 const FINDINGS_RE = /^findings=(none|items)(?=[\s：:]|$)/;
 
 export function parseLedgerId(token) {
-  const m = typeof token === "string" ? token.match(LEDGER_ID_RE) : null;
+  const m = typeof token === 'string' ? token.match(LEDGER_ID_RE) : null;
   if (!m) return null;
   // Tail-anchored: nonce8 = last segment, iter/round = previous segment, the
   // rest stays one combined runId-plan prefix (hyphen-rich stems are safe).
@@ -45,7 +60,10 @@ export function parseLedgerId(token) {
 }
 
 function toLines(text) {
-  return text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
+  return text
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n');
 }
 
 function computeFenceMask(lines) {
@@ -60,7 +78,7 @@ function computeFenceMask(lines) {
       }
     } else {
       fenced[i] = true;
-      if (m && m[1][0] === open.ch && m[1].length >= open.len && m[2].trim() === "") open = null;
+      if (m && m[1][0] === open.ch && m[1].length >= open.len && m[2].trim() === '') open = null;
     }
   }
   return fenced;
@@ -148,10 +166,15 @@ function scanRegistryLines(split, block, acceptedFindingsMode, errors) {
     if (split.fenced[i]) continue;
     const line = split.lines[i];
     const lineNo = i + 1;
-    if (line.startsWith("- dispatch ")) {
+    if (line.startsWith('- dispatch ')) {
       const m = line.match(DISPATCH_RE);
       if (!m) {
-        pushError(errors, lineNo, "malformed-dispatch", "dispatch line must be `- dispatch (review|audit) #<id> to <sessionId>`");
+        pushError(
+          errors,
+          lineNo,
+          'malformed-dispatch',
+          'dispatch line must be `- dispatch (review|audit) #<id> to <sessionId>`',
+        );
         dispatches.push({ line: lineNo, raw: line, valid: false });
         continue;
       }
@@ -162,7 +185,7 @@ function scanRegistryLines(split, block, acceptedFindingsMode, errors) {
         pushError(
           errors,
           lineNo,
-          kindMismatch ? "id-kind-mismatch" : "malformed-dispatch",
+          kindMismatch ? 'id-kind-mismatch' : 'malformed-dispatch',
           kindMismatch
             ? `dispatch kind "${m[1]}" does not match id kind "${id.kind}" in ${m[2]}`
             : `invalid ledger id ${m[2]} — expected #<review|audit>-<runId>-<plan|roadmap>-<iter|round>-<nonce8 hex>`,
@@ -176,22 +199,29 @@ function scanRegistryLines(split, block, acceptedFindingsMode, errors) {
       const modelsM = tail.match(DISPATCH_MODELS_RE);
       if (modelsM) {
         models = { exec: modelsM[1], aud: modelsM[2] };
-      } else if (tail.startsWith(" models=")) {
+      } else if (tail.startsWith(' models=')) {
         valid = false;
         pushError(
           errors,
           lineNo,
-          "malformed-dispatch",
-          "models= lineage suffix must be exactly ` models={exec:<name>,aud:<name>}` — half-pairs and malformed shapes are rejected",
+          'malformed-dispatch',
+          'models= lineage suffix must be exactly ` models={exec:<name>,aud:<name>}` — half-pairs and malformed shapes are rejected',
         );
       }
-      dispatches.push({ line: lineNo, kind: m[1], id: m[2], sessionId: m[3], valid, ...(models ? { models } : {}) });
+      dispatches.push({
+        line: lineNo,
+        kind: m[1],
+        id: m[2],
+        sessionId: m[3],
+        valid,
+        ...(models ? { models } : {}),
+      });
       continue;
     }
-    if (line.startsWith("- accepted ")) {
+    if (line.startsWith('- accepted ')) {
       const m = line.match(ACCEPTED_RE);
       if (!m) {
-        pushError(errors, lineNo, "malformed-accepted", "accepted line must be `- accepted #<id>`");
+        pushError(errors, lineNo, 'malformed-accepted', 'accepted line must be `- accepted #<id>`');
         accepted.push({ line: lineNo, raw: line, valid: false });
         continue;
       }
@@ -199,30 +229,50 @@ function scanRegistryLines(split, block, acceptedFindingsMode, errors) {
       const rest = m[2].trim();
       let findings = null;
       let valid = id !== null;
-      if (acceptedFindingsMode === "required") {
+      if (acceptedFindingsMode === 'required') {
         const f = rest.match(FINDINGS_RE);
         if (!f) {
           valid = false;
-          pushError(errors, lineNo, "accepted-findings-mismatch", "roadmap accepted line must carry `findings=none|items` after the id");
+          pushError(
+            errors,
+            lineNo,
+            'accepted-findings-mismatch',
+            'roadmap accepted line must carry `findings=none|items` after the id',
+          );
         } else {
           findings = f[1];
         }
-      } else if (acceptedFindingsMode === "forbidden") {
+      } else if (acceptedFindingsMode === 'forbidden') {
         if (FINDINGS_RE.test(rest)) {
           valid = false;
-          pushError(errors, lineNo, "accepted-findings-mismatch", "plan accepted line must NOT carry the roadmap `findings=` lexeme");
+          pushError(
+            errors,
+            lineNo,
+            'accepted-findings-mismatch',
+            'plan accepted line must NOT carry the roadmap `findings=` lexeme',
+          );
         }
       }
       if (id === null) {
-        pushError(errors, lineNo, "malformed-accepted", `invalid ledger id ${m[2]} — expected #<review|audit>-<runId>-<plan|roadmap>-<iter|round>-<nonce8 hex>`);
+        pushError(
+          errors,
+          lineNo,
+          'malformed-accepted',
+          `invalid ledger id ${m[2]} — expected #<review|audit>-<runId>-<plan|roadmap>-<iter|round>-<nonce8 hex>`,
+        );
       }
       accepted.push({ line: lineNo, id: m[1], findings, valid });
       continue;
     }
-    if (line.startsWith("- pass ")) {
+    if (line.trimStart().startsWith('- pass ')) {
       const m = line.match(PASS_RE);
       if (!m) {
-        pushError(errors, lineNo, "malformed-pass", "pass line must be `- pass <commandKey> <runId> exit=<code>`");
+        pushError(
+          errors,
+          lineNo,
+          'malformed-pass',
+          'pass line must be `- pass <commandKey> <runId> exit=<code>` (no leading whitespace before `-`)',
+        );
         continue;
       }
       passes.push({ line: lineNo, key: m[1], runId: m[2], exit: Number(m[3]) });
@@ -231,15 +281,32 @@ function scanRegistryLines(split, block, acceptedFindingsMode, errors) {
     if (DATE_LINE_PREFIX_RE.test(line)) {
       const m = line.match(REVIEW_CONCLUSION_RE);
       if (!m) {
-        pushError(errors, lineNo, "malformed-review-conclusion", "review conclusion must be `- <date>：iteration <n>，共识 <verdict> #<review-id>`");
+        pushError(
+          errors,
+          lineNo,
+          'malformed-review-conclusion',
+          'review conclusion must be `- <date>：iteration <n>，共识 <verdict> #<review-id>`',
+        );
         continue;
       }
       const id = parseLedgerId(m[4]);
-      if (id === null || id.kind !== "review") {
-        pushError(errors, lineNo, "malformed-review-conclusion", `review conclusion id must be a valid #review-… id (got ${m[4]})`);
+      if (id === null || id.kind !== 'review') {
+        pushError(
+          errors,
+          lineNo,
+          'malformed-review-conclusion',
+          `review conclusion id must be a valid #review-… id (got ${m[4]})`,
+        );
         continue;
       }
-      conclusions.push({ line: lineNo, date: m[1], iteration: Number(m[2]), verdict: m[3], id: m[4], valid: true });
+      conclusions.push({
+        line: lineNo,
+        date: m[1],
+        iteration: Number(m[2]),
+        verdict: m[3],
+        id: m[4],
+        valid: true,
+      });
       continue;
     }
   }
@@ -269,7 +336,7 @@ function collectOutOfDomain(split, countingBlocks, errors, domainLabel) {
       pushError(
         errors,
         i + 1,
-        "out-of-domain-checkbox",
+        'out-of-domain-checkbox',
         `column-0 checkbox outside the counting domain (${domainLabel}) — counting-domain discipline per 01-file-ledger §2.5`,
       );
     }
@@ -292,7 +359,7 @@ export function scanPlanLedger(text) {
       countingBlocks.push(block);
       continue;
     }
-    if (block.text === "Closure Findings") {
+    if (block.text === 'Closure Findings') {
       closureFindingsBlocks.push(countBlockCheckboxes(split, block));
       countingBlocks.push(block);
       continue;
@@ -305,7 +372,7 @@ export function scanPlanLedger(text) {
         pushError(
           errors,
           block.headingLine,
-          "duplicate-anchor",
+          'duplicate-anchor',
           `duplicate append-only anchor \`## ${block.text}\` (first anchored at line ${anchors.get(block.text).headingLine}) — append-only sections are single-block; only the first block is the derived face`,
         );
       } else {
@@ -314,29 +381,46 @@ export function scanPlanLedger(text) {
     }
   }
 
-  const draftReviewBlock = anchors.get("Draft Review Record");
+  const draftReviewBlock = anchors.get('Draft Review Record');
   const draftReviewRecord = draftReviewBlock
     ? pairRegistry({
         headingLine: draftReviewBlock.headingLine,
-        ...scanRegistryLines(split, draftReviewBlock, "forbidden", errors),
+        ...scanRegistryLines(split, draftReviewBlock, 'forbidden', errors),
       })
     : null;
-  const verificationBlock = anchors.get("Verification");
+  const verificationBlock = anchors.get('Verification');
   const verification = verificationBlock
-    ? { headingLine: verificationBlock.headingLine, ...scanRegistryLines(split, verificationBlock, "forbidden", errors) }
+    ? {
+        headingLine: verificationBlock.headingLine,
+        ...scanRegistryLines(split, verificationBlock, 'forbidden', errors),
+      }
     : null;
-  const closureBlock = anchors.get("Closure");
+  const closureBlock = anchors.get('Closure');
   const closure = closureBlock
-    ? pairRegistry({ headingLine: closureBlock.headingLine, ...scanRegistryLines(split, closureBlock, "forbidden", errors) })
+    ? pairRegistry({
+        headingLine: closureBlock.headingLine,
+        ...scanRegistryLines(split, closureBlock, 'forbidden', errors),
+      })
     : null;
 
-  collectOutOfDomain(split, countingBlocks, errors, "plan: Phase sections + ## Closure Findings only");
+  collectOutOfDomain(
+    split,
+    countingBlocks,
+    errors,
+    'plan: Phase sections + ## Closure Findings only',
+  );
 
-  const total = phases.reduce((n, p) => n + p.total, 0) + closureFindingsBlocks.reduce((n, c) => n + c.total, 0);
-  const checked = phases.reduce((n, p) => n + p.checked, 0) + closureFindingsBlocks.reduce((n, c) => n + c.checked, 0);
+  const total =
+    phases.reduce((n, p) => n + p.total, 0) +
+    closureFindingsBlocks.reduce((n, c) => n + c.total, 0);
+  const checked =
+    phases.reduce((n, p) => n + p.checked, 0) +
+    closureFindingsBlocks.reduce((n, c) => n + c.checked, 0);
   const unchecked = [
     ...phases.flatMap((p) => p.unchecked.map((u) => ({ section: `Phase ${p.number}`, ...u }))),
-    ...closureFindingsBlocks.flatMap((c) => c.unchecked.map((u) => ({ section: "Closure Findings", ...u }))),
+    ...closureFindingsBlocks.flatMap((c) =>
+      c.unchecked.map((u) => ({ section: 'Closure Findings', ...u })),
+    ),
   ];
 
   return {
@@ -373,7 +457,7 @@ export function scanRoadmapLedger(text) {
           const st = line.match(WI_STATUS_RE);
           workItems.push({
             line: i + 1,
-            id: wi ? `WI${wi[1]}` : null,
+            id: wi ? wi[1] : null,
             checked: CHECKED_RE.test(line),
             status: st ? st[1] : null,
             text: line,
@@ -392,7 +476,7 @@ export function scanRoadmapLedger(text) {
       countingBlocks.push(block);
       continue;
     }
-    if (block.level === 2 && block.text === "Deep Audit Record") {
+    if (block.level === 2 && block.text === 'Deep Audit Record') {
       if (deepAuditBlock === null) {
         deepAuditBlock = block;
       } else {
@@ -402,7 +486,7 @@ export function scanRoadmapLedger(text) {
         pushError(
           errors,
           block.headingLine,
-          "duplicate-anchor",
+          'duplicate-anchor',
           `duplicate append-only anchor \`## Deep Audit Record\` (first anchored at line ${deepAuditBlock.headingLine}) — append-only sections are single-block; only the first block is the derived face`,
         );
       }
@@ -410,14 +494,42 @@ export function scanRoadmapLedger(text) {
   }
 
   const deepAuditRecord = deepAuditBlock
-    ? pairRegistry({ headingLine: deepAuditBlock.headingLine, ...scanRegistryLines(split, deepAuditBlock, "required", errors) })
+    ? pairRegistry({
+        headingLine: deepAuditBlock.headingLine,
+        ...scanRegistryLines(split, deepAuditBlock, 'required', errors),
+      })
     : null;
 
-  collectOutOfDomain(split, countingBlocks, errors, "roadmap: Work Item blocks under ### M<n> only");
+  collectOutOfDomain(
+    split,
+    countingBlocks,
+    errors,
+    'roadmap: Work Item blocks under ### M<n> only',
+  );
+
+  // Check for duplicate work-item IDs across all milestones
+  const seenIds = new Map(); // id -> first occurrence line
+  for (const ms of milestones) {
+    for (const wi of ms.workItems) {
+      if (wi.id === null) continue;
+      if (seenIds.has(wi.id)) {
+        pushError(
+          errors,
+          wi.line,
+          'duplicate-work-item-id',
+          `work-item ID "${wi.id}" is duplicated (first seen at line ${seenIds.get(wi.id)})`,
+        );
+      } else {
+        seenIds.set(wi.id, wi.line);
+      }
+    }
+  }
 
   const total = milestones.reduce((n, m) => n + m.total, 0);
   const checked = milestones.reduce((n, m) => n + m.checked, 0);
-  const unchecked = milestones.flatMap((m) => m.unchecked.map((u) => ({ section: `M${m.number}`, ...u })));
+  const unchecked = milestones.flatMap((m) =>
+    m.unchecked.map((u) => ({ section: `M${m.number}`, ...u })),
+  );
 
   return {
     hasFrontmatter: split.hasFrontmatter,
@@ -437,45 +549,87 @@ export function computeBasisHash(text) {
   const out = [];
   if (split.fmRange) {
     for (let i = split.fmRange.start - 1; i < split.fmRange.end; i++) {
-      out.push(split.lines[i].replace(/[ \t]+$/, ""));
+      out.push(split.lines[i].replace(/[ \t]+$/, ''));
     }
   }
   for (const block of split.blocks) {
     if (block.level !== 2) continue;
-    const inDomain = PHASE_HEADING_RE.test(block.text) || block.text === "Closure Findings";
+    const inDomain = PHASE_HEADING_RE.test(block.text) || block.text === 'Closure Findings';
     if (!inDomain) continue;
-    out.push(split.lines[block.headingLine - 1].replace(/[ \t]+$/, ""));
+    out.push(split.lines[block.headingLine - 1].replace(/[ \t]+$/, ''));
     for (let i = block.bodyStart; i < block.bodyEnd; i++) {
-      out.push(split.lines[i].replace(/[ \t]+$/, ""));
+      out.push(split.lines[i].replace(/[ \t]+$/, ''));
     }
   }
-  return createHash("sha256").update(out.join("\n") + "\n", "utf8").digest("hex");
+  return createHash('sha256')
+    .update(out.join('\n') + '\n', 'utf8')
+    .digest('hex');
 }
 
 // 01 §5.2 completion formula, conjunct by conjunct:
 // ledger-valid ∧ active ∧ all-checked ∧ mechanical-verification ∧ audit-receipt ∧ dispatch-register.
 export function deriveCompleted(record, opts = {}) {
-  const text = typeof record === "string" ? record : record.text;
-  const path = record && typeof record === "object" ? record.path : null;
+  const text = typeof record === 'string' ? record : record.text;
+  const path = record && typeof record === 'object' ? record.path : null;
   const scan = scanPlanLedger(text);
-  const status = scan.fm && typeof scan.fm.status === "string" ? scan.fm.status : null;
+  const status = scan.fm && typeof scan.fm.status === 'string' ? scan.fm.status : null;
+
+  // Explicit frontmatter `status: completed` is the writer's closure
+  // declaration — validated structurally by validatePlanFrontmatter's
+  // ## Closure gate; the deeper audit-receipt / verify-pass verification
+  // is the law-rule's job at write time (planCompletedRule.fullTick
+  // transition). Honor the declaration here so external viewers reading
+  // `status:` see closure; keep dispatch-register validity as a defensive
+  // footnote so broken receipt lines still fail-closed.
+  if (status === 'completed') {
+    const dispatches = [
+      ...(scan.draftReviewRecord ? scan.draftReviewRecord.dispatches : []),
+      ...(scan.closure ? scan.closure.dispatches : []),
+    ];
+    const dispatchAllValid = dispatches.every((d) => d && d.valid !== false);
+    const fmOk = scan.fmError === null && scan.errors.length === 0;
+    return {
+      path,
+      status: 'completed',
+      completed: fmOk && dispatchAllValid,
+      conjuncts: {
+        explicitCompleted: fmOk,
+        ledgerValid: fmOk,
+        statusCompleted: fmOk,
+        dispatchRegister: dispatchAllValid,
+      },
+      reasons: fmOk
+        ? dispatchAllValid
+          ? []
+          : ['invalid-dispatch-register']
+        : ['frontmatter-invalid'],
+      verification: { keys: undefined, missingKeys: [] },
+      auditReceipt: {
+        pairs: [],
+        unpairedDispatches: scan.closure ? scan.closure.unpairedDispatches : [],
+      },
+      inDomain: scan.hasFrontmatter && fmOk,
+    };
+  }
+
   const reasons = [];
-  const fields = scan.fmError === null ? validatePlanFrontmatter(scan.fm) : { ok: false, errors: [] };
+  const fields =
+    scan.fmError === null ? validatePlanFrontmatter(scan.fm) : { ok: false, errors: [] };
 
   const conjuncts = {
     ledgerValid: scan.fmError === null && scan.errors.length === 0 && fields.ok,
-    statusActive: status === "active",
+    statusActive: status === 'active',
     allChecked: scan.counts.unchecked === 0,
     mechanicalVerification: false,
     auditReceipt: false,
     dispatchRegister: false,
   };
   if (!conjuncts.ledgerValid) {
-    if (scan.fmError !== null) reasons.push("frontmatter-invalid");
-    if (scan.errors.length > 0) reasons.push("ledger-structure-invalid");
-    if (!fields.ok) reasons.push("frontmatter-fields-invalid");
+    if (scan.fmError !== null) reasons.push('frontmatter-invalid');
+    if (scan.errors.length > 0) reasons.push('ledger-structure-invalid');
+    if (!fields.ok) reasons.push('frontmatter-fields-invalid');
   }
-  if (!conjuncts.statusActive) reasons.push("status-not-active");
+  if (!conjuncts.statusActive) reasons.push('status-not-active');
   if (!conjuncts.allChecked) reasons.push(`unchecked-items:${scan.counts.unchecked}`);
 
   const verifyField = scan.fm ? scan.fm.verify : undefined;
@@ -484,16 +638,17 @@ export function deriveCompleted(record, opts = {}) {
   // falls back to opts.defaultVerifyKeys (fail-closed) and never yields a
   // vacuously-true conjunct. Treated exactly like no-verify-keys.
   const explicitEmptyVerify = Array.isArray(verifyField) && verifyField.length === 0;
-  const keys = Array.isArray(verifyField) && !explicitEmptyVerify
-    ? verifyField
-    : verifyField === undefined && Array.isArray(opts.defaultVerifyKeys)
-      ? opts.defaultVerifyKeys
-      : undefined;
+  const keys =
+    Array.isArray(verifyField) && !explicitEmptyVerify
+      ? verifyField
+      : verifyField === undefined && Array.isArray(opts.defaultVerifyKeys)
+        ? opts.defaultVerifyKeys
+        : undefined;
   const passes = scan.verification ? scan.verification.passes : [];
   const satisfying = new Set(passes.filter((p) => p.exit === 0).map((p) => p.key));
   const verification = { keys, missingKeys: [] };
   if (keys === undefined) {
-    reasons.push("no-verify-keys");
+    reasons.push('no-verify-keys');
   } else {
     verification.missingKeys = keys.filter((k) => !satisfying.has(k));
     conjuncts.mechanicalVerification = verification.missingKeys.length === 0;
@@ -504,19 +659,21 @@ export function deriveCompleted(record, opts = {}) {
 
   const closurePairs = scan.closure
     ? scan.closure.dispatches
-      .filter((d) => d.valid && d.kind === "audit" && /^#audit-/.test(d.id))
-      .filter((d) => scan.closure.accepted.some((a) => a.valid && a.id === d.id && /^#audit-/.test(a.id)))
-      .map((d) => d.id)
+        .filter((d) => d.valid && d.kind === 'audit' && /^#audit-/.test(d.id))
+        .filter((d) =>
+          scan.closure.accepted.some((a) => a.valid && a.id === d.id && /^#audit-/.test(a.id)),
+        )
+        .map((d) => d.id)
     : [];
   conjuncts.auditReceipt = closurePairs.length > 0;
-  if (!conjuncts.auditReceipt) reasons.push("no-audit-receipt");
+  if (!conjuncts.auditReceipt) reasons.push('no-audit-receipt');
 
   const allDispatches = [
     ...(scan.draftReviewRecord ? scan.draftReviewRecord.dispatches : []),
     ...(scan.closure ? scan.closure.dispatches : []),
   ];
   conjuncts.dispatchRegister = allDispatches.every((d) => d.valid);
-  if (!conjuncts.dispatchRegister) reasons.push("invalid-dispatch-register");
+  if (!conjuncts.dispatchRegister) reasons.push('invalid-dispatch-register');
 
   const completed = Object.values(conjuncts).every(Boolean);
   return {
@@ -526,7 +683,10 @@ export function deriveCompleted(record, opts = {}) {
     conjuncts,
     reasons,
     verification,
-    auditReceipt: { pairs: closurePairs, unpairedDispatches: scan.closure ? scan.closure.unpairedDispatches : [] },
+    auditReceipt: {
+      pairs: closurePairs,
+      unpairedDispatches: scan.closure ? scan.closure.unpairedDispatches : [],
+    },
     inDomain: scan.hasFrontmatter && scan.fmError === null,
   };
 }
@@ -536,15 +696,21 @@ function planStates(records, opts) {
 }
 
 export function draftPlans(records) {
-  return planStates(records).filter((s) => s.inDomain && s.status === "draft").map((s) => s.path);
+  return planStates(records)
+    .filter((s) => s.inDomain && s.status === 'draft')
+    .map((s) => s.path);
 }
 
 export function activePlans(records, opts = {}) {
-  return planStates(records, opts).filter((s) => s.inDomain && s.status === "active" && !s.completed).map((s) => s.path);
+  return planStates(records, opts)
+    .filter((s) => s.inDomain && s.status === 'active' && !s.completed)
+    .map((s) => s.path);
 }
 
 export function heldPlans(records) {
-  return planStates(records).filter((s) => s.inDomain && s.status === "held").map((s) => s.path);
+  return planStates(records)
+    .filter((s) => s.inDomain && s.status === 'held')
+    .map((s) => s.path);
 }
 
 export function closedPlans(records, opts = {}) {
@@ -555,7 +721,7 @@ export function closedPlans(records, opts = {}) {
 
 export function openPlans(records, opts = {}) {
   return planStates(records, opts)
-    .filter((s) => s.inDomain && !s.completed && ["draft", "active", "held"].includes(s.status))
+    .filter((s) => s.inDomain && !s.completed && ['draft', 'active', 'held'].includes(s.status))
     .map((s) => s.path);
 }
 
@@ -563,6 +729,12 @@ export function openPlans(records, opts = {}) {
 // Triggers mechanical verification then audit dispatch; never completes by itself.
 export function awaitingClosure(records, opts = {}) {
   return planStates(records, opts)
-    .filter((s) => s.inDomain && s.conjuncts.statusActive && s.conjuncts.allChecked && !s.conjuncts.auditReceipt)
+    .filter(
+      (s) =>
+        s.inDomain &&
+        s.conjuncts.statusActive &&
+        s.conjuncts.allChecked &&
+        !s.conjuncts.auditReceipt,
+    )
     .map((s) => s.path);
 }

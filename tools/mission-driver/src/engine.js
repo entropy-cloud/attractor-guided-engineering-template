@@ -1119,9 +1119,13 @@ export class FlowEngine {
 
   async _executeToolStep(stepName, stepDef) {
     const command = this._templateVar(stepDef.command || '', this.delegates.vars || {});
-    const timeout = stepDef.timeout || 0;
+    // flow `timeout` on tool steps is milliseconds (same unit the native
+    // executor watchdog consumes); forwarded as executor dre-d7 G2
+    // `opts.timeoutMs` so the spawned process gets the per-step watchdog
+    // instead of hanging the run (runner.runTool previously dropped this
+    // option entirely — scenario tool-timeout-drift regression, 2026-12-21).
     const delegateResult = await this.delegates.executor.executeTool(stepName, command, {
-      timeout,
+      timeoutMs: stepDef.timeoutMs || 0,
     });
     return {
       marker: delegateResult.ok ? 'pass' : 'fail',

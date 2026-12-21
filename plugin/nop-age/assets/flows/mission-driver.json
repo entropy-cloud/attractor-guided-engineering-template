@@ -29,7 +29,19 @@
     "concerns": "issues",
     "none": "created",
     "revised": "created",
-    "approved": "all_complete"
+    "approved": "all_complete",
+    "通过": "pass",
+    "成功": "pass",
+    "失败": "fail",
+    "需修复": "needs_fix",
+    "全部完成": "all_complete",
+    "部分失败": "some_failed",
+    "全部失败": "all_failed",
+    "已创建": "created",
+    "无事项": "nothing",
+    "完成": "complete",
+    "待处理": "pending",
+    "有问题": "issues"
   },
 
   "steps": {
@@ -38,12 +50,21 @@
       "promptPath": "prompts/health-check.md",
       "onUnknownMaxRetries": 2,
       "transitions": {
-        "pass": { "goto": "REVIEW_PLANS" },
+        "pass": { "goto": "VALIDATE_PLANS" },
         "fail": { "done": "failed" },
         "needs_fix": { "retry": "CHECK", "maxRetries": 2 }
       },
       "onMaxRetries": { "done": "failed" },
       "onError": { "done": "failed" }
+    },
+
+    "VALIDATE_PLANS": {
+      "type": "script",
+      "scriptId": "validate-plans",
+      "transitions": {
+        "pass": { "goto": "REVIEW_PLANS" },
+        "fail": { "goto": "DRAFT_PLANS" }
+      }
     },
 
     "EXEC_PLANS": {
@@ -64,12 +85,21 @@
       "promptPath": "prompts/draft-from-roadmap.md",
       "onUnknownMaxRetries": 2,
       "transitions": {
-        "created": { "goto": "REVIEW_PLANS" },
+        "created": { "goto": "INJECT_PLAN_PREAMBLE" },
         "nothing": { "goto": "DEEP_AUDIT" }
       },
       "onError": { "retry": "DRAFT_PLANS", "maxRetries": 3 },
       "onUnknown": { "goto": "DEEP_AUDIT" },
       "onMaxRetries": { "done": "failed" }
+    },
+
+    "INJECT_PLAN_PREAMBLE": {
+      "type": "script",
+      "scriptId": "inject-plan-preamble",
+      "transitions": {
+        "pass": { "goto": "VALIDATE_PLANS" },
+        "fail": { "goto": "VALIDATE_PLANS" }
+      }
     },
 
     "REVIEW_PLANS": {

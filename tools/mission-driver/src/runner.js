@@ -329,6 +329,9 @@ export async function createRunner(config, executeFn = execute) {
         currentPid = pid;
       },
       shell: IS_WIN32,
+      // dre-d7 G2: positive opts.timeoutMs overrides the 60min base watchdog.
+      // Engine forwards flow `timeout` (ms); omitted/0 -> base watchdog.
+      timeoutMs: opts.timeoutMs,
     });
     currentPid = null;
     return result;

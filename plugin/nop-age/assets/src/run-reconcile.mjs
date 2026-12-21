@@ -19,9 +19,9 @@
  * FSD: docs/design/stale-run-reconciliation-fsd.md §3.1 / §4.1 / §4.2 / §4.3
  */
 
-import { readFileSync, writeFileSync, renameSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { isAlive, getAllProcesses } from "./platform.mjs";
+import { readFileSync, writeFileSync, renameSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { isAlive, getAllProcesses } from './platform.mjs';
 
 // Old runs written before pid was persisted have no pid. We cannot decide
 // liveness by PID, so we fall back to a conservative time threshold: only if
@@ -31,8 +31,8 @@ import { isAlive, getAllProcesses } from "./platform.mjs";
 // misjudged. FSD §4.1 / R1.
 const NO_PID_STALE_MS = 90 * 60 * 1000;
 
-const MAIN_FILE = "run-state.json";
-const SUBFLOW_PREFIX = "run-state-";
+const MAIN_FILE = 'run-state.json';
+const SUBFLOW_PREFIX = 'run-state-';
 
 /**
  * Decide whether `pid` is alive AND still belongs to THIS run.
@@ -59,20 +59,20 @@ const SUBFLOW_PREFIX = "run-state-";
  * @returns {boolean}
  */
 export function isAliveAndOurs(pid, runId, missionName, processes) {
-  if (!pid || typeof pid !== "number") return false;
+  if (!pid || typeof pid !== 'number') return false;
   if (!isAlive(pid)) return false;
 
   const procs = Array.isArray(processes) ? processes : getAllProcesses();
   const proc = procs.find((p) => p && p.pid === pid);
-  const cmd = proc ? (proc.cmd || "") : "";
+  const cmd = proc ? proc.cmd || '' : '';
 
   // Could not obtain a command line for a live PID → conservative fallback:
   // treat as alive (R2). Do not risk mis-killing / leaving stale an active run.
   if (!cmd) return true;
 
   const hasMain = /main\.js/i.test(cmd);
-  const rid = runId != null ? String(runId) : "";
-  const mname = missionName != null ? String(missionName) : "";
+  const rid = runId != null ? String(runId) : '';
+  const mname = missionName != null ? String(missionName) : '';
   const hasIdentity = (rid && cmd.includes(rid)) || (mname && cmd.includes(mname));
   return hasMain && hasIdentity;
 }
@@ -103,7 +103,7 @@ export function markAborted(runDir, reason) {
     return;
   }
   for (const entry of entries) {
-    if (entry.startsWith(SUBFLOW_PREFIX) && entry.endsWith(".json")) {
+    if (entry.startsWith(SUBFLOW_PREFIX) && entry.endsWith('.json')) {
       _abortStateFile(join(runDir, entry), reason);
     }
   }
@@ -133,7 +133,7 @@ export function reconcileStaleRuns(projectRoot, processes) {
   const skipped = [];
 
   const snapshot = Array.isArray(processes) ? processes : getAllProcesses();
-  const tmpRoot = join(projectRoot, "_tmp");
+  const tmpRoot = join(projectRoot, '_tmp');
 
   let dirs;
   try {
@@ -149,30 +149,30 @@ export function reconcileStaleRuns(projectRoot, processes) {
 
     let state;
     try {
-      state = JSON.parse(readFileSync(mainFile, "utf8"));
+      state = JSON.parse(readFileSync(mainFile, 'utf8'));
     } catch {
       continue; // no run-state.json in this dir — not a run dir, skip
     }
-    if (!state || state.status !== "running") continue;
+    if (!state || state.status !== 'running') continue;
 
     const runId = state.runId || null;
     const missionName = state.missionName || null;
-    const pid = typeof state.pid === "number" ? state.pid : null;
+    const pid = typeof state.pid === 'number' ? state.pid : null;
 
     if (pid) {
       if (isAliveAndOurs(pid, runId, missionName, snapshot)) {
-        skipped.push({ runDir, runId, pid, reason: "process alive" });
+        skipped.push({ runDir, runId, pid, reason: 'process alive' });
         continue;
       }
       markAborted(runDir, `reconciled: process not alive / pid reused (pid ${pid})`);
-      reconciled.push({ runDir, runId, pid, reason: "process dead or pid reused" });
+      reconciled.push({ runDir, runId, pid, reason: 'process dead or pid reused' });
     } else {
       const updatedMs = state.updatedAt ? Date.parse(state.updatedAt) : NaN;
-      if (!isNaN(updatedMs) && (Date.now() - updatedMs) > NO_PID_STALE_MS) {
-        markAborted(runDir, "reconciled: no pid and updatedAt older than 90min (stale fallback)");
-        reconciled.push({ runDir, runId, reason: "no pid, updatedAt > 90min" });
+      if (!isNaN(updatedMs) && Date.now() - updatedMs > NO_PID_STALE_MS) {
+        markAborted(runDir, 'reconciled: no pid and updatedAt older than 90min (stale fallback)');
+        reconciled.push({ runDir, runId, reason: 'no pid, updatedAt > 90min' });
       } else {
-        skipped.push({ runDir, runId, reason: "no pid, updatedAt < 90min (cannot prove stale)" });
+        skipped.push({ runDir, runId, reason: 'no pid, updatedAt < 90min (cannot prove stale)' });
       }
     }
   }
@@ -185,28 +185,28 @@ export function reconcileStaleRuns(projectRoot, processes) {
 function _abortStateFile(file, reason) {
   let state;
   try {
-    state = JSON.parse(readFileSync(file, "utf8"));
+    state = JSON.parse(readFileSync(file, 'utf8'));
   } catch {
     return; // missing or corrupt — nothing to abort
   }
-  if (!state || state.status !== "running") return; // idempotent
+  if (!state || state.status !== 'running') return; // idempotent
 
   const now = new Date().toISOString();
-  state.status = "aborted";
+  state.status = 'aborted';
   state.endedAt = now;
   state.updatedAt = now;
   state.abortReason = reason;
   if (Array.isArray(state.steps)) {
     for (const s of state.steps) {
-      if (s && s.status === "running") s.status = "aborted";
+      if (s && s.status === 'running') s.status = 'aborted';
     }
   }
   _atomicWrite(file, state);
 }
 
 function _atomicWrite(file, obj) {
-  const tmp = file + ".tmp";
-  writeFileSync(tmp, JSON.stringify(obj, null, 2) + "\n", "utf8");
+  const tmp = file + '.tmp';
+  writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n', 'utf8');
   _renameWithRetry(tmp, file);
 }
 
@@ -221,8 +221,7 @@ function _renameWithRetry(src, dest, retries = 6) {
       return;
     } catch (err) {
       const retriable =
-        err &&
-        (err.code === "EPERM" || err.code === "EBUSY" || err.code === "EACCES");
+        err && (err.code === 'EPERM' || err.code === 'EBUSY' || err.code === 'EACCES');
       if (!retriable || attempt === retries) throw err;
       // tiny synchronous backoff: 5,10,20,40,80,160 ms (worst case ~315 ms)
       const until = Date.now() + 5 * Math.pow(2, attempt);

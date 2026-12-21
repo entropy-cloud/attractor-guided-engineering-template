@@ -1,14 +1,23 @@
-import { appendFileSync, closeSync, mkdirSync, openSync, readSync, statSync, writeFileSync, readFileSync } from "node:fs";
-import { spawn } from "node:child_process";
-import { basename, dirname, resolve } from "node:path";
-import { freemem } from "node:os";
-import { snapshot as sysSnapshot } from "./sys-snapshot.mjs";
-import { reapProcessGroup } from "./reap-orphans.mjs";
-import { touchActiveRun } from "./active-run-registry.mjs";
-import { IS_WIN32, killProcessTree } from "./platform.mjs";
+import {
+  appendFileSync,
+  closeSync,
+  mkdirSync,
+  openSync,
+  readSync,
+  statSync,
+  writeFileSync,
+  readFileSync,
+} from 'node:fs';
+import { spawn } from 'node:child_process';
+import { basename, dirname, resolve } from 'node:path';
+import { freemem } from 'node:os';
+import { snapshot as sysSnapshot } from './sys-snapshot.mjs';
+import { reapProcessGroup } from './reap-orphans.mjs';
+import { touchActiveRun } from './active-run-registry.mjs';
+import { IS_WIN32, killProcessTree } from './platform.mjs';
 
 function pad(n) {
-  return String(n).padStart(2, "0");
+  return String(n).padStart(2, '0');
 }
 
 function localTimeStr(d = new Date()) {
@@ -20,7 +29,7 @@ function localDateTimeStr(d = new Date()) {
 }
 
 function toGB(bytes) {
-  return Math.round(bytes / 1024 / 1024 / 1024 * 10) / 10;
+  return Math.round((bytes / 1024 / 1024 / 1024) * 10) / 10;
 }
 
 function genLogFile(config, label) {
@@ -41,40 +50,42 @@ const TAIL_MAX_CHARS = 500;
 export function tailLines(logFile, currentSize, maxChars = TAIL_MAX_CHARS) {
   let rfd;
   try {
-    rfd = openSync(logFile, "r");
+    rfd = openSync(logFile, 'r');
     const readLen = Math.min(TAIL_READ_BYTES, Math.max(0, currentSize));
     const buf = Buffer.alloc(readLen);
     const read = readSync(rfd, buf, 0, readLen, Math.max(0, currentSize - readLen));
-    const text = buf.toString("utf8", 0, read);
-    const lines = text.split("\n");
+    const text = buf.toString('utf8', 0, read);
+    const lines = text.split('\n');
     // 丢弃首段（slice 边界不完整行）
     const complete = lines.length > 1 ? lines.slice(1) : lines;
     // 过滤空行与 # header 注释行
     const filtered = complete
-      .map((s) => s.replace(/\r$/, ""))
-      .filter((s) => s.length > 0 && !s.startsWith("#"));
+      .map((s) => s.replace(/\r$/, ''))
+      .filter((s) => s.length > 0 && !s.startsWith('#'));
     let picked = filtered.slice(-TAIL_MAX_LINES);
     // 合计截断 ≤ maxChars（超出保留尾部 maxChars 字符）
-    const joined = picked.join("\n");
+    const joined = picked.join('\n');
     if (joined.length > maxChars) {
       const trimmedTail = joined.slice(-maxChars);
-      const firstNl = trimmedTail.indexOf("\n");
-      picked = (firstNl === -1 ? trimmedTail : trimmedTail.slice(firstNl + 1)).split("\n");
+      const firstNl = trimmedTail.indexOf('\n');
+      picked = (firstNl === -1 ? trimmedTail : trimmedTail.slice(firstNl + 1)).split('\n');
     }
     return picked;
   } catch {
     return [];
   } finally {
     if (rfd !== undefined) {
-      try { closeSync(rfd); } catch {}
+      try {
+        closeSync(rfd);
+      } catch {}
     }
   }
 }
 
 export function summarizeArg(a) {
-  if (typeof a !== "string") a = String(a);
-  if (a.length <= 80 && !a.includes("\n")) return a;
-  const preview = a.replace(/\s+/g, " ").slice(0, 80);
+  if (typeof a !== 'string') a = String(a);
+  if (a.length <= 80 && !a.includes('\n')) return a;
+  const preview = a.replace(/\s+/g, ' ').slice(0, 80);
   return `${preview}...(${a.length} chars)`;
 }
 
@@ -104,7 +115,14 @@ const LOG_TAIL_LINES = 15;
  *
  * @returns {string|null} null only when there is nothing to report.
  */
-export function buildErrorTail({ logContent, stderrTail, exitCode, timedOut, timeoutMin, resultTag } = {}) {
+export function buildErrorTail({
+  logContent,
+  stderrTail,
+  exitCode,
+  timedOut,
+  timeoutMin,
+  resultTag,
+} = {}) {
   if (timedOut) {
     // L010 residual: tag-present timeouts are salvaged by engine.js `resolvedOk`
     // (extractTag hits the marker even after a kill, so they never reach this
@@ -118,42 +136,52 @@ export function buildErrorTail({ logContent, stderrTail, exitCode, timedOut, tim
     // step's resultTag via opts for custom-tag flows (NB3: resolvedOk still
     // backstops tag-present cases, so a stale default is harmless).
     const mins = timeoutMin != null ? timeoutMin : Math.round(BASE_TIMEOUT_MS / 60000);
-    const tag = resultTag || "AI_STEP_RESULT";
-    const logStr = logContent != null ? String(logContent) : "";
-    const tagPresent = new RegExp(`<${tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}>`, "i").test(logStr);
-    const logTailLines = logStr.split("\n").filter((l) => l.length > 0 && !l.startsWith("#")).slice(-LOG_TAIL_LINES);
-    const stderr = stderrTail ? String(stderrTail) : "";
+    const tag = resultTag || 'AI_STEP_RESULT';
+    const logStr = logContent != null ? String(logContent) : '';
+    const tagPresent = new RegExp(`<${tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}>`, 'i').test(
+      logStr,
+    );
+    const logTailLines = logStr
+      .split('\n')
+      .filter((l) => l.length > 0 && !l.startsWith('#'))
+      .slice(-LOG_TAIL_LINES);
+    const stderr = stderrTail ? String(stderrTail) : '';
     const parts = [
       `[TIMEOUT] Process killed after ${mins}min of no log output`,
-      `resultTag <${tag}> present: ${tagPresent ? "yes" : "no"}`,
+      `resultTag <${tag}> present: ${tagPresent ? 'yes' : 'no'}`,
     ];
     if (logTailLines.length > 0) {
-      parts.push(`last log lines:\n${logTailLines.join("\n")}`);
+      parts.push(`last log lines:\n${logTailLines.join('\n')}`);
     }
     if (stderr) {
       parts.push(`stderr tail:\n${stderr}`);
     }
-    return parts.join("\n");
+    return parts.join('\n');
   }
   let logTail = null;
   let headerOnly = true;
   if (logContent != null) {
-    const lines = String(logContent).split("\n").filter(Boolean);
-    logTail = lines.slice(-LOG_TAIL_LINES).join("\n");
-    headerOnly = logTail.length === 0 || logTail.split("\n").every((l) => l.startsWith("#"));
+    const lines = String(logContent).split('\n').filter(Boolean);
+    logTail = lines.slice(-LOG_TAIL_LINES).join('\n');
+    headerOnly = logTail.length === 0 || logTail.split('\n').every((l) => l.startsWith('#'));
   }
   if (headerOnly) {
     const code = exitCode != null ? exitCode : -1;
-    const tail = stderrTail ? String(stderrTail) : "";
-    return `[exit=${code}] ${tail || "(no stderr captured)"}`;
+    const tail = stderrTail ? String(stderrTail) : '';
+    return `[exit=${code}] ${tail || '(no stderr captured)'}`;
   }
   return logTail;
 }
 
 /** Tail the captured stderr buffer into a compact string (last N lines, capped). */
 function tailStderr(buf) {
-  if (!buf) return "";
-  return buf.split(/\r?\n/).filter(Boolean).slice(-STDERR_TAIL_LINES).join("\n").slice(-STDERR_TAIL_CHARS);
+  if (!buf) return '';
+  return buf
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .slice(-STDERR_TAIL_LINES)
+    .join('\n')
+    .slice(-STDERR_TAIL_CHARS);
 }
 // OPT-7: a heartbeat setInterval freezes while the OS is asleep/hibernating.
 // On wake the gap between two beats far exceeds LIVENESS_CHECK_MS. We treat an
@@ -166,8 +194,14 @@ const SUSPEND_THRESHOLD_MS = 10 * 60_000;
 // gap between two heartbeats overshoots the expected interval by more than
 // thresholdMs (i.e. the timer was frozen), or null otherwise. Backward clock
 // skew (gap < 0, NTP correction) is ignored — not a suspend, just clock noise.
-export function detectSuspendJump(now, lastBeatWallMs, intervalMs, thresholdMs = SUSPEND_THRESHOLD_MS) {
-  if (!Number.isFinite(now) || !Number.isFinite(lastBeatWallMs) || !Number.isFinite(intervalMs)) return null;
+export function detectSuspendJump(
+  now,
+  lastBeatWallMs,
+  intervalMs,
+  thresholdMs = SUSPEND_THRESHOLD_MS,
+) {
+  if (!Number.isFinite(now) || !Number.isFinite(lastBeatWallMs) || !Number.isFinite(intervalMs))
+    return null;
   const gap = now - lastBeatWallMs;
   if (gap < 0) return null;
   const overshoot = gap - intervalMs;
@@ -179,9 +213,9 @@ export function detectSuspendJump(now, lastBeatWallMs, intervalMs, thresholdMs =
 // notify the engine via the optional config.onSuspend callback so it can mark
 // the current step record. Isolated so it is unit-testable without timers.
 export function emitSuspendEvent(config, label, childPid, jump) {
-  const eventsFile = config && config.runDir ? resolve(config.runDir, "events.jsonl") : null;
+  const eventsFile = config && config.runDir ? resolve(config.runDir, 'events.jsonl') : null;
   const payload = {
-    type: "suspended",
+    type: 'suspended',
     ts: new Date().toISOString(),
     missionName: (config && config.missionName) || null,
     runId: config && config.runDir ? basename(config.runDir) : null,
@@ -190,9 +224,13 @@ export function emitSuspendEvent(config, label, childPid, jump) {
     gapMs: jump.gapMs,
     overshootMs: jump.overshootMs,
   };
-  try { if (eventsFile) appendFileSync(eventsFile, JSON.stringify(payload) + "\n"); } catch {}
-  if (config && typeof config.onSuspend === "function") {
-    try { config.onSuspend(payload); } catch {}
+  try {
+    if (eventsFile) appendFileSync(eventsFile, JSON.stringify(payload) + '\n');
+  } catch {}
+  if (config && typeof config.onSuspend === 'function') {
+    try {
+      config.onSuspend(payload);
+    } catch {}
   }
   return payload;
 }
@@ -228,22 +266,23 @@ export function execute(config, label, cmd, args, opts = {}) {
   const effectiveResultTag = opts.resultTag || null;
 
   mkdirSync(dirname(logFile), { recursive: true });
-  const header = [
-    `# cmd: ${cmd} ${args.map(summarizeArg).join(" ")}`,
-    `# cwd: ${cwd}`,
-    `# started: ${localDateTimeStr()}`,
-    "",
-  ].join("\n") + "\n";
+  const header =
+    [
+      `# cmd: ${cmd} ${args.map(summarizeArg).join(' ')}`,
+      `# cwd: ${cwd}`,
+      `# started: ${localDateTimeStr()}`,
+      '',
+    ].join('\n') + '\n';
   writeFileSync(logFile, header);
 
-  const fd = openSync(logFile, "a");
+  const fd = openSync(logFile, 'a');
   // mdr-3 Phase 2: opt-in stdin pipe. `opts.stdin` (a string) lets callers pass
   // an arbitrarily large prompt to the child via stdin instead of a positional
   // cmdline arg — Windows CreateProcess caps the cmdline at ~32767 chars, which
   // silently killed the opencode subprocess before it wrote any output (memory
   // L004, SEV1). When `opts.stdin` is absent (e.g. `runTool` for pnpm/mvn) stdin
   // stays "ignore" so the legacy behaviour is byte-for-byte unchanged.
-  const useStdin = typeof opts.stdin === "string";
+  const useStdin = typeof opts.stdin === 'string';
   let child;
   try {
     child = spawn(cmd, args, {
@@ -256,7 +295,7 @@ export function execute(config, label, cmd, args, opts = {}) {
       // limit. The independent pipe keeps stderr available for both a
       // diagnosable errorTail and Phase 2 signature matching.
       // mdr-3: stdin is "pipe" only when the caller opted in via opts.stdin.
-      stdio: [useStdin ? "pipe" : "ignore", fd, "pipe"],
+      stdio: [useStdin ? 'pipe' : 'ignore', fd, 'pipe'],
       shell: opts.shell ?? false,
       detached: !IS_WIN32 && !opts.shell,
       // windowsHide: suppress the console window that Node otherwise pops when
@@ -264,10 +303,12 @@ export function execute(config, label, cmd, args, opts = {}) {
       // Node's default is `false`; without this every real agent step flashes a
       // window (and worker spawns during local runs do too).
       windowsHide: true,
-      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0", CLICOLOR: "0" },
+      env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', CLICOLOR: '0' },
     });
   } catch (err) {
-    try { closeSync(fd); } catch {}
+    try {
+      closeSync(fd);
+    } catch {}
     return Promise.resolve({ ok: false, logFile, pid: null });
   }
 
@@ -278,7 +319,7 @@ export function execute(config, label, cmd, args, opts = {}) {
   // the child finishes consuming the prompt; it does not affect the independent
   // stdout/stderr capture above.
   if (useStdin && child.stdin) {
-    child.stdin.on("error", () => {}); // never let an EPIPE crash the engine
+    child.stdin.on('error', () => {}); // never let an EPIPE crash the engine
     try {
       child.stdin.end(opts.stdin);
     } catch {}
@@ -287,15 +328,15 @@ export function execute(config, label, cmd, args, opts = {}) {
   // Collect stderr into a capped rolling buffer so a long-running opencode
   // process cannot deadlock the pipe, while still retaining the most recent
   // stderr (the part that carries rate-limit / crash signatures).
-  let stderrBuf = "";
+  let stderrBuf = '';
   if (child.stderr) {
-    child.stderr.on("data", (chunk) => {
-      stderrBuf += chunk.toString("utf8");
+    child.stderr.on('data', (chunk) => {
+      stderrBuf += chunk.toString('utf8');
       if (stderrBuf.length > STDERR_CAP) {
         stderrBuf = stderrBuf.slice(-STDERR_CAP);
       }
     });
-    child.stderr.on("error", () => {}); // never let an EPIPE crash the engine
+    child.stderr.on('error', () => {}); // never let an EPIPE crash the engine
   }
 
   const childPid = child.pid;
@@ -309,6 +350,7 @@ export function execute(config, label, cmd, args, opts = {}) {
   let lastBeatWallMs = Date.now();
   let progressTimer = null;
   let sigkillTimer = null;
+  let deadlineTimer = null;
   let settled = false;
   let timedOut = false;
 
@@ -317,11 +359,25 @@ export function execute(config, label, cmd, args, opts = {}) {
       if (IS_WIN32) {
         child.kill();
       } else {
-        process.kill(-childPid, "SIGTERM");
+        process.kill(-childPid, 'SIGTERM');
       }
     } catch {}
     sigkillTimer = setTimeout(() => killTree(childPid), SIGKILL_DELAY);
   }
+
+  // dre-d7 G2 precision: the liveness beat above runs every
+  // LIVENESS_CHECK_MS (5min), which can never honor a sub-5min timeoutMs.
+  // Arm a dedicated deadline timer so the documented per-step watchdog value
+  // is honored at its actual deadline (scenario tool-timeout-drift,
+  // 2026-12-21: a 100ms tool timeout silently elapsed while the child ran to
+  // completion at 800ms). quiet callers still get the kill — the flag only
+  // suppresses progress LOGGING.
+  deadlineTimer = setTimeout(() => {
+    if (settled || child.exitCode !== null) return;
+    if (Date.now() < deadline) return; // defensive: deadline moved (not used today)
+    timedOut = true;
+    killGroup();
+  }, Math.max(0, effectiveTimeoutMs));
 
   if (!opts.quiet) {
     progressTimer = setInterval(() => {
@@ -334,12 +390,16 @@ export function execute(config, label, cmd, args, opts = {}) {
       const jump = detectSuspendJump(beatNow, lastBeatWallMs, LIVENESS_CHECK_MS);
       lastBeatWallMs = beatNow;
       if (jump) {
-        process.stderr.write(`  [SUSPEND] ${label} wall-clock gap ${Math.round(jump.gapMs / 60_000)}min (overshoot ${Math.round(jump.overshootMs / 60_000)}min) — system likely suspended\n`);
+        process.stderr.write(
+          `  [SUSPEND] ${label} wall-clock gap ${Math.round(jump.gapMs / 60_000)}min (overshoot ${Math.round(jump.overshootMs / 60_000)}min) — system likely suspended\n`,
+        );
         emitSuspendEvent(config, label, childPid, jump);
       }
 
       let currentSize = 0;
-      try { currentSize = statSync(logFile).size; } catch {}
+      try {
+        currentSize = statSync(logFile).size;
+      } catch {}
       if (currentSize > lastLogSize) {
         lastLogSize = currentSize;
         deadline = Date.now() + effectiveTimeoutMs;
@@ -347,13 +407,17 @@ export function execute(config, label, cmd, args, opts = {}) {
 
       const ts = localTimeStr();
       const remainMin = Math.max(0, Math.round((deadline - Date.now()) / 60_000));
-      process.stderr.write(`  [${ts}] ${label} running ... (pid ${childPid}, timeout in ${remainMin}min)\n`);
+      process.stderr.write(
+        `  [${ts}] ${label} running ... (pid ${childPid}, timeout in ${remainMin}min)\n`,
+      );
 
       // dsh-plugin M1-WI4 design note: this heartbeat sysSnapshot/touchActiveRun
       // pair is intentionally NOT embed-gated (unlike FlowEngine.run()'s startup
       // diagnostics) — it only executes on the ProcessExecutor path, and a
       // native-mode embed host never selects this backend.
-      try { sysSnapshot(config.runDir, `heartbeat:${label}`); } catch {}
+      try {
+        sysSnapshot(config.runDir, `heartbeat:${label}`);
+      } catch {}
 
       // Refresh this run's heartbeat in the global active-run registry so other
       // concurrent runs' reapers keep recognizing us as alive. Best-effort; a
@@ -365,18 +429,21 @@ export function execute(config, label, cmd, args, opts = {}) {
       // Append heartbeat event to events.jsonl (monitoring event stream, FSD §4.1.3)
       try {
         if (config.runDir) {
-          const eventsFile = resolve(config.runDir, "events.jsonl");
-          appendFileSync(eventsFile, JSON.stringify({
-            type: "heartbeat",
-            ts: new Date().toISOString(),
-            missionName: config.missionName || null,
-            runId: basename(config.runDir),
-            label,
-            pid: childPid,
-            timeoutMin: remainMin,
-            logSizeBytes: currentSize,
-            freeMemGB: toGB(freemem()),
-          }) + "\n");
+          const eventsFile = resolve(config.runDir, 'events.jsonl');
+          appendFileSync(
+            eventsFile,
+            JSON.stringify({
+              type: 'heartbeat',
+              ts: new Date().toISOString(),
+              missionName: config.missionName || null,
+              runId: basename(config.runDir),
+              label,
+              pid: childPid,
+              timeoutMin: remainMin,
+              logSizeBytes: currentSize,
+              freeMemGB: toGB(freemem()),
+            }) + '\n',
+          );
         }
       } catch {}
 
@@ -388,7 +455,9 @@ export function execute(config, label, cmd, args, opts = {}) {
 
       if (Date.now() > deadline) {
         const killedMin = Math.round(effectiveTimeoutMs / 60000);
-        process.stderr.write(`  [TIMEOUT] ${label} no output for ${killedMin}min, killing process tree ${childPid}\n`);
+        process.stderr.write(
+          `  [TIMEOUT] ${label} no output for ${killedMin}min, killing process tree ${childPid}\n`,
+        );
         timedOut = true;
         killGroup();
       }
@@ -396,17 +465,31 @@ export function execute(config, label, cmd, args, opts = {}) {
   }
 
   function cleanup() {
-    if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
-    if (sigkillTimer) { clearTimeout(sigkillTimer); sigkillTimer = null; }
-    try { closeSync(fd); } catch {}
+    if (progressTimer) {
+      clearInterval(progressTimer);
+      progressTimer = null;
+    }
+    if (sigkillTimer) {
+      clearTimeout(sigkillTimer);
+      sigkillTimer = null;
+    }
+    if (deadlineTimer) {
+      clearTimeout(deadlineTimer);
+      deadlineTimer = null;
+    }
+    try {
+      closeSync(fd);
+    } catch {}
   }
 
   return new Promise((resolveFn) => {
-    child.on("close", (code) => {
+    child.on('close', (code) => {
       if (settled) return;
       settled = true;
       cleanup();
-      try { reapProcessGroup(childPid, config.runDir, childPid); } catch {}
+      try {
+        reapProcessGroup(childPid, config.runDir, childPid);
+      } catch {}
       const ok = code === 0;
       // mdr-1 Phase 1: a tail of the independently-captured stderr, exposed on
       // the result so Phase 2 signature matching can classify the failure
@@ -415,22 +498,43 @@ export function execute(config, label, cmd, args, opts = {}) {
       let errorTail = null;
       if (!ok) {
         let logContent = null;
-        try { logContent = readFileSync(logFile, "utf8"); } catch {}
+        try {
+          logContent = readFileSync(logFile, 'utf8');
+        } catch {}
         errorTail = buildErrorTail({
-          logContent, stderrTail, exitCode: code ?? -1, timedOut,
+          logContent,
+          stderrTail,
+          exitCode: code ?? -1,
+          timedOut,
           timeoutMin: Math.round(effectiveTimeoutMs / 60000),
           resultTag: effectiveResultTag,
         });
       }
-      resolveFn({ ok, logFile, pid: childPid, exitCode: code ?? -1, errorTail, stderrTail: stderrTail || null });
+      resolveFn({
+        ok,
+        logFile,
+        pid: childPid,
+        exitCode: code ?? -1,
+        errorTail,
+        stderrTail: stderrTail || null,
+      });
     });
 
-    child.on("error", (err) => {
+    child.on('error', (err) => {
       if (settled) return;
       settled = true;
       cleanup();
-      try { reapProcessGroup(childPid, config.runDir, childPid); } catch {}
-      resolveFn({ ok: false, logFile, pid: childPid, exitCode: -1, errorTail: `[SPAWN_ERROR] ${err.message}`, stderrTail: tailStderr(stderrBuf) || null });
+      try {
+        reapProcessGroup(childPid, config.runDir, childPid);
+      } catch {}
+      resolveFn({
+        ok: false,
+        logFile,
+        pid: childPid,
+        exitCode: -1,
+        errorTail: `[SPAWN_ERROR] ${err.message}`,
+        stderrTail: tailStderr(stderrBuf) || null,
+      });
     });
   });
 }

@@ -1,14 +1,14 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { resolve, join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { loadMission } from "./mission-check.mjs";
-import { loadPolicyFile, policyAgentNames } from "./law-policy.mjs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { resolve, join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadMission } from './mission-check.mjs';
+import { loadPolicyFile, policyAgentNames } from './law-policy.mjs';
 
 // Engine root (parent of src/). Locates driver assets (e.g. the pi persona)
 // relative to the running engine, so paths resolve for both this repo and
 // consumers referencing the engine via MISSION_DRIVER_HOME. Mirrors the
 // TOOL_ROOT pattern in flow-loader.js / main.js.
-const TOOL_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const TOOL_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 // pi driver convenience defaults: when driver=="pi" and the caller did not
 // explicitly set driverArgs/promptMode, these apply so `--driver pi` switches
@@ -17,9 +17,10 @@ const TOOL_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // at each resolveConfig return point. agentFile is relative to TOOL_ROOT and
 // resolved to an absolute path at use.
 const PI_DEFAULTS = Object.freeze({
-  driverArgs: "-p --model {model} --append-system-prompt @{agentFile} --tools read,write,edit,bash,grep,find,ls",
-  promptMode: "stdin",
-  agentFile: "agents/build.pi.md",
+  driverArgs:
+    '-p --model {model} --append-system-prompt @{agentFile} --tools read,write,edit,bash,grep,find,ls',
+  promptMode: 'stdin',
+  agentFile: 'agents/build.pi.md',
 });
 
 // cline driver convenience defaults: when driver=="cline" and the caller did
@@ -30,9 +31,9 @@ const PI_DEFAULTS = Object.freeze({
 // runner.js injects it as a dedicated `-s <content>` argv pair after the split.
 // Explicit args/env/mission values always win; agentFile resolves under TOOL_ROOT.
 const CLINE_DEFAULTS = Object.freeze({
-  driverArgs: "-m {model} --json --yolo --auto-approve true",
-  promptMode: "arg",
-  agentFile: "agents/build.cline.md",
+  driverArgs: '-m {model} --json --yolo --auto-approve true',
+  promptMode: 'arg',
+  agentFile: 'agents/build.cline.md',
 });
 
 // dsh-plugin M1-WI3: resolve-time driver whitelist. A typo like "opencod"
@@ -42,18 +43,18 @@ const CLINE_DEFAULTS = Object.freeze({
 // reserved for the DSH plugin host: accepted only when the caller passes
 // the internal option `allowNativeDriver: true` (NOT a CLI flag / mission
 // field / env — M1 tests only; the M2 host engine-bridge passes it).
-export const SUPPORTED_DRIVERS = Object.freeze(["opencode", "pi", "cline", "native"]);
+export const SUPPORTED_DRIVERS = Object.freeze(['opencode', 'pi', 'cline', 'native']);
 
 function assertSupportedDriver(driver, source, args) {
-  if (driver === "native") {
+  if (driver === 'native') {
     if (args && args.allowNativeDriver === true) return;
     throw new Error(
-      'ERROR: driver "native" 仅在 DSH 插件宿主内可用 (requires the DSH plugin host); standalone CLI 不支持'
+      'ERROR: driver "native" 仅在 DSH 插件宿主内可用 (requires the DSH plugin host); standalone CLI 不支持',
     );
   }
   if (!SUPPORTED_DRIVERS.includes(driver)) {
     throw new Error(
-      `unsupported driver "${driver}" (from ${source}); supported drivers: ${SUPPORTED_DRIVERS.join(" | ")}`
+      `unsupported driver "${driver}" (from ${source}); supported drivers: ${SUPPORTED_DRIVERS.join(' | ')}`,
     );
   }
 }
@@ -64,7 +65,7 @@ function firstSetSource(pairs) {
   for (const [value, label] of pairs) {
     if (value) return label;
   }
-  return "the built-in default";
+  return 'the built-in default';
 }
 
 // Apply driver defaults to driverArgs/promptMode/agentFile. `driverArgs` and
@@ -74,18 +75,30 @@ function firstSetSource(pairs) {
 // opencode (non-pi/cline) path is byte-for-byte unchanged (undefined→undefined,
 // "arg"). pi→stdin; cline→arg.
 function resolveDriverFields(driver, driverArgs, promptMode) {
-  const isPi = driver === "pi";
-  const isCline = driver === "cline";
+  const isPi = driver === 'pi';
+  const isCline = driver === 'cline';
   return {
-    driverArgs: driverArgs !== undefined
-      ? driverArgs
-      : (isPi ? PI_DEFAULTS.driverArgs : (isCline ? CLINE_DEFAULTS.driverArgs : undefined)),
-    promptMode: promptMode !== undefined
-      ? promptMode
-      : (isPi ? PI_DEFAULTS.promptMode : (isCline ? CLINE_DEFAULTS.promptMode : "arg")),
+    driverArgs:
+      driverArgs !== undefined
+        ? driverArgs
+        : isPi
+          ? PI_DEFAULTS.driverArgs
+          : isCline
+            ? CLINE_DEFAULTS.driverArgs
+            : undefined,
+    promptMode:
+      promptMode !== undefined
+        ? promptMode
+        : isPi
+          ? PI_DEFAULTS.promptMode
+          : isCline
+            ? CLINE_DEFAULTS.promptMode
+            : 'arg',
     agentFile: isPi
       ? resolve(TOOL_ROOT, PI_DEFAULTS.agentFile)
-      : (isCline ? resolve(TOOL_ROOT, CLINE_DEFAULTS.agentFile) : undefined),
+      : isCline
+        ? resolve(TOOL_ROOT, CLINE_DEFAULTS.agentFile)
+        : undefined,
   };
 }
 
@@ -98,16 +111,18 @@ function resolveDriverFields(driver, driverArgs, promptMode) {
  * enough in base.local.json.
  */
 function injectEnv(env) {
-  if (!env || typeof env !== "object") return;
+  if (!env || typeof env !== 'object') return;
   for (const [k, v] of Object.entries(env)) {
     if (process.env[k] === undefined) process.env[k] = String(v);
   }
   // Derive missing proxy variants from whichever one was set
   const proxy =
-    process.env.HTTP_PROXY || process.env.http_proxy ||
-    process.env.HTTPS_PROXY || process.env.https_proxy;
+    process.env.HTTP_PROXY ||
+    process.env.http_proxy ||
+    process.env.HTTPS_PROXY ||
+    process.env.https_proxy;
   if (proxy) {
-    for (const k of ["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"]) {
+    for (const k of ['HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy']) {
       if (process.env[k] === undefined) process.env[k] = proxy;
     }
   }
@@ -135,9 +150,9 @@ function injectEnv(env) {
 export function listMissionsString(missionsDir) {
   if (!existsSync(missionsDir)) return `(missions dir not found: ${missionsDir})`;
   const missions = readdirSync(missionsDir)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => "  " + f.replace(".json", ""));
-  return missions.length ? missions.join("\n") : "(no missions found)";
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => '  ' + f.replace('.json', ''));
+  return missions.length ? missions.join('\n') : '(no missions found)';
 }
 
 /**
@@ -150,11 +165,11 @@ export function listMissionsString(missionsDir) {
  *   Only `*-mission-driver` directories are considered.
  */
 export function resolveTargetRun(projectRoot, sel) {
-  const tmp = resolve(projectRoot, "_tmp");
+  const tmp = resolve(projectRoot, '_tmp');
   let dirs;
   try {
     dirs = readdirSync(tmp)
-      .filter((d) => d.endsWith("-mission-driver"))
+      .filter((d) => d.endsWith('-mission-driver'))
       .map((d) => {
         const full = resolve(tmp, d);
         return { d, full, mtime: statSync(full).mtimeMs };
@@ -170,9 +185,9 @@ export function resolveTargetRun(projectRoot, sel) {
   }
   const s = String(sel);
   const hit =
-    dirs.find((x) => x.d === s) ||            // exact
-    dirs.find((x) => x.d.startsWith(s)) ||    // prefix (suffix may be omitted)
-    dirs.find((x) => x.d.includes(s));         // contains
+    dirs.find((x) => x.d === s) || // exact
+    dirs.find((x) => x.d.startsWith(s)) || // prefix (suffix may be omitted)
+    dirs.find((x) => x.d.includes(s)); // contains
   return hit
     ? { dir: hit.full, id: hit.d, isLatest: false }
     : { dir: null, id: null, isLatest: false };
@@ -185,18 +200,24 @@ export function resolveTargetRun(projectRoot, sel) {
  * Merge order: base.json env → base.local.json env (local wins, shell wins over both).
  */
 function loadBaseAndInjectEnv(missionsDir) {
-  const baseFile = resolve(missionsDir, "base.json");
+  const baseFile = resolve(missionsDir, 'base.json');
   let base = {};
   if (existsSync(baseFile)) {
-    try { base = JSON.parse(readFileSync(baseFile, "utf8")); } catch { /* ignore */ }
+    try {
+      base = JSON.parse(readFileSync(baseFile, 'utf8'));
+    } catch {
+      /* ignore */
+    }
   }
   injectEnv(base.env);
-  const localFile = resolve(missionsDir, "base.local.json");
+  const localFile = resolve(missionsDir, 'base.local.json');
   if (existsSync(localFile)) {
     try {
-      const local = JSON.parse(readFileSync(localFile, "utf8"));
+      const local = JSON.parse(readFileSync(localFile, 'utf8'));
       injectEnv(local.env);
-    } catch { /* malformed local file — ignore */ }
+    } catch {
+      /* malformed local file — ignore */
+    }
   }
   return base;
 }
@@ -218,16 +239,16 @@ export function inferModuleName(moduleDir, missionName) {
   // 1. Tool modules under `tools/<name>`: preserve the sub-path so
   //    `tools/mission-driver` resolves to the `mission-driver` memory store.
   //    Matches both forward & backslash separators (Windows).
-  const toolHit = String(moduleDir || "").match(/^tools[\/\\](.+)/i);
+  const toolHit = String(moduleDir || '').match(/^tools[\/\\](.+)/i);
   if (toolHit) return toolHit[1];
   // 2. Otherwise derive from the moduleDir's last path segment, falling back to
   //    the mission name.
-  const dir = String(moduleDir || "").trim();
+  const dir = String(moduleDir || '').trim();
   if (dir) {
     const seg = dir.split(/[\\/]/).filter(Boolean).pop();
     if (seg) return seg;
   }
-  const name = String(missionName || "").trim();
+  const name = String(missionName || '').trim();
   return name || null;
 }
 
@@ -242,8 +263,8 @@ export function inferModuleName(moduleDir, missionName) {
  */
 export function resolveRunModule(projectRoot, missionsDir, runDir) {
   try {
-    const stateFile = resolve(runDir, "run-state.json");
-    const state = JSON.parse(readFileSync(stateFile, "utf8"));
+    const stateFile = resolve(runDir, 'run-state.json');
+    const state = JSON.parse(readFileSync(stateFile, 'utf8'));
     const missionName = state.missionName;
     if (!missionName) return null;
     const mf = resolve(missionsDir, `${missionName}.json`);
@@ -255,18 +276,16 @@ export function resolveRunModule(projectRoot, missionsDir, runDir) {
     // still validates required fields and throws on invalid configs; that is
     // caught here and turned into a null return.
     const mission = loadMission(mf);
-    const moduleDir = mission.moduleDir || "";
+    const moduleDir = mission.moduleDir || '';
     const moduleName = inferModuleName(moduleDir, missionName);
     if (!moduleName) return null;
-    const isTool = String(moduleDir || "").match(/^tools[\/\\]/);
+    const isTool = String(moduleDir || '').match(/^tools[\/\\]/);
     return {
       moduleName,
       // Tool modules (e.g. tools/mission-driver) keep their memory under
       // <tool>/memory/, which is already covered by selfMemoryIndex in the
       // prompt. Setting moduleMemoryDir to empty avoids double-injection.
-      moduleMemoryDir: isTool
-        ? ""
-        : resolve(projectRoot, "docs", "memory", moduleName),
+      moduleMemoryDir: isTool ? '' : resolve(projectRoot, 'docs', 'memory', moduleName),
     };
   } catch {
     return null;
@@ -278,7 +297,7 @@ export function resolveRunModule(projectRoot, missionsDir, runDir) {
  */
 function safeReadJson(file) {
   try {
-    return JSON.parse(readFileSync(file, "utf8"));
+    return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
     return null;
   }
@@ -290,12 +309,16 @@ function safeReadJson(file) {
  */
 function safeReadJsonl(file) {
   try {
-    const raw = readFileSync(file, "utf8");
+    const raw = readFileSync(file, 'utf8');
     const out = [];
     for (const line of raw.split(/\r?\n/)) {
       const t = line.trim();
       if (!t) continue;
-      try { out.push(JSON.parse(t)); } catch { /* skip malformed line */ }
+      try {
+        out.push(JSON.parse(t));
+      } catch {
+        /* skip malformed line */
+      }
     }
     return out;
   } catch {
@@ -305,15 +328,15 @@ function safeReadJsonl(file) {
 
 /** Basename of an absolute/logFile path, or "" when falsy. */
 function basenameOf(p) {
-  if (!p) return "";
-  const norm = String(p).replace(/\\/g, "/").replace(/\/+$/, "");
-  const idx = norm.lastIndexOf("/");
+  if (!p) return '';
+  const norm = String(p).replace(/\\/g, '/').replace(/\/+$/, '');
+  const idx = norm.lastIndexOf('/');
   return idx === -1 ? norm : norm.slice(idx + 1);
 }
 
 /** Format a millisecond duration as a compact human string (e.g. "4h23m"). */
 function fmtDuration(ms) {
-  if (typeof ms !== "number" || !isFinite(ms)) return "?";
+  if (typeof ms !== 'number' || !isFinite(ms)) return '?';
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s}s`;
   const m = Math.floor(s / 60);
@@ -334,25 +357,27 @@ function fmtDuration(ms) {
  * @returns {string}
  */
 export function buildRunSkeleton(runDir) {
-  const state = safeReadJson(join(runDir, "run-state.json"));
-  const events = safeReadJsonl(join(runDir, "events.jsonl"));
+  const state = safeReadJson(join(runDir, 'run-state.json'));
+  const events = safeReadJsonl(join(runDir, 'events.jsonl'));
   const missing = [];
-  if (!state) missing.push("run-state.json");
-  if (events.length === 0 && !existsSync(join(runDir, "events.jsonl"))) missing.push("events.jsonl");
+  if (!state) missing.push('run-state.json');
+  if (events.length === 0 && !existsSync(join(runDir, 'events.jsonl')))
+    missing.push('events.jsonl');
 
   const lines = [];
 
   if (state) {
     const wallMs = state.startedAt
-      ? (state.endedAt ? new Date(state.endedAt) : new Date()).getTime() - new Date(state.startedAt).getTime()
+      ? (state.endedAt ? new Date(state.endedAt) : new Date()).getTime() -
+        new Date(state.startedAt).getTime()
       : null;
-    lines.push(`Mission: ${state.missionName || "(unknown)"}`);
+    lines.push(`Mission: ${state.missionName || '(unknown)'}`);
     lines.push(`Run: ${state.runId || basenameOf(runDir)}`);
     lines.push(
-      `Status: ${state.status || "(unknown)"}` +
-      (state.status === "running" ? " (未正常结束)" : "") +
-      `  Total top-steps: ${(state.steps || []).length}` +
-      (wallMs != null ? `  Wall: ~${fmtDuration(wallMs)}` : "")
+      `Status: ${state.status || '(unknown)'}` +
+        (state.status === 'running' ? ' (未正常结束)' : '') +
+        `  Total top-steps: ${(state.steps || []).length}` +
+        (wallMs != null ? `  Wall: ~${fmtDuration(wallMs)}` : ''),
     );
     // WI5 — surface DEEP_AUDIT round progress so postmortem agents can see how
     // many audit rounds the run executed. Skipped entirely when the flow has
@@ -367,37 +392,45 @@ export function buildRunSkeleton(runDir) {
   }
 
   // Event-derived aggregates
-  const retries = events.filter((e) => e.type === "transition" && e.via === "retry");
-  const fails = events.filter((e) => e.type === "step_failed");
-  const limits = events.filter((e) => e.type === "limit_hit");
-  const skipped = events.filter((e) => e.type === "step_skipped");
+  const retries = events.filter((e) => e.type === 'transition' && e.via === 'retry');
+  const fails = events.filter((e) => e.type === 'step_failed');
+  const limits = events.filter((e) => e.type === 'limit_hit');
+  const skipped = events.filter((e) => e.type === 'step_skipped');
   // bfrv-2 C2a signal source #3: step_completed events whose marker is in
   // FAILISH. The engine emits step_completed{marker:"failed"} for a subflow
   // step that failed (engine.js:1655-1663) — these are INVISIBLE to the
   // step_failed filter (which only catches the top-level step_failed event
   // type). FAILISH mirrors engine.js:544 (`failed`, `max_*`, `ping_pong`) and
   // also includes raw `fail` (the pre-alias form agents emit).
-  const FAILISH = new Set(["fail", "failed", "max_cycles", "max_retries", "max_total_steps", "ping_pong"]);
+  const FAILISH = new Set([
+    'fail',
+    'failed',
+    'max_cycles',
+    'max_retries',
+    'max_total_steps',
+    'ping_pong',
+  ]);
   const completedFails = events.filter(
-    (e) => e.type === "step_completed" && typeof e.marker === "string" && FAILISH.has(e.marker),
+    (e) => e.type === 'step_completed' && typeof e.marker === 'string' && FAILISH.has(e.marker),
   );
   lines.push(
-    `Retries detected: ${retries.length}   Limit hits: ${limits.length}   Skipped steps: ${skipped.length}`
+    `Retries detected: ${retries.length}   Limit hits: ${limits.length}   Skipped steps: ${skipped.length}`,
   );
 
   // Step timeline from run-state
   if (state && Array.isArray(state.steps) && state.steps.length > 0) {
-    lines.push("");
-    lines.push("Step timeline (name · visit · marker · durationMs · logFile):");
+    lines.push('');
+    lines.push('Step timeline (name · visit · marker · durationMs · logFile):');
     for (const s of state.steps) {
-      const name = String(s.name || "?").padEnd(13);
-      const visit = `v${s.visits ?? "?"}`;
-      const marker = String(s.marker || "(none)").padEnd(13);
+      const name = String(s.name || '?').padEnd(13);
+      const visit = `v${s.visits ?? '?'}`;
+      const marker = String(s.marker || '(none)').padEnd(13);
       const dur = fmtDuration(s.durationMs);
-      const log = s.logFile ? `  (log: ${basenameOf(s.logFile)})` : "";
-      const produced = Array.isArray(s.produced) && s.produced.length
-        ? `  → produced: ${s.produced.join(", ")}`
-        : "";
+      const log = s.logFile ? `  (log: ${basenameOf(s.logFile)})` : '';
+      const produced =
+        Array.isArray(s.produced) && s.produced.length
+          ? `  → produced: ${s.produced.join(', ')}`
+          : '';
       lines.push(`- ${name} ${visit} ${marker} ${dur}${log}${produced}`);
     }
   }
@@ -413,7 +446,8 @@ export function buildRunSkeleton(runDir) {
   // fail / retry from run-state steps
   if (state && Array.isArray(state.steps)) {
     for (const s of state.steps) {
-      if (s.marker === "fail" || s.status === "failed") addRedFlag(s.logFile, `marker=${s.marker || "failed"}`);
+      if (s.marker === 'fail' || s.status === 'failed')
+        addRedFlag(s.logFile, `marker=${s.marker || 'failed'}`);
     }
   }
   // fail/retry from events (carries step + visit, logFile resolved via run-state)
@@ -425,11 +459,11 @@ export function buildRunSkeleton(runDir) {
   }
   for (const e of fails) {
     const key = `${e.step}#v${e.visit ?? 1}`;
-    addRedFlag(stepLogByVisit.get(key) || "", `step_failed marker=${e.marker || "fail"}`);
+    addRedFlag(stepLogByVisit.get(key) || '', `step_failed marker=${e.marker || 'fail'}`);
   }
   for (const e of limits) {
     const key = `${e.step}#v${e.visit ?? 1}`;
-    addRedFlag(stepLogByVisit.get(key) || "", `limit_hit ${e.limitType || ""}`);
+    addRedFlag(stepLogByVisit.get(key) || '', `limit_hit ${e.limitType || ''}`);
   }
   // bfrv-2 C2a signal source #3: step_completed{marker ∈ FAILISH} — the engine
   // emits these for subflow steps (the step_failed event type only fires at the
@@ -437,7 +471,7 @@ export function buildRunSkeleton(runDir) {
   // the top-level stepLogByVisit map.
   for (const e of completedFails) {
     const key = `${e.step}#v${e.visit ?? 1}`;
-    const file = e.logFile || stepLogByVisit.get(key) || "";
+    const file = e.logFile || stepLogByVisit.get(key) || '';
     addRedFlag(file, `step_completed marker=${e.marker}`);
   }
 
@@ -445,11 +479,18 @@ export function buildRunSkeleton(runDir) {
   // summary is the authoritative verdict from AGGREGATE — surface it directly
   // so the skeleton never claims "RED FLAGS: none" when the run actually
   // blocked/failed. Points the agent at report.json + report.md.
-  const report = safeReadJson(join(runDir, "report.json"));
-  if (report && report.summary && ((report.summary.blocked || 0) > 0 || (report.summary.fail || 0) > 0)) {
+  const report = safeReadJson(join(runDir, 'report.json'));
+  if (
+    report &&
+    report.summary &&
+    ((report.summary.blocked || 0) > 0 || (report.summary.fail || 0) > 0)
+  ) {
     const s = report.summary;
-    const verdict = (s.fail || 0) > 0 ? "failed" : "blocked";
-    addRedFlag("report.json", `verdict=${verdict} (fail=${s.fail || 0} blocked=${s.blocked || 0}) → see report.json/report.md`);
+    const verdict = (s.fail || 0) > 0 ? 'failed' : 'blocked';
+    addRedFlag(
+      'report.json',
+      `verdict=${verdict} (fail=${s.fail || 0} blocked=${s.blocked || 0}) → see report.json/report.md`,
+    );
   }
 
   // bfrv-2 C2a signal source #2: glob subflow state files. Failed steps often
@@ -460,8 +501,9 @@ export function buildRunSkeleton(runDir) {
   // it directly.
   let subflowStateFiles = [];
   try {
-    subflowStateFiles = readdirSync(runDir)
-      .filter((f) => f.startsWith("run-state-") && f !== "run-state.json" && f.endsWith(".json"));
+    subflowStateFiles = readdirSync(runDir).filter(
+      (f) => f.startsWith('run-state-') && f !== 'run-state.json' && f.endsWith('.json'),
+    );
   } catch {
     // runDir unreadable or missing — degenerate gracefully (no subflow signal)
   }
@@ -469,31 +511,33 @@ export function buildRunSkeleton(runDir) {
     const sub = safeReadJson(join(runDir, sf));
     if (!sub || !Array.isArray(sub.steps)) continue;
     for (const s of sub.steps) {
-      if (s.marker === "failed" || s.marker === "fail" || s.status === "failed") {
-        addRedFlag(s.logFile || "", `subflow ${sf}: marker=${s.marker || "failed"}`);
+      if (s.marker === 'failed' || s.marker === 'fail' || s.status === 'failed') {
+        addRedFlag(s.logFile || '', `subflow ${sf}: marker=${s.marker || 'failed'}`);
       }
     }
   }
 
-  lines.push("");
+  lines.push('');
   if (redFlagFiles.size > 0 || skipped.length > 0) {
-    lines.push("RED FLAGS (fail+retry / limit_hit / skipped / verdict / subflow-state) — files to inspect:");
+    lines.push(
+      'RED FLAGS (fail+retry / limit_hit / skipped / verdict / subflow-state) — files to inspect:',
+    );
     for (const [b, reason] of redFlagFiles) lines.push(`- ${b}  (${reason})`);
     for (const e of skipped) {
       const key = `${e.step}#v${e.visit ?? 1}`;
       const b = stepLogByVisit.get(key) || `(no log: ${e.step})`;
-      lines.push(`- ${b}  (skipped: ${e.reason || "n/a"})`);
+      lines.push(`- ${b}  (skipped: ${e.reason || 'n/a'})`);
     }
   } else {
-    lines.push("RED FLAGS: none detected.");
+    lines.push('RED FLAGS: none detected.');
   }
 
   if (missing.length > 0) {
-    lines.push("");
-    lines.push(`DATA COMPLETENESS NOTE: missing ${missing.join(", ")} — skeleton may be partial.`);
+    lines.push('');
+    lines.push(`DATA COMPLETENESS NOTE: missing ${missing.join(', ')} — skeleton may be partial.`);
   }
 
-  return lines.join("\n");
+  return lines.join('\n');
 }
 
 // The global audits dir: home of the human/AGENTS.md §8 manual audits and the
@@ -503,7 +547,7 @@ export function buildRunSkeleton(runDir) {
 // another's. (The retired audit-listing scan that once read these dirs was
 // retired by age-autonomy M2-WI22 — auditsDir now only feeds where the
 // deep-audit prompts write their reports.)
-const GLOBAL_AUDITS_DIR = "docs/audits";
+const GLOBAL_AUDITS_DIR = 'docs/audits';
 
 /**
  * Derive a per-mission auditsDir when the mission hasn't set an explicit one.
@@ -526,12 +570,14 @@ const GLOBAL_AUDITS_DIR = "docs/audits";
 export function resolveAuditsDir(auditsDir, plansDir, projectRoot) {
   const explicit = auditsDir && auditsDir !== GLOBAL_AUDITS_DIR;
   if (explicit) return auditsDir;
-  const plansNorm = String(plansDir || "").replace(/\\/g, "/");
-  if (!plansNorm.toLowerCase().includes("/plans/")) {
+  const plansNorm = String(plansDir || '').replace(/\\/g, '/');
+  if (!plansNorm.toLowerCase().includes('/plans/')) {
     return auditsDir || GLOBAL_AUDITS_DIR;
   }
-  const derived = plansNorm.replace(/\/plans\//i, "/audits/");
-  try { mkdirSync(resolve(projectRoot, derived), { recursive: true }); } catch {}
+  const derived = plansNorm.replace(/\/plans\//i, '/audits/');
+  try {
+    mkdirSync(resolve(projectRoot, derived), { recursive: true });
+  } catch {}
   return derived;
 }
 
@@ -539,16 +585,16 @@ export function resolveConfig(args = {}) {
   const projectRoot = args.dir || process.env.PROJECT_ROOT || process.cwd();
   const missionsDir = args.missionsDir
     ? resolve(projectRoot, args.missionsDir)
-    : resolve(projectRoot, "missions");
+    : resolve(projectRoot, 'missions');
   const dryRun = args.dryRun === true;
   const testMode = args.testMode === true;
 
   // Dev mode: disable static hosting in the monitor (vite dev server serves
   // the frontend at :5173, proxying /api → :9300). Enabled by --dev or
   // MONITOR_DEV=1. FSD §3.5 Monitor Server adaptation.
-  const devMode = args.dev === true || process.env.MONITOR_DEV === "1";
+  const devMode = args.dev === true || process.env.MONITOR_DEV === '1';
 
-  const agent = args.agent || process.env.OPENCODE_AGENT || "build";
+  const agent = args.agent || process.env.OPENCODE_AGENT || 'build';
   // driver: drop the hard "opencode" default here so mission.driver (consulted
   // below in resolvedDriver) is not dead-coded; opencode remains the final
   // fallback at the return point.
@@ -558,7 +604,7 @@ export function resolveConfig(args = {}) {
   // driver-aware fallback (pi→"stdin", else "arg") via resolveDriverFields so
   // the pi default can trigger. config.promptMode is always concrete on return.
   const promptMode = args.promptMode || process.env.MISSION_PROMPT_MODE || undefined;
-  const autonomyMode = args.autonomyMode || process.env.AUTONOMY_MODE || "auto";
+  const autonomyMode = args.autonomyMode || process.env.AUTONOMY_MODE || 'auto';
   const model = args.model || process.env.OPENCODE_MODEL || undefined;
   const parseModel = args.parseModel || process.env.OPENCODE_PARSE_MODEL || undefined;
   const maxCycles = args.maxCycles || Number(process.env.MAX_CYCLES) || undefined;
@@ -570,13 +616,12 @@ export function resolveConfig(args = {}) {
     : process.env.MONITOR_PORT
       ? Number(process.env.MONITOR_PORT)
       : 9300;
-  const noMonitor = args.noMonitor === true || process.env.MONITOR_DISABLE === "1";
+  const noMonitor = args.noMonitor === true || process.env.MONITOR_DISABLE === '1';
   // OPT-6: optional `--pure` startup path — spawn opencode without external
   // plugins (skips project-hooks etc.). Default false keeps behavior unchanged;
   // only enabled per-mission when measured to be safe + beneficial.
-  const pure = args.pure === true
-    || process.env.OPENCODE_PURE === "1"
-    || process.env.OPENCODE_PURE === "true";
+  const pure =
+    args.pure === true || process.env.OPENCODE_PURE === '1' || process.env.OPENCODE_PURE === 'true';
 
   if (args.draftMission) {
     // mdo-2 Phase 1 Decision: --draft-job-dir lets startDraftJob fix the runDir
@@ -586,38 +631,45 @@ export function resolveConfig(args = {}) {
     // legacy `draft <desc>` CLI (no flag) keeps the Date.now() behaviour.
     const runDir = args.draftJobDir
       ? resolve(projectRoot, args.draftJobDir)
-      : resolve(projectRoot, "_tmp", `draft-mission-${Date.now()}`);
+      : resolve(projectRoot, '_tmp', `draft-mission-${Date.now()}`);
     mkdirSync(runDir, { recursive: true });
     // Load base config so driver, model, agent, env etc. from base.json are
     // available even when no specific mission is named (draft / analyze paths).
     const base = loadBaseAndInjectEnv(missionsDir);
-    const drvDraft = args.driver || process.env.MISSION_DRIVER_EXEC || base.driver || "opencode";
+    const drvDraft = args.driver || process.env.MISSION_DRIVER_EXEC || base.driver || 'opencode';
     assertSupportedDriver(
       drvDraft,
       firstSetSource([
-        [args.driver, "the --driver flag (or programmatic args.driver)"],
-        [process.env.MISSION_DRIVER_EXEC, "env MISSION_DRIVER_EXEC"],
-        [base.driver, "the base config (missions/base.json)"],
+        [args.driver, 'the --driver flag (or programmatic args.driver)'],
+        [process.env.MISSION_DRIVER_EXEC, 'env MISSION_DRIVER_EXEC'],
+        [base.driver, 'the base config (missions/base.json)'],
       ]),
-      args);
+      args,
+    );
     const drvFieldsDraft = resolveDriverFields(
       drvDraft,
       args.driverArgs || process.env.MISSION_DRIVER_ARGS || base.driverArgs,
-      args.promptMode || process.env.MISSION_PROMPT_MODE || base.promptMode);
+      args.promptMode || process.env.MISSION_PROMPT_MODE || base.promptMode,
+    );
     return {
-      projectRoot, missionsDir, runDir,
-      missionName: null, mission: null,
+      projectRoot,
+      missionsDir,
+      runDir,
+      missionName: null,
+      mission: null,
       draftMission: args.draftMission,
-      agent: args.agent || process.env.OPENCODE_AGENT || base.agent || "build",
+      agent: args.agent || process.env.OPENCODE_AGENT || base.agent || 'build',
       driver: drvDraft,
       driverArgs: drvFieldsDraft.driverArgs,
       promptMode: drvFieldsDraft.promptMode,
       agentFile: drvFieldsDraft.agentFile,
-      model: args.model || process.env.OPENCODE_MODEL || base.model || "zhipuai-coding-plan/glm-5.2",
-      dryRun, testMode,
+      model:
+        args.model || process.env.OPENCODE_MODEL || base.model || 'zhipuai-coding-plan/glm-5.2',
+      dryRun,
+      testMode,
       devMode,
       pure,
-      logFile: resolve(runDir, "mission-draft.log"),
+      logFile: resolve(runDir, 'mission-draft.log'),
       // mdo-4 P2: carry the wizard's selections through to cmdDraftMission so
       // the two-stage brief/draft pipeline can branch on skipBrief and inject
       // flowHint/targetFile into the prompts.
@@ -628,48 +680,58 @@ export function resolveConfig(args = {}) {
   }
 
   if (args.analyzeRun) {
-    const { dir: targetRunDir, id: targetRunId, isLatest } =
-      resolveTargetRun(projectRoot, args.analyzeRun);
+    const {
+      dir: targetRunDir,
+      id: targetRunId,
+      isLatest,
+    } = resolveTargetRun(projectRoot, args.analyzeRun);
     if (!targetRunDir) {
       throw new Error(
-        `no matching run found under _tmp/ for: ${args.analyzeRun === true ? "(latest)" : args.analyzeRun}`
+        `no matching run found under _tmp/ for: ${args.analyzeRun === true ? '(latest)' : args.analyzeRun}`,
       );
     }
     const moduleInfo = resolveRunModule(projectRoot, missionsDir, targetRunDir);
-    const runDir = resolve(projectRoot, "_tmp", `analyze-run-${Date.now()}`);
+    const runDir = resolve(projectRoot, '_tmp', `analyze-run-${Date.now()}`);
     mkdirSync(runDir, { recursive: true });
     const baseA = loadBaseAndInjectEnv(missionsDir);
-    const drvAnalyze = args.driver || process.env.MISSION_DRIVER_EXEC || baseA.driver || "opencode";
+    const drvAnalyze = args.driver || process.env.MISSION_DRIVER_EXEC || baseA.driver || 'opencode';
     assertSupportedDriver(
       drvAnalyze,
       firstSetSource([
-        [args.driver, "the --driver flag (or programmatic args.driver)"],
-        [process.env.MISSION_DRIVER_EXEC, "env MISSION_DRIVER_EXEC"],
-        [baseA.driver, "the base config (missions/base.json)"],
+        [args.driver, 'the --driver flag (or programmatic args.driver)'],
+        [process.env.MISSION_DRIVER_EXEC, 'env MISSION_DRIVER_EXEC'],
+        [baseA.driver, 'the base config (missions/base.json)'],
       ]),
-      args);
+      args,
+    );
     const drvFieldsAnalyze = resolveDriverFields(
       drvAnalyze,
       args.driverArgs || process.env.MISSION_DRIVER_ARGS || baseA.driverArgs,
-      args.promptMode || process.env.MISSION_PROMPT_MODE || baseA.promptMode);
+      args.promptMode || process.env.MISSION_PROMPT_MODE || baseA.promptMode,
+    );
     return {
-      projectRoot, missionsDir, runDir,
-      missionName: null, mission: null,
+      projectRoot,
+      missionsDir,
+      runDir,
+      missionName: null,
+      mission: null,
       analyzeRun: true,
       targetRunDir,
       targetRunId,
       analyzeRunIsLatest: isLatest,
       moduleInfo,
-      agent: args.agent || process.env.OPENCODE_AGENT || baseA.agent || "build",
+      agent: args.agent || process.env.OPENCODE_AGENT || baseA.agent || 'build',
       driver: drvAnalyze,
       driverArgs: drvFieldsAnalyze.driverArgs,
       promptMode: drvFieldsAnalyze.promptMode,
       agentFile: drvFieldsAnalyze.agentFile,
-      model: args.model || process.env.OPENCODE_MODEL || baseA.model || "zhipuai-coding-plan/glm-5.2",
-      dryRun, testMode,
+      model:
+        args.model || process.env.OPENCODE_MODEL || baseA.model || 'zhipuai-coding-plan/glm-5.2',
+      dryRun,
+      testMode,
       devMode,
       pure,
-      logFile: resolve(runDir, "analyze-run.log"),
+      logFile: resolve(runDir, 'analyze-run.log'),
     };
   }
 
@@ -679,11 +741,11 @@ export function resolveConfig(args = {}) {
     process.exit(0);
   }
 
-  const missionName = args.mission || args.module || "";
+  const missionName = args.mission || args.module || '';
   if (!missionName) {
     throw new Error(
       `mission name is required: mission-driver.sh <mission-name>\n` +
-      `Available missions:\n${listMissionsString(missionsDir)}`
+        `Available missions:\n${listMissionsString(missionsDir)}`,
     );
   }
 
@@ -691,7 +753,7 @@ export function resolveConfig(args = {}) {
   if (!existsSync(missionFile)) {
     throw new Error(
       `mission '${missionName}' not found: ${missionFile}\n` +
-      `Available missions:\n${listMissionsString(missionsDir)}`
+        `Available missions:\n${listMissionsString(missionsDir)}`,
     );
   }
   const mission = loadMission(missionFile, projectRoot);
@@ -707,9 +769,7 @@ export function resolveConfig(args = {}) {
   // loadSubFlow read one flat config field — uniform with missionsDir/auditsDir.
   // Existence is validated by mission-check.mjs (promptsDir is in its
   // existence-checked list); resolving eagerly here keeps the chain consistent.
-  const missionPromptsDir = mission.promptsDir
-    ? resolve(projectRoot, mission.promptsDir)
-    : "";
+  const missionPromptsDir = mission.promptsDir ? resolve(projectRoot, mission.promptsDir) : '';
 
   // M2/WI13 (0815-1): autonomyPolicy joins the mission config face. Resolve
   // the path (existence is mission-check's job) and load+validate eagerly —
@@ -717,14 +777,14 @@ export function resolveConfig(args = {}) {
   // (with its agents name list) is a runtime parameter for gate consumers
   // (DSH adapter / gate-check CLI); {{plansDir}}/{{roadmapPath}} placeholders
   // resolve per event from this mission's plansDir/roadmapPath.
-  let autonomyPolicyPath = "";
+  let autonomyPolicyPath = '';
   let autonomyPolicy = null;
   if (mission.autonomyPolicy) {
     autonomyPolicyPath = resolve(projectRoot, mission.autonomyPolicy);
     const loaded = loadPolicyFile(autonomyPolicyPath);
     if (!loaded.ok) {
       throw new Error(
-        `Invalid autonomy policy '${autonomyPolicyPath}':\n  ${loaded.errors.join("\n  ")}`
+        `Invalid autonomy policy '${autonomyPolicyPath}':\n  ${loaded.errors.join('\n  ')}`,
       );
     }
     autonomyPolicy = loaded.policy;
@@ -738,20 +798,22 @@ export function resolveConfig(args = {}) {
   if (mission.env) injectEnv(mission.env);
 
   // Resolve model/parseModel/variant/max* with fallback chain: CLI > env > mission base > hard default
-  const resolvedDriver = driver || mission.driver || "opencode";
+  const resolvedDriver = driver || mission.driver || 'opencode';
   assertSupportedDriver(
     resolvedDriver,
     firstSetSource([
-      [args.driver, "the --driver flag (or programmatic args.driver)"],
-      [process.env.MISSION_DRIVER_EXEC, "env MISSION_DRIVER_EXEC"],
+      [args.driver, 'the --driver flag (or programmatic args.driver)'],
+      [process.env.MISSION_DRIVER_EXEC, 'env MISSION_DRIVER_EXEC'],
       [mission.driver, `the mission config (missions/${missionName}.json)`],
     ]),
-    args);
-  const resolvedAutonomyMode = (autonomyMode === "ask" || mission.autonomyMode === "ask") ? "ask" : "auto";
-  const resolvedModel = model || mission.model || "zhipuai-coding-plan/glm-5.2";
+    args,
+  );
+  const resolvedAutonomyMode =
+    autonomyMode === 'ask' || mission.autonomyMode === 'ask' ? 'ask' : 'auto';
+  const resolvedModel = model || mission.model || 'zhipuai-coding-plan/glm-5.2';
   const resolvedParseModel = parseModel || mission.parseModel || undefined;
   const resolvedVariant = mission.variant || undefined;
-  const resolvedAgent = agent || mission.agent || "build";
+  const resolvedAgent = agent || mission.agent || 'build';
   const resolvedMaxCycles = maxCycles ?? mission.maxCycles ?? undefined;
   const resolvedMaxInnerCycles = maxInnerCycles ?? mission.maxInnerCycles ?? undefined;
   const resolvedMaxTotalSteps = maxTotalSteps ?? mission.maxTotalSteps ?? undefined;
@@ -764,18 +826,27 @@ export function resolveConfig(args = {}) {
   // > hard default. `enabled` defaults true unless explicitly disabled.
   const mTransient = (mission && mission.transient) || {};
   const transient = {
-    enabled: process.env.TRANSIENT_RETRY_ENABLED !== "0" && mTransient.enabled !== false,
+    enabled: process.env.TRANSIENT_RETRY_ENABLED !== '0' && mTransient.enabled !== false,
     maxRetries: Number(process.env.TRANSIENT_MAX_RETRIES) || mTransient.maxRetries || 6,
-    backoffBaseMs: Number(process.env.TRANSIENT_BACKOFF_BASE_MS) || mTransient.backoffBaseMs || 5_000,
-    backoffCapMs: Number(process.env.TRANSIENT_BACKOFF_CAP_MS) || mTransient.backoffCapMs || 120_000,
+    backoffBaseMs:
+      Number(process.env.TRANSIENT_BACKOFF_BASE_MS) || mTransient.backoffBaseMs || 5_000,
+    backoffCapMs:
+      Number(process.env.TRANSIENT_BACKOFF_CAP_MS) || mTransient.backoffCapMs || 120_000,
     // mdr-quota — quota/usage-limit exhaustion wait policy (see engine.js):
     // wait until the announced reset time + buffer (fallback below when the
     // reset time is unparseable), retry indefinitely. quotaMaxWaitMs caps the
     // TOTAL wait per step (0 = unlimited, the default — a quota condition is
     // time-bounded by the provider and must not fail the mission).
-    quotaWaitFallbackMs: Number(process.env.TRANSIENT_QUOTA_WAIT_FALLBACK_MS) || mTransient.quotaWaitFallbackMs || 600_000,
-    quotaResetBufferMs: Number(process.env.TRANSIENT_QUOTA_RESET_BUFFER_MS) || mTransient.quotaResetBufferMs || 60_000,
-    quotaMaxWaitMs: Number(process.env.TRANSIENT_QUOTA_MAX_WAIT_MS) || mTransient.quotaMaxWaitMs || 0,
+    quotaWaitFallbackMs:
+      Number(process.env.TRANSIENT_QUOTA_WAIT_FALLBACK_MS) ||
+      mTransient.quotaWaitFallbackMs ||
+      600_000,
+    quotaResetBufferMs:
+      Number(process.env.TRANSIENT_QUOTA_RESET_BUFFER_MS) ||
+      mTransient.quotaResetBufferMs ||
+      60_000,
+    quotaMaxWaitMs:
+      Number(process.env.TRANSIENT_QUOTA_MAX_WAIT_MS) || mTransient.quotaMaxWaitMs || 0,
   };
 
   // mdo-3 Phase 2: Fast Run / Skip Steps (FSD §3.3.2A).
@@ -788,26 +859,26 @@ export function resolveConfig(args = {}) {
   // effectiveSkip = union(skipSteps, fastRun ? fastSkipSteps : []) as a Set,
   // consumed by engine.js run() step-entry check (before `when`).
   const splitCsv = (v) =>
-    Array.isArray(v) ? v.filter(Boolean) :
-    (typeof v === "string" && v.trim()) ? v.split(",").map((s) => s.trim()).filter(Boolean) :
-    [];
+    Array.isArray(v)
+      ? v.filter(Boolean)
+      : typeof v === 'string' && v.trim()
+        ? v
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
   const skipSteps =
-    splitCsv(args.skipSteps) ||
-    splitCsv(process.env.SKIP_STEPS) ||
-    splitCsv(mission.skipSteps);
+    splitCsv(args.skipSteps) || splitCsv(process.env.SKIP_STEPS) || splitCsv(mission.skipSteps);
   const fastRun =
     args.fastRun === true ||
-    process.env.FAST_RUN === "1" ||
-    process.env.FAST_RUN === "true" ||
+    process.env.FAST_RUN === '1' ||
+    process.env.FAST_RUN === 'true' ||
     mission.fastRun === true;
   const fastSkipSteps = splitCsv(mission.fastSkipSteps);
-  const effectiveSkip = new Set([
-    ...skipSteps,
-    ...(fastRun ? fastSkipSteps : []),
-  ]);
+  const effectiveSkip = new Set([...skipSteps, ...(fastRun ? fastSkipSteps : [])]);
 
   const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
+  const pad = (n) => String(n).padStart(2, '0');
   const ts =
     `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-` +
     `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
@@ -815,8 +886,8 @@ export function resolveConfig(args = {}) {
     `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-` +
     `${pad(now.getHours())}${pad(now.getMinutes())}`;
   const runDir = args.runDir
-    ? resolve(projectRoot, "_tmp", args.runDir)
-    : resolve(projectRoot, "_tmp", `${ts}-mission-driver`);
+    ? resolve(projectRoot, '_tmp', args.runDir)
+    : resolve(projectRoot, '_tmp', `${ts}-mission-driver`);
   // NOTE (WI49 Phase 1 item 3): the runDir is deliberately NOT created here.
   // resolveConfig is also the read-only config face for `list-steps`; the
   // mkdir side effect used to leave a ghost `_tmp/<ts>-mission-driver` dir
