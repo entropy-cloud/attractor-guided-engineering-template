@@ -16,7 +16,7 @@ Dual-audience repo: a real project (the mission-driver engine's home, developed 
 | `docs/roadmaps/` + `docs/plans/<roadmap-slug>/` | milestones + work-item checkboxes · execution plans isolated per roadmap |
 | `docs/requirements/` · `docs/design/` · `docs/architecture/` | implementation-ready requirement synthesis · owner docs: app-layer behavior baseline · technical structure baseline + cross-cutting technical standards (coding / language / package naming) |
 | `docs/audits/` · `docs/analysis/` · `docs/lessons/` · `docs/bugs/` · `docs/logs/{year}/` | stored audit records (non-trivial only) · investigations, tradeoffs, rejected directions · numbered durable lessons · regression and root-cause notes · append-only daily dev log |
-| `docs/manuals/` · `docs/references/` | project-authored operational manuals/runbooks/tutorials · reference material collected from outside (transcriptions, corpus/vendor research) |
+| `docs/manuals/` · `docs/references/` · `guide/` | project-authored operational manuals/runbooks/tutorials · external collected reference material · consumer-facing product guides (`guide/dev-guide|user-guide|impl-guide`, on-demand for consumed/implemented repos) |
 | `docs/skills/{common,frontend,java}/` · `.agents/skills/` | reusable method/audit prompts · operational skills (nop-git, nop-grillme) |
 | on-demand: `discussions/ input/ testing/ references/ retrospectives/ examples/ archive/` | created only when first real content exists (`docs/age-guides/doc-organization.md`) |
 

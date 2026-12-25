@@ -20,7 +20,8 @@ Keep the two normative kinds apart so placement stays predictable:
 
 - **`docs/age-guides/`** — the AGE method itself: workflow, planning/audit procedure, and record formats (roadmap, plan, log, lesson, bug, discussion). Project-independent.
 - **`docs/architecture/`** — this project's technical structure and cross-cutting rules: system baseline, module boundaries, coding conventions, language/toolchain rules, package naming/publishing standards.
-- **`docs/manuals/`** — project-authored operational material: runbooks, walkthroughs, field guides, domain tutorials (the HOW-TO for working on THIS project).
+- **`docs/manuals/`** — project-authored operational material: runbooks, walkthroughs, field guides, domain tutorials (the HOW-TO for working on THIS repo) — **internal** audience.
+- **`guide/`** (top level, NOT under docs/) — consumer-facing product documentation for repos whose output is consumed or implemented by others: `dev-guide/` (extend the product), `user-guide/` (use the product, incl. tutorials), `impl-guide/` (deploy/deliver the product) — **external** audience (implementers, secondary developers, end users). Audience test: after finishing the doc, who benefits — this repo's builders (→ docs/) or the product's consumers (→ guide/)?
 - **`docs/references/`** — material collected from outside (transcriptions, corpus/vendor research, external stack guides) — provenance is external; may lag its upstream.
 - **`docs/design/`** — app-layer product behavior only.
 - **`docs/context/`** — the smallest mandatory read-first orientation; never long how-to guides.
@@ -110,6 +111,7 @@ On-demand (do NOT create until first real content exists — empty shells are th
 | `docs/testing/` | manual/exploratory testing needs durable records | `YYYY/MM-DD.md` |
 | `docs/references/` | reference material **collected from outside this project** (doc transcriptions, corpus/vendor research, external stack guides) | stable name |
 | `docs/manuals/` | operational manuals **authored by this project** (runbooks, deployment/agent walkthroughs, field guides, domain tutorials, query-routing manuals) | stable name |
+| `guide/` (repo root, sibling of `docs/`) | consumer-facing product guides for repos whose output is **consumed/implemented by others** (products, platforms, libraries). Subdirs on demand, one per audience: `guide/dev-guide/` (secondary-development/extension), `guide/user-guide/` (usage tutorials + how-to), `guide/impl-guide/` (deployment/delivery/field) | `guide/<audience>-guide/` |
 | `docs/retrospectives/` | a landed result materially missed expectation and the pipeline needs diagnosis | `YYYY-MM-DD-HHmm-topic.md` |
 | `docs/examples/` | copyable skeletons prove their value | `.example.md` suffix |
 | `docs/archive/` | a human decides a doc is inactive | keeps original relative path |
