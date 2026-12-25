@@ -8,7 +8,7 @@ Which document wins when facts conflict, and how to resolve staleness.
    commands.
 2. Owner docs for the touched surface (`docs/requirements/`, `docs/design/`,
    `docs/architecture/`) — behavior baseline.
-3. `docs/guides/` — normative how-to (current-tense).
+3. `docs/age-guides/` — normative how-to (current-tense).
 4. `docs/skills/` — method prompts (choose the approach).
 5. `docs/logs/`, `docs/bugs/`, `docs/lessons/` — dated records. History never
    outranks a current-tense owner doc; it only explains how the current state

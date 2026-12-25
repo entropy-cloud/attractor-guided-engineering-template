@@ -11,8 +11,17 @@ Every document is one of two categories. Decide with this rule of thumb:
 
 | Category | Directories | Naming | Update style |
 | --- | --- | --- | --- |
-| Normative | `docs/architecture/`, `docs/design/`, `docs/context/`, `docs/requirements/` (baseline files), `docs/guides/`, `docs/skills/`, `docs/roadmaps/README.md`, `AGENTS.md` | stable name, no date | update in place; must match or lead the implementation |
+| Normative | `docs/architecture/`, `docs/design/`, `docs/context/`, `docs/requirements/` (baseline files), `docs/age-guides/`, `docs/skills/`, `docs/roadmaps/README.md`, `AGENTS.md` | stable name, no date | update in place; must match or lead the implementation |
 | Timeliness | `docs/plans/`, `docs/roadmaps/` (roadmap files), `docs/audits/`, `docs/logs/`, `docs/bugs/`, `docs/analysis/`, `docs/lessons/`, `docs/testing/`, `docs/discussions/` | dated or numbered name (see Naming Conventions) | append-oriented; never rewritten to look like history did not happen |
+
+## AGE Guides vs Architecture Standards
+
+Keep the two normative kinds apart so placement stays predictable:
+
+- **`docs/age-guides/`** — the AGE method itself: workflow, planning/audit procedure, and record formats (roadmap, plan, log, lesson, bug, discussion). Project-independent.
+- **`docs/architecture/`** — this project's technical structure and cross-cutting rules: system baseline, module boundaries, coding conventions, language/toolchain rules, package naming/publishing standards.
+- **`docs/design/`** — app-layer product behavior only.
+- **`docs/context/`** — the smallest mandatory read-first orientation; never long how-to guides.
 
 ## Hard Rules For Normative Docs
 
@@ -37,7 +46,7 @@ Status/bookkeeping surfaces are the files that historically caused merge conflic
 1. **Work-item status lives only in the roadmap checkbox.** No status table, no per-item status suffix, no icons, no "current progress" fields in `AGENTS.md`, `docs/index.md`, or `project-context.md`.
 2. **Plan status lives only in the plan's own frontmatter and checkboxes.** No external plan-status ledger.
 3. **The roadmap is written by exactly one step**: the closure-audit pass of the delivering plan ticks the checkbox. Drafting/review do not touch the roadmap.
-4. **Logs are append-only and per-day.** Mainline work writes `docs/logs/{year}/{month}-{day}.md`; work delivered under a roadmap in its own worktree/branch writes `docs/logs/{year}/{month}-{day}-{roadmap-slug}.md` (see `docs/guides/log-writing.md`). Never edit an old day's file to "update" it; append today.
+4. **Logs are append-only and per-day.** Mainline work writes `docs/logs/{year}/{month}-{day}.md`; work delivered under a roadmap in its own worktree/branch writes `docs/logs/{year}/{month}-{day}-{roadmap-slug}.md` (see `docs/age-guides/log-writing.md`). Never edit an old day's file to "update" it; append today.
 5. **Plans of one roadmap live in their own directory** `docs/plans/<roadmap-slug>/` — this is the structural isolation that prevents cross-roadmap file collisions.
 6. **Filename collisions are prevented by naming, not by merges**: dated/numbered names inside timeliness dirs are unique by construction.
 7. **Do not create parallel ledgers** (tasks.yaml-style side files, status JSONs) that duplicate roadmap/plan state. If a machine face is needed, it must be derived, not maintained.
@@ -76,12 +85,12 @@ Default (created by the template, keep even if sparse):
 docs/
 ├── index.md            # router
 ├── context/            # project-context.md, codebase-map.md, ai-autonomy-policy.md
-├── guides/             # all how-to guides (this file's siblings)
+├── age-guides/         # AGE workflow & record-format norms (this file's siblings; project-independent)
 ├── roadmaps/           # roadmap files (one per dimension) + README
 ├── plans/<roadmap>/    # execution plans, isolated per roadmap
 ├── requirements/       # baseline + dated synthesis files
 ├── design/             # app-layer owner docs
-├── architecture/       # technical owner docs
+├── architecture/       # technical owner docs + cross-cutting standards (coding, language, package rules)
 ├── audits/             # stored audit records (non-trivial ones)
 ├── lessons/            # numbered durable lessons
 ├── analysis/           # investigations, tradeoffs, rejected directions
@@ -150,12 +159,24 @@ Projects copied from the pre-v2 template (with `docs/backlog/`, `docs/process/`,
 | --- | --- |
 | `docs/backlog/<slug>-roadmap.md` | `docs/roadmaps/<slug>-roadmap.md` |
 | plan files flat in `docs/plans/` | per-roadmap dirs `docs/plans/<slug>/` |
-| `docs/process/*` + `00-*-guide.md` in each dir | consolidated under `docs/guides/` |
+| `docs/process/*` + `00-*-guide.md` in each dir | consolidated under `docs/age-guides/` |
 | `docs/context/{conventions,source-of-truth-and-precedence}.md` | absorbed into this guide |
 | `docs/references/document-naming-and-timeliness.md` | absorbed into this guide | <!-- doc-ref: example reason="old layout path, not a current link" -->
 | `.opencode/skills/` (or other tool dirs) | canonical home is `.agents/skills/` |
 
-Move (don't copy) the files; keep git history. Old cross-references break silently — run the doc-reference checker after the move and fix what it reports. Status-table roadmaps convert to column-0 checkbox milestone blocks per `docs/guides/roadmap-authoring.md`.
+Move (don't copy) the files; keep git history. Old cross-references break silently — run the doc-reference checker after the move and fix what it reports. Status-table roadmaps convert to column-0 checkbox milestone blocks per `docs/age-guides/roadmap-authoring.md`.
+
+## Upgrading From The All-In-Guides Layout
+
+Older projects and templates kept AGE method guides and project technical standards together under a single all-in-one `guides/` directory (the former sibling of `context/` and `architecture/`). Migrate them as follows:
+
+| Old location (former all-in-one `guides/` dir) | New owner |
+| --- | --- |
+| AGE workflow/record guides (`doc-organization.md`, `roadmap-authoring.md`, `plan-authoring-and-execution.md`, `audit-execution.md`, `log-writing.md`, `lesson-writing.md`, `bug-fix-writing.md`, `discussion-writing.md`, `testing-writing.md`, `requirements-synthesis.md`, `input-processing.md`, `application-development-workflow.md`, `change-handoff-checklist.md`, `doc-maintenance-checklist.md`, `parallel-roadmap-execution.md`, `roadmap-goal-execution.md`, `README.md`) | `docs/age-guides/` |
+| Project technical standards (`coding-conventions.md`; project-specific coding standards, language guides, package naming/publishing rules) | `docs/architecture/` |
+| the old all-in-one `guides/` directory itself | deleted |
+
+Update old-guide path references and relative Markdown links, and point document-checker roots at `docs/age-guides/`. The AGE template ships a generic Node ESM helper `migrate-guides-layout.mjs` (dry-run by default; `--root <project> --to-architecture <csv> --apply`) that performs the moves and reference rewrite.
 
 ## Workspace Hygiene
 

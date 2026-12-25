@@ -4,7 +4,7 @@ import Components from 'unplugin-vue-components/vite';
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers';
 import { fileURLToPath, URL } from 'node:url';
 
-// Per-worktree dev port (docs/guides/parallel-roadmap-execution.md,
+// Per-worktree dev port (docs/age-guides/parallel-roadmap-execution.md,
 // "Per-worktree dev-server port"): every agent-session worktree owns a
 // stable, distinct dev port instead of fighting over the fixed 5173.
 // AGE_DEV_PORT env still wins for one-off overrides.

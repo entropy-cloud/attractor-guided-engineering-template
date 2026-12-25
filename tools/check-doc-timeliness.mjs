@@ -4,7 +4,7 @@
 // Enforces the v2 normative/timeliness separation law: normative documents
 // (architecture, design, context, requirements, guides, skills, AGENTS.md)
 // must carry no historical-change information. History belongs in
-// docs/logs/ (see docs/guides/doc-organization.md).
+// docs/logs/ (see docs/age-guides/doc-organization.md).
 //
 // Detects, outside code fences and blockquotes-of-quotes:
 //   1. changelog/revision-history headings (en + zh)
@@ -51,7 +51,7 @@ const NORMATIVE_TARGETS = [
   'docs/design',
   'docs/context',
   'docs/requirements',
-  'docs/guides',
+  'docs/age-guides',
   'docs/skills',
   'template/AGENTS.md',
   'template/docs',
@@ -169,7 +169,7 @@ async function main() {
     );
     for (const f of findings) console.error('  ' + f);
     console.error(
-      '\nNormative docs state the current baseline only (docs/guides/doc-organization.md).',
+      '\nNormative docs state the current baseline only (docs/age-guides/doc-organization.md).',
     );
     console.error(
       'Escape hatch: <!-- timeliness: allow reason="specific reason" --> in the header.',

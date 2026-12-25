@@ -417,7 +417,7 @@ test('assemble: baseline instantiates overlays onto a fixture copy', () => {
   assert.equal(existsSync(join(dst, 'AGENTS.md')), true);
   assert.equal(existsSync(join(dst, 'missions', 'autonomy.policy.yml')), true);
   assert.equal(existsSync(join(dst, 'src', 'stats.js')), true);
-  assert.equal(existsSync(join(dst, 'docs', 'guides', 'log-writing.md')), true);
+  assert.equal(existsSync(join(dst, 'docs', 'age-guides', 'log-writing.md')), true);
   rmSync(dst, { recursive: true, force: true });
 });
 
@@ -457,7 +457,7 @@ test('collectDeliverables: blind exclusion and change inclusion', () => {
   assert.equal(deliverables.includes('AGENTS.md'), false);
   assert.equal(deliverables.includes('missions/autonomy.policy.yml'), false);
   assert.equal(
-    deliverables.some((d) => d.startsWith('docs/guides/')),
+    deliverables.some((d) => d.startsWith('docs/age-guides/')),
     false,
   );
   assert.equal(deliverables.includes('outputs/report.md'), true);

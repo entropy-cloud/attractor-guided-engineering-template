@@ -121,4 +121,4 @@ Out of scope (this feature): rewriting prompts for DSH-native tool names; replac
 
 - This feature does not make DSH a required dependency. If the plugin layer were removed, the standalone product remains complete.
 - This feature does not fork the engine. There is exactly one engine codebase; backends differ behind one interface.
-- This feature does not bypass AGE planning rules. Implementation still requires plans per `docs/guides/plan-authoring-and-execution.md` when triggers apply.
+- This feature does not bypass AGE planning rules. Implementation still requires plans per `docs/age-guides/plan-authoring-and-execution.md` when triggers apply.

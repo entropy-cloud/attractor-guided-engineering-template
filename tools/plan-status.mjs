@@ -10,7 +10,7 @@
 //   node tools/plan-status.mjs <plan.md> <status> [--hold "reason"] [--force]
 //       Validate and rewrite a plan's frontmatter `status` field.
 //       Legal transitions enforced; `completed` is derived and can NEVER be
-//       written (docs/guides/plan-authoring-and-execution.md).
+//       written (docs/age-guides/plan-authoring-and-execution.md).
 //         held        → requires --hold "reason" (writes hold:)
 //         active      → from held removes the hold: line
 //         cancelled | superseded | deferred → terminal states; leaving them
@@ -241,7 +241,7 @@ function cmdRoadmap(roadmapPath) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   console.log(`roadmap: ${relative(REPO_ROOT, roadmapPath).split('\\').join('/')}`);
   console.log(
-    `work items: ${done}/${total} done (${pct}%)${open.length === 0 && total > 0 ? ' — ALL COMPLETE (run the completion summary per docs/guides/roadmap-authoring.md)' : ''}`,
+    `work items: ${done}/${total} done (${pct}%)${open.length === 0 && total > 0 ? ' — ALL COMPLETE (run the completion summary per docs/age-guides/roadmap-authoring.md)' : ''}`,
   );
   if (open.length) {
     console.log('remaining:');

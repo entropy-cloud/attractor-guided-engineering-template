@@ -9,7 +9,7 @@ export const DOC_ROOTS = [
   'docs/design',
   'docs/references',
   'docs/context',
-  'docs/guides',
+  'docs/age-guides',
   'docs/skills',
   'docs/requirements',
   '.agents/skills',

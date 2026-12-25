@@ -21,7 +21,7 @@ Root context describes the real project; pristine consumer fill-in files live un
 | **`template/` subdirectory** | **Template** | Pristine fill-in files (`AGENTS.md`, `docs/index.md`, context×3, design×2, architecture×4, roadmaps×3) + the consumer install kit under `template/install/` (consumer pre-commit hook) + `START-HERE-after-copy.md` (manual fallback). Consumers receive these via `install-age.sh`. |
 | **`$MISSION_DRIVER_HOME/`** | **Real project only** | The engine is developed and run in this repository; it is retired from the consumer distribution (`install-age.manifest` carries no mission-driver entries, `--with-mission-driver` is no longer a valid installer flag). |
 | **`tools/install-age.mjs` + `install-age.manifest`** | **Shared** | Node ≥18, zero npm dependencies. Shell and Windows launchers delegate to this installer. Manifest entries support explicit destination overrides and gating flags. |
-| **Consumer workflow helpers** | **Shared** | `consumer-ledger.mjs`, `plan-status.mjs` and `commit-plan.mjs` ship without the engine; their usage/compatibility contract is `docs/guides/roadmap-goal-execution.md`. Engine files are never shipped to consumers and are not silently borrowed as reference-only dependencies. |
+| **Consumer workflow helpers** | **Shared** | `consumer-ledger.mjs`, `plan-status.mjs` and `commit-plan.mjs` ship without the engine; their usage/compatibility contract is `docs/age-guides/roadmap-goal-execution.md`. Engine files are never shipped to consumers and are not silently borrowed as reference-only dependencies. |
 
 ## What `install-age.sh` Does (Consumer Flow)
 

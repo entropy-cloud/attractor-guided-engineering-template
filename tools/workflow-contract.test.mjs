@@ -9,7 +9,7 @@ import { readManifest } from './install-age.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const text = (path) => readFileSync(join(root, path), 'utf8');
-const guide = 'docs/guides/roadmap-goal-execution.md';
+const guide = 'docs/age-guides/roadmap-goal-execution.md';
 
 test('task-oriented workflow is discoverable in root and consumer entry points', () => {
   for (const path of [
@@ -20,10 +20,10 @@ test('task-oriented workflow is discoverable in root and consumer entry points',
     'template/START-HERE-after-copy.md',
     'README.md',
     'README.zh.md',
-    'docs/guides/README.md',
+    'docs/age-guides/README.md',
   ]) {
     assert.ok(
-      text(path).includes(path === 'docs/guides/README.md' ? 'roadmap-goal-execution.md' : guide),
+      text(path).includes(path === 'docs/age-guides/README.md' ? 'roadmap-goal-execution.md' : guide),
       path,
     );
   }
@@ -62,7 +62,7 @@ test('coordinator/prompt contracts use built-in tools and ordinary completion up
   assert.match(usage, /no extra full-roadmap reread, revision\/CAS check or custom synchronizer/);
   assert.match(text('docs/skills/common/closure-audit-prompt.md'), /built-in Read\/Edit\/Write/);
   assert.ok(
-    !text('docs/guides/plan-authoring-and-execution.md').includes(
+    !text('docs/age-guides/plan-authoring-and-execution.md').includes(
       'node tools/plan-status.mjs docs/plans/<slug>/<plan>.md active',
     ),
   );

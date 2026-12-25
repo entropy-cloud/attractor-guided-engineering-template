@@ -10,7 +10,7 @@
 2. `ai-autonomy-policy.md` — autonomy levels and protected areas
 3. `codebase-map.md` — entry points and change routing
 
-Document placement, naming, and the normative/timeliness separation live in `docs/guides/doc-organization.md` (guides own the how-to; context owns the what-is-true-here).
+Document placement, naming, and the normative/timeliness separation live in `docs/age-guides/doc-organization.md` (guides own the how-to; context owns the what-is-true-here).
 
 ## What Belongs Here
 

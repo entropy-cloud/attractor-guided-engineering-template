@@ -5,7 +5,7 @@ Use this prompt when auditing requirement and design documents before implementa
 **Boundary**: this audit covers the input → requirement → owner-doc alignment chain. A deep audit of `docs/design/` internals is a separate pass (`design-doc-audit-prompt.md`) — do not duplicate it here; read design/architecture docs only as far as needed to check requirement alignment.
 
 ```text
-Read `AGENTS.md`, `docs/index.md`, `docs/guides/application-development-workflow.md`, the active files under `docs/input/` and `docs/requirements/`, plus the design/architecture sections the requirements claim to align with.
+Read `AGENTS.md`, `docs/index.md`, `docs/age-guides/application-development-workflow.md`, the active files under `docs/input/` and `docs/requirements/`, plus the design/architecture sections the requirements claim to align with.
 
 Audit the requirement-side document baseline for an app-layer implementation task.
 

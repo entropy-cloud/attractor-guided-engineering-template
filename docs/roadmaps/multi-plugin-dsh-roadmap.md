@@ -14,7 +14,7 @@ Drive the refactor from a single DSH bundle (`plugin/dsh/` — `dsh-mission-cont
 ## Work Item Status
 
 > **This is the only dynamic status block. Update status here only.**
-> Status lives on **work items**, never on milestones. AI takes the first `todo` work item in order. See `docs/guides/roadmap-authoring.md`.
+> Status lives on **work items**, never on milestones. AI takes the first `todo` work item in order. See `docs/age-guides/roadmap-authoring.md`.
 
 ### M1 — Design and Architecture (the prerequisite for any code)
 
@@ -83,5 +83,5 @@ Drive the refactor from a single DSH bundle (`plugin/dsh/` — `dsh-mission-cont
 - M3 启动脚本的 YAML 校验走 Python/Node 双降级:默认 Python 3(DSH 宿主通常带);无 Python 时通过 `node -e` 调 bundle pinned 的 `yaml` devDep。脚本本体不依赖 Python/Node runtime。
 - M4 nop-route 完全独立于 nop-age,可用 host-harness precedent;真值表测试门槛 = WI10/11/12 各自 ≥10 例。
 - M5 双插件挂载验证的关键 = `dsh web --dump-config | grep nop-` 输出 + AGE preset 仍零服务行 + `mission-control-*` 三个技能仍完好。
-- 每个 WI 的交付细节(plan 内容、文件名、命名规范)按 `docs/guides/plan-authoring-and-execution.md` 在 plan 起草阶段决定,roadmap 不预先指定;每 WI 完成即回写本 roadmap。
+- 每个 WI 的交付细节(plan 内容、文件名、命名规范)按 `docs/age-guides/plan-authoring-and-execution.md` 在 plan 起草阶段决定,roadmap 不预先指定;每 WI 完成即回写本 roadmap。
 - WI 完成判定:plan `## Closure` 审计 accepted + roadmap WI checkbox `[x]` + 必要时 owner doc 同步。

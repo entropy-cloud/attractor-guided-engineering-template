@@ -5,7 +5,7 @@
   "flowName": "mission-driver",
   "roadmapPath": "docs/roadmaps/mission-driver-actionable-fixes-roadmap.md",
   "plansDir": "docs/plans/mission-driver-actionable-fixes",
-  "planGuide": "docs/guides/plan-authoring-and-execution.md",
+  "planGuide": "docs/age-guides/plan-authoring-and-execution.md",
   "auditsDir": "docs/audits/mission-driver-actionable-fixes",
   "contextDir": "docs/context",
   "moduleDir": "tools/mission-driver",

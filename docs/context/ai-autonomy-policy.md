@@ -30,7 +30,7 @@ This repo historically uses independent opencode subagents for plan draft review
 
 Rules:
 
-- `subagent` — use independent subagents for required plan draft review, execution, and closure audit. Solo cold-replay (replaying the work in one session without independent reviewers) is NOT independent acceptance for any plan, regardless of risk level: if an independent reviewer/executor/auditor is unavailable, keep the plan open and report the blocker (`docs/guides/plan-authoring-and-execution.md` § Independent Execution; cold replay may be used as preparation only). There is no AGENTS.md Reviewer-Availability Fallback — a template-consumer roadmap WI4 audit (2026-11-19) found that referenced section never existed; the pointer was removed and this rule reconciled with the guides as its resolution.
+- `subagent` — use independent subagents for required plan draft review, execution, and closure audit. Solo cold-replay (replaying the work in one session without independent reviewers) is NOT independent acceptance for any plan, regardless of risk level: if an independent reviewer/executor/auditor is unavailable, keep the plan open and report the blocker (`docs/age-guides/plan-authoring-and-execution.md` § Independent Execution; cold replay may be used as preparation only). There is no AGENTS.md Reviewer-Availability Fallback — a template-consumer roadmap WI4 audit (2026-11-19) found that referenced section never existed; the pointer was removed and this rule reconciled with the guides as its resolution.
 - Protected areas, unresolved product risk, or source-of-truth conflicts still require human review or stay open.
 
 ## AI May Proceed Without Asking When
@@ -67,7 +67,7 @@ These are mission-driver-specific protected areas (in addition to AGENTS.md glob
 
 ## Source-of-Truth Precedence
 
-When facts conflict, follow `docs/guides/doc-organization.md` (Source-Of-Truth Precedence). In summary:
+When facts conflict, follow `docs/age-guides/doc-organization.md` (Source-Of-Truth Precedence). In summary:
 
 1. Human-confirmed statement (chat or doc marked human-approved)
 2. Active requirement / owner doc (`docs/requirements/`, `docs/design/`, `docs/architecture/`)

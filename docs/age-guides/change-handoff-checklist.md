@@ -29,7 +29,7 @@ Each item cites the historical failure class it prevents.
 
 - [ ] Normative docs carry no history: no changelog headings, no dated sections, no "previously was" narration — history went to `docs/logs/`. *(Prevents: the recurring normative-vs-timeliness violation; checkable via `tools/check-doc-timeliness.mjs`.)*
 - [ ] Each fact has exactly one owner file; others link. Status lives only in roadmap checkboxes / plan frontmatter. *(Prevents: bookkeeping conflicts and constantly re-maintained parallel ledgers.)*
-- [ ] New file went to the right directory per `docs/guides/doc-organization.md`; on-demand directories were created only with real content. *(Prevents: empty-shell directories and misplaced documents.)*
+- [ ] New file went to the right directory per `docs/age-guides/doc-organization.md`; on-demand directories were created only with real content. *(Prevents: empty-shell directories and misplaced documents.)*
 - [ ] Links updated after any rename/move; ran `node tools/check-doc-references.mjs`. *(Prevents: dead references after renames — found in every audited historical project.)*
 
 ## Independence
@@ -44,7 +44,7 @@ Each item cites the historical failure class it prevents.
 
 ## Findings Disposition
 
-- [ ] Every P0–P2 finding names exactly one carrier (roadmap WI / defect-ledger row / fixing plan); closure gate: findings without a carrier = 0. The report stays frozen — no disposition annotations, no progress headers. (Prevents: dead-account audit reports, see `docs/guides/audit-execution.md`.)
+- [ ] Every P0–P2 finding names exactly one carrier (roadmap WI / defect-ledger row / fixing plan); closure gate: findings without a carrier = 0. The report stays frozen — no disposition annotations, no progress headers. (Prevents: dead-account audit reports, see `docs/age-guides/audit-execution.md`.)
 
 ## After Closure
 

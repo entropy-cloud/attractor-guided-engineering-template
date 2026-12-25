@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A roadmap is a milestone index and a work-item status surface — the planning layer between owner docs and plans. Format and rules: `docs/guides/roadmap-authoring.md`.
+A roadmap is a milestone index and a work-item status surface — the planning layer between owner docs and plans. Format and rules: `docs/age-guides/roadmap-authoring.md`.
 
 - a work item is done iff its checkbox is `[x]` (closure audit passed)
 - current work-in-progress is read from active plans under `docs/plans/<roadmap-slug>/`, never from a field here

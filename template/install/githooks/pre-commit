@@ -8,12 +8,12 @@
 # Runs the standalone guards shipped with the template (zero npm deps; skipped
 # individually when missing):
 #   tools/check-doc-timeliness.mjs  — normative docs must carry no history
-#                                     (docs/guides/doc-organization.md)
+#                                     (docs/age-guides/doc-organization.md)
 #   tools/check-docs-garbled.mjs    — encoding-garbled text detection
 #   tools/plan-status.mjs --check   — staged plan ledger structure
-#                                     (docs/guides/plan-authoring-and-execution.md)
+#                                     (docs/age-guides/plan-authoring-and-execution.md)
 #   tools/plan-status.mjs --roadmap — staged roadmap checkbox structure
-#                                     (docs/guides/roadmap-authoring.md)
+#                                     (docs/age-guides/roadmap-authoring.md)
 #
 # Fail-open discipline: node unavailable → skip everything with a note (the
 # hook must not be more fragile than the project's existing toolchain).

@@ -9,9 +9,9 @@ If a rule must be applied by every AI session, put it in `docs/context/` or `AGE
 ## Starter Files
 
 The v1 topic-named references (`doc-maintenance-checklist.md`, `coding-conventions.md`,
-`document-naming-and-timeliness.md`) were consolidated into `docs/guides/` — use
-`docs/guides/doc-maintenance-checklist.md`, `docs/guides/coding-conventions.md`, and
-`docs/guides/doc-organization.md`.
+`document-naming-and-timeliness.md`) were consolidated into `docs/age-guides/` — use
+`docs/age-guides/doc-maintenance-checklist.md`, `docs/architecture/coding-conventions.md`, and
+`docs/age-guides/doc-organization.md`.
 
 Repo-local research references (template-repo only, not installed):
 

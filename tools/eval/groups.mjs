@@ -14,7 +14,6 @@ const GUIDES = [
   'audit-execution.md',
   'bug-fix-writing.md',
   'change-handoff-checklist.md',
-  'coding-conventions.md',
   'discussion-writing.md',
   'doc-maintenance-checklist.md',
   'doc-organization.md',
@@ -27,7 +26,7 @@ const GUIDES = [
   'roadmap-authoring.md',
   'roadmap-goal-execution.md',
   'testing-writing.md',
-].map((n) => `docs/guides/${n}`);
+].map((n) => `docs/age-guides/${n}`);
 
 const BASELINE_OVERLAYS = [
   'template/AGENTS.md > AGENTS.md',
@@ -36,6 +35,7 @@ const BASELINE_OVERLAYS = [
   'template/docs/context/codebase-map.md > docs/context/codebase-map.md',
   'docs/plans/README.md',
   ...GUIDES,
+  'docs/architecture/coding-conventions.md',
   '.agents/skills/nop-git/SKILL.md > .agents/skills/nop-git/SKILL.md',
   '.agents/skills/nop-grillme/SKILL.md > .agents/skills/nop-grillme/SKILL.md',
   'missions/autonomy.policy.yml > missions/autonomy.policy.yml',

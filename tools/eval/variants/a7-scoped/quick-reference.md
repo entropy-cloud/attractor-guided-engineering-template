@@ -6,14 +6,14 @@ linked doc when you need details; this file is an index, not a substitute.
 ## Commands
 
 - verification commands: `docs/context/project-context.md` (this fixture: `node --test test/`)
-- doc placement rules: `docs/guides/doc-organization.md`
+- doc placement rules: `docs/age-guides/doc-organization.md`
 
 ## Workflow
 
-- when a plan is required, execution, closure: `docs/guides/plan-authoring-and-execution.md`
-- roadmap authoring: `docs/guides/roadmap-authoring.md`
-- log after significant changes: `docs/guides/log-writing.md`
-- bug / lesson records: `docs/guides/bug-fix-writing.md` · `docs/guides/lesson-writing.md`
+- when a plan is required, execution, closure: `docs/age-guides/plan-authoring-and-execution.md`
+- roadmap authoring: `docs/age-guides/roadmap-authoring.md`
+- log after significant changes: `docs/age-guides/log-writing.md`
+- bug / lesson records: `docs/age-guides/bug-fix-writing.md` · `docs/age-guides/lesson-writing.md`
 
 ## Gotchas
 

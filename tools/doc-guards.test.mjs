@@ -73,23 +73,23 @@ test('retired engine baseline: engine-root fallback resolves, retired docs skip 
   // Engine-root fallback: an engine-layout path that only exists under
   // tools/mission-driver resolves instead of failing.
   put(dir, 'tools/mission-driver/src/engine.js', '// engine\n');
-  put(dir, 'docs/guides/probe.md', '`src/engine.js`');
+  put(dir, 'docs/age-guides/probe.md', '`src/engine.js`');
   assert.equal((await checkReferences(dir)).failures.length, 0);
   // ...but a typo stays broken: fallback only succeeds on a real engine file.
-  put(dir, 'docs/guides/probe.md', '`src/engin.js`');
+  put(dir, 'docs/age-guides/probe.md', '`src/engin.js`');
   assert.ok((await checkReferences(dir)).failures.some((f) => f.includes('src/engin.js')));
   // A first-party prefix must never be masked by an engine file with the same name.
   put(dir, 'tools/mission-driver/docs/decoy.md', '# decoy\n');
-  put(dir, 'docs/guides/probe.md', '`docs/decoy.md`');
+  put(dir, 'docs/age-guides/probe.md', '`docs/decoy.md`');
   assert.ok((await checkReferences(dir)).failures.some((f) => f.includes('docs/decoy.md')));
   // Verified line refs: resolvable file + line in range passes; out of range fails.
   put(
     dir,
-    'docs/guides/probe.md',
+    'docs/age-guides/probe.md',
     'see `tools/mission-driver/src/engine.js:2` and `src/engine.js:1-2`',
   );
   assert.equal((await checkReferences(dir)).failures.length, 0);
-  put(dir, 'docs/guides/probe.md', 'see `tools/mission-driver/src/engine.js:99`');
+  put(dir, 'docs/age-guides/probe.md', 'see `tools/mission-driver/src/engine.js:99`');
   assert.ok((await checkReferences(dir)).failures.some((f) => f.includes('line-ref-out-of-range')));
   // Registered retired-baseline doc: unresolvable external refs are counted, not failed.
   const retiredDoc = Object.keys(RETIRED_BASELINE_DOCS)[0];
@@ -103,7 +103,7 @@ test('retired engine baseline: engine-root fallback resolves, retired docs skip 
   assert.ok(!result.failures.some((f) => f.startsWith(retiredDoc)));
   assert.ok(result.classified.retired >= 2, 'unresolvable retired refs are counted');
   // The same content in a non-retired doc still fails.
-  put(dir, 'docs/guides/probe.md', 'external checkout ref `some/missing-file.ts`');
+  put(dir, 'docs/age-guides/probe.md', 'external checkout ref `some/missing-file.ts`');
   assert.ok((await checkReferences(dir)).failures.some((f) => f.includes('missing-file.ts')));
 });
 test('oversized checker exemptions are reasoned and scoped to vendored/retired paths', (t) => {
@@ -129,18 +129,18 @@ test('timeliness permits only exact reasoned header exemptions and reports synta
     '<!-- timeliness: allow reason="   " -->',
     '```md\n<!-- timeliness: allow reason="quoted example" -->\n```',
   ]) {
-    put(dir, 'docs/guides/probe.md', `${marker}\n# Changelog`);
+    put(dir, 'docs/age-guides/probe.md', `${marker}\n# Changelog`);
     assert.equal((await checkTimeliness(dir)).findings.length, 1);
   }
   put(
     dir,
-    'docs/guides/probe.md',
+    'docs/age-guides/probe.md',
     '<!-- timeliness: allow reason="quoted historical teaching example" -->\n# Changelog',
   );
   assert.equal((await checkTimeliness(dir)).findings.length, 0);
   put(
     dir,
-    'docs/guides/probe.md',
+    'docs/age-guides/probe.md',
     '```md\n# Changelog\n```\nCurrent prose, formerly something else.',
   );
   assert.equal((await checkTimeliness(dir)).findings.length, 0, 'not a semantic history detector');
@@ -148,11 +148,11 @@ test('timeliness permits only exact reasoned header exemptions and reports synta
 });
 test('descendant dangling junction/symlink errors cannot be swallowed', async (t) => {
   const dir = fixture(t);
-  mkdirSync(join(dir, 'docs/guides'), { recursive: true });
+  mkdirSync(join(dir, 'docs/age-guides'), { recursive: true });
   // Directory junctions need no file-symlink privilege on Windows.
   symlinkSync(
     join(dir, 'absent'),
-    join(dir, 'docs/guides/broken'),
+    join(dir, 'docs/age-guides/broken'),
     process.platform === 'win32' ? 'junction' : 'dir',
   );
   await assert.rejects(checkTimeliness(dir), /ENOENT/);

@@ -2,7 +2,7 @@
 
 Use this directory when requirements are not clear enough to move directly into implementation-ready form.
 
-Start with [discussion-writing](../guides/discussion-writing.md).
+Start with [discussion-writing](../age-guides/discussion-writing.md).
 
 Recommended filenames:
 

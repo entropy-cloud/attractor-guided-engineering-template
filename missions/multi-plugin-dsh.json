@@ -5,7 +5,7 @@
   "flowName": "mission-driver",
   "roadmapPath": "docs/roadmaps/multi-plugin-dsh-roadmap.md",
   "plansDir": "docs/plans/multi-plugin-dsh",
-  "planGuide": "docs/guides/plan-authoring-and-execution.md",
+  "planGuide": "docs/age-guides/plan-authoring-and-execution.md",
   "auditsDir": "docs/audits/multi-plugin-dsh",
   "contextDir": "docs/context",
   "moduleDir": "plugin",

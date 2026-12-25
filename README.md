@@ -120,7 +120,7 @@ Independent review found the template direction useful but warned about two risk
 
 ## First Use
 
-After setup, follow the task-oriented [roadmap/goal workflow](docs/guides/roadmap-goal-execution.md): requirement → roadmap → independent execution/acceptance → one local commit per plan → next item. Drive the whole loop with one host goal objective, for example `/goal Work through the roadmap at docs/roadmaps/<slug>.md until completely done` (opencode / zcode / codex `/goal`, or an interactive coordinator running the same loop). The goal loop keeps selecting from the updated worklist until the queue is empty; AGE installs no goal CLI of its own. The guide's Backend Boundary applies: an engine-style backend is not equivalent unless independent actors and delivery are separately arranged. When the user explicitly asks for fast/parallel execution, opt into [parallel-roadmap-execution.md](docs/guides/parallel-roadmap-execution.md).
+After setup, follow the task-oriented [roadmap/goal workflow](docs/age-guides/roadmap-goal-execution.md): requirement → roadmap → independent execution/acceptance → one local commit per plan → next item. Drive the whole loop with one host goal objective, for example `/goal Work through the roadmap at docs/roadmaps/<slug>.md until completely done` (opencode / zcode / codex `/goal`, or an interactive coordinator running the same loop). The goal loop keeps selecting from the updated worklist until the queue is empty; AGE installs no goal CLI of its own. The guide's Backend Boundary applies: an engine-style backend is not equivalent unless independent actors and delivery are separately arranged. When the user explicitly asks for fast/parallel execution, opt into [parallel-roadmap-execution.md](docs/age-guides/parallel-roadmap-execution.md).
 
 ```bash
 # From a clone of this repo, into your new project root:
@@ -131,7 +131,7 @@ After setup, follow the task-oriented [roadmap/goal workflow](docs/guides/roadma
 
 ```
 
-The default install copies the docs skeleton, all guides, the `common` skills shelf, the operational skills (`.agents/skills/nop-git`, `grillme`), the document-hygiene tools, and a fail-open pre-commit hook with standalone plan/roadmap structural checks. The mission-driver engine is NOT part of the consumer distribution.
+The default install copies the docs skeleton, all AGE guides plus the baseline coding conventions, the `common` skills shelf, the operational skills (`.agents/skills/nop-git`, `grillme`), the document-hygiene tools, and a fail-open pre-commit hook with standalone plan/roadmap structural checks. The mission-driver engine is NOT part of the consumer distribution.
 
 For a manual fallback flow (no Node) or the full Day-0 checklist, see `START-HERE-after-copy.md` (installed into the target project root).
 
@@ -159,7 +159,7 @@ This template turns the repo into a durable execution surface with a lean defaul
 7. verification
 8. closure
 
-For created plans, independent draft review and closure audit are part of the default control loop. See `docs/guides/plan-authoring-and-execution.md` for the detailed status flow, draft-review record format, and closure rules. For more ambiguous or risky work, the template also provides optional document audit, multi-dimensional audit, open-ended audit, retrospective, skill-extraction, and lesson layers.
+For created plans, independent draft review and closure audit are part of the default control loop. See `docs/age-guides/plan-authoring-and-execution.md` for the detailed status flow, draft-review record format, and closure rules. For more ambiguous or risky work, the template also provides optional document audit, multi-dimensional audit, open-ended audit, retrospective, skill-extraction, and lesson layers.
 
 ## What This Template Includes
 
@@ -168,7 +168,7 @@ Default skeleton (created by the copy):
 - `AGENTS.md` - operating contract for AI agents: documentation map, task routing, hard rules
 - `docs/index.md` - docs router
 - `docs/context/` - mandatory AI context (project-context, autonomy policy, codebase map)
-- `docs/guides/` - all how-to guides in one place (doc organization, roadmap/plan authoring, audits, logs, requirements, bug notes, audit-prevention checklist, ...)
+- `docs/age-guides/` - AGE workflow and record-format guides in one place (doc organization, roadmap/plan authoring, audits, logs, requirements, bug notes, checklists, ...); project technical standards live in `docs/architecture/`
 - `docs/roadmaps/` + `docs/plans/<roadmap-slug>/` - roadmaps and their per-roadmap plan directories
 - `docs/requirements/` `docs/design/` `docs/architecture/` - owner docs (what to build / behavior baseline / structure baseline)
 - `docs/audits/` `docs/analysis/` `docs/lessons/` `docs/bugs/` `docs/logs/` - timeliness records
@@ -177,7 +177,7 @@ Default skeleton (created by the copy):
 - `tools/` - standalone document-hygiene checkers (timeliness, references, garbled text)
 - `.githooks/pre-commit` - fail-open document hygiene gate
 
-On-demand directories (`docs/discussions/`, `docs/input/`, `docs/testing/`, `docs/references/`, `docs/retrospectives/`, `docs/examples/`, `docs/archive/`) are intentionally NOT pre-created — see `docs/guides/doc-organization.md` for when to create each.
+On-demand directories (`docs/discussions/`, `docs/input/`, `docs/testing/`, `docs/references/`, `docs/retrospectives/`, `docs/examples/`, `docs/archive/`) are intentionally NOT pre-created — see `docs/age-guides/doc-organization.md` for when to create each.
 
 ## Mission Driver — previous, stricter automation engine
 
@@ -222,7 +222,7 @@ See `$MISSION_DRIVER_HOME/README.md` for full documentation.
 
 These are on-demand owner-doc shapes for larger or integration-heavy projects. They ship as placeholder skeletons and should be adopted only when the project justifies them; small projects can ignore or delete them.
 
-- `docs/roadmaps/implementation-roadmap.md` (+ `docs/guides/roadmap-authoring.md`) - coarse-grained phase index and global status surface
+- `docs/roadmaps/implementation-roadmap.md` (+ `docs/age-guides/roadmap-authoring.md`) - coarse-grained phase index and global status surface
 - `docs/requirements/product-baseline.md` - product baseline and first complete loop
 - `docs/design/domain-design-guidelines.md` - domain-to-owner-doc ownership map
 - `docs/design/flow-overview.md` - global flow overview (macro flow, state machines, cross-domain rules)
@@ -239,7 +239,7 @@ For most small and medium projects, you only need these to start coding the firs
 - `docs/index.md`
 - `docs/context/`
 - `docs/roadmaps/`
-- `docs/guides/application-development-workflow.md`
+- `docs/age-guides/application-development-workflow.md`
 - `docs/input/`
 - `docs/requirements/`
 - `docs/design/`
@@ -254,7 +254,7 @@ Trigger-based folders:
 - `docs/bugs/` when a non-obvious bug is fixed or needs memory
 - `docs/skills/` when a repeatable method is stable enough to reuse
 
-Created plans require independent draft review before implementation and independent closure audit before completion. The detailed workflow lives in `docs/guides/plan-authoring-and-execution.md`.
+Created plans require independent draft review before implementation and independent closure audit before completion. The detailed workflow lives in `docs/age-guides/plan-authoring-and-execution.md`.
 
 Everything else is optional and should be used only when the project complexity justifies it.
 
@@ -273,7 +273,7 @@ Examples:
 - dated: `docs/analysis/2026-05-21-0000-topic.md`, `docs/discussions/2026-05-21-0000-topic.md`, `docs/plans/2026-05-21-0000-topic-plan.md`
 - year-organized daily records: `docs/logs/YYYY/MM-DD.md`, `docs/testing/YYYY/MM-DD.md`
 
-See `docs/guides/doc-organization.md`.
+See `docs/age-guides/doc-organization.md`.
 
 ## Core Principle
 
@@ -338,7 +338,7 @@ Use these only when needed:
 
 If repeated error patterns keep reappearing, do not stop at prose-only notes. Consider promoting them progressively into reusable audit prompts, checklists, heuristic scripts, static checks, lint rules, CI guards, or codemods, tuned to the copied project's real conventions and false-positive tolerance.
 
-The full workflow is documented in `docs/guides/application-development-workflow.md`.
+The full workflow is documented in `docs/age-guides/application-development-workflow.md`.
 
 ## Non-Goals
 

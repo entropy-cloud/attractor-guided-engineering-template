@@ -5,7 +5,7 @@
   "flowName": "mission-driver",
   "roadmapPath": "docs/roadmaps/mission-driver-draft-robustness-roadmap.md",
   "plansDir": "docs/plans/mission-driver-draft-robustness",
-  "planGuide": "docs/guides/plan-authoring-and-execution.md",
+  "planGuide": "docs/age-guides/plan-authoring-and-execution.md",
   "auditsDir": "docs/audits/mission-driver-draft-robustness",
   "contextDir": "docs/context",
   "moduleDir": "tools/mission-driver",

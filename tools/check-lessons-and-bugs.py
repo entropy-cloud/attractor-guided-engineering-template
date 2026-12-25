@@ -109,7 +109,7 @@ def check_bug_notes(bugs_dir):
             if field not in head:
                 findings.append(
                     f"bug note missing header field '{field}': {p.name} "
-                    f"(format = docs/guides/bug-fix-note.md)"
+                    f"(format = docs/age-guides/bug-fix-note.md)"
                 )
     return findings
 

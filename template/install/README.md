@@ -11,5 +11,5 @@ Files here are the **consumer-facing versions** produced by `./install-age.sh`. 
 The mission-driver engine and its mission configs are NOT part of the consumer
 distribution: the standalone `tools/` helper chain (`plan-status.mjs`,
 `commit-plan.mjs`, doc guards) is the only execution machinery a consumer
-installs. See `docs/guides/roadmap-goal-execution.md` for the coordinator
+installs. See `docs/age-guides/roadmap-goal-execution.md` for the coordinator
 contract and `docs/design/age-autonomy/` for the engine's in-repo status.

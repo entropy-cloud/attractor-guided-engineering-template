@@ -14,4 +14,4 @@ Examples:
 
 These files are not automatically implementation-ready.
 
-Start with [input-processing](../guides/input-processing.md).
+Start with [input-processing](../age-guides/input-processing.md).

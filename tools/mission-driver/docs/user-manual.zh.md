@@ -209,7 +209,7 @@ echo ".env" >> .gitignore   # 若尚未忽略
   "model": "zhipuai-coding-plan/glm-5.2",
   "agent": "build",
   "maxCycles": 8,
-  "planGuide": "docs/guides/plan-authoring-and-execution.md",
+  "planGuide": "docs/age-guides/plan-authoring-and-execution.md",
   "auditsDir": "docs/audits",
   "contextDir": "docs/context",
   "moduleDir": "CORE",

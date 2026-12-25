@@ -14,7 +14,7 @@ Drive the implementation of the AGE Mission Control DSH plugin: package mission-
 ## Work Item Status
 
 > **This is the only dynamic status block. Update status here only.**
-> Status lives on **work items**, never on milestones. AI takes the first `todo` work item in order. See `docs/guides/roadmap-authoring.md`.
+> Status lives on **work items**, never on milestones. AI takes the first `todo` work item in order. See `docs/age-guides/roadmap-authoring.md`.
 
 ### M1 — Engine StepExecutor Seam（零 DSH 依赖，纯本地可验证）
 
@@ -55,4 +55,4 @@ Drive the implementation of the AGE Mission Control DSH plugin: package mission-
 
 - M1 无外部依赖,可在 CI 全绿交付;M2 起 `@deepseek-ai/*` 钉 next cohort 0.1.1-rc.2(R2),升版为独立 changelog 事件。
 - L3/L4 需要模型凭据与网络:本地脚本门禁(`npm run verify:native`,env 显式开启),不作 CI 阻塞(R3 §5)。
-- 每 WI 触发 planning rules 时按 `docs/guides/plan-authoring-and-execution.md` 建 plan;WI 完成即回写本文件。
+- 每 WI 触发 planning rules 时按 `docs/age-guides/plan-authoring-and-execution.md` 建 plan;WI 完成即回写本文件。

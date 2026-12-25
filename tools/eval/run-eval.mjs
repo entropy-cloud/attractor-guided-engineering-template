@@ -346,7 +346,7 @@ function selfTest() {
   if (deliverables.includes('AGENTS.md'))
     throw new Error('blind leak: AGENTS.md collected as deliverable');
   if (
-    deliverables.some((d) => d.startsWith('docs/guides/') || d === 'missions/autonomy.policy.yml')
+    deliverables.some((d) => d.startsWith('docs/age-guides/') || d === 'missions/autonomy.policy.yml')
   )
     throw new Error('blind leak: template overlay collected');
   if (!deliverables.includes(join('outputs', 'report.md')))

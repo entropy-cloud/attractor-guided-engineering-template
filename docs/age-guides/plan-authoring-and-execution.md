@@ -21,7 +21,7 @@ Skip a formal plan for low-risk edits: copy changes, small styling fixes, test-o
 
 Both ends are bounded:
 
-- **Too much**: more than 6 phases means the plan cannot be drafted, reviewed, and closed in one pass. Move the remainder into a successor plan via `## Deferred But Adjudicated` with a `Next plan:` pointer — and record on the roadmap that the work item needs splitting (one work item must never be spread across multiple plans; split the work item instead, see `docs/guides/roadmap-authoring.md`). The successor plan then maps to the **split successor work item**, never to the original one.
+- **Too much**: more than 6 phases means the plan cannot be drafted, reviewed, and closed in one pass. Move the remainder into a successor plan via `## Deferred But Adjudicated` with a `Next plan:` pointer — and record on the roadmap that the work item needs splitting (one work item must never be spread across multiple plans; split the work item instead, see `docs/age-guides/roadmap-authoring.md`). The successor plan then maps to the **split successor work item**, never to the original one.
 - **Too little**: a plan must carry at least one independently verifiable result. Bundle trivial edits into the next plan of the same roadmap instead of minting single-item plans.
 - **One plan, one result surface**: if the plan needs multiple independent closure criteria sets, it is too wide — split it. A multi-module change sharing one behavioral contract is still one result surface; do not over-split.
 
@@ -177,7 +177,7 @@ Terminal states (`cancelled | superseded | deferred`) never revive; restarting =
 4. If a slice changes the live baseline or public contract, its exit criteria include the doc-update step — or state `No owner-doc update required` explicitly.
 5. Do not mark complete because the signature exists; verify behavior, error handling, coverage.
 6. Uncompletable items move to `Deferred But Adjudicated` with classification — never left fuzzy-unchecked.
-7. Keep `docs/logs/` in sync with the decision/adjustment policy (`docs/guides/log-writing.md`): user rulings, major AI decisions, and repeats/oscillations get log entries; **plan progress and verification detail stay in the plan** and are not restated in the log. One aggregate closure entry when phases share one feature/sprint; per-day entries when phases span days or a distinct decision lands.
+7. Keep `docs/logs/` in sync with the decision/adjustment policy (`docs/age-guides/log-writing.md`): user rulings, major AI decisions, and repeats/oscillations get log entries; **plan progress and verification detail stay in the plan** and are not restated in the log. One aggregate closure entry when phases share one feature/sprint; per-day entries when phases span days or a distinct decision lands.
 
 ## When Closing
 
@@ -188,7 +188,7 @@ Terminal states (`cancelled | superseded | deferred`) never revive; restarting =
 5. The closure audit is independent (subagent/human ≠ executor); its receipt is the machine-checked evidence.
 6. If independent acceptance is unavailable, leave closure open; cold replay does not substitute for it.
 7. Full closure (multi-session/multi-module/high-risk): re-read the entire plan from the top.
-8. **Record-note evaluation** (mandatory step, same standing as the closure audit): decide, for this task separately, whether (a) a **bug note** in `docs/bugs/` is warranted (a live product defect worth a root-cause record), and (b) a **lesson** in `docs/lessons/` is warranted (a durable cross-session practice rule — distinct from a bug note: a lesson needs no live defect; it records what a future session must do differently). Signal questions: non-obvious root cause, tooling/gate blind spot, API-semantics correction, practice change, or a defect caught despite green gates. How to write each: follow `docs/guides/bug-fix-writing.md` / `docs/guides/lesson-writing.md` at writing time — this step only decides whether to write. "No note" is a valid outcome but must be a considered one — record the assessment (even when negative) in the closure entry of `docs/logs/`.
+8. **Record-note evaluation** (mandatory step, same standing as the closure audit): decide, for this task separately, whether (a) a **bug note** in `docs/bugs/` is warranted (a live product defect worth a root-cause record), and (b) a **lesson** in `docs/lessons/` is warranted (a durable cross-session practice rule — distinct from a bug note: a lesson needs no live defect; it records what a future session must do differently). Signal questions: non-obvious root cause, tooling/gate blind spot, API-semantics correction, practice change, or a defect caught despite green gates. How to write each: follow `docs/age-guides/bug-fix-writing.md` / `docs/age-guides/lesson-writing.md` at writing time — this step only decides whether to write. "No note" is a valid outcome but must be a considered one — record the assessment (even when negative) in the closure entry of `docs/logs/`.
 9. On pass, **the coordinator** ticks the roadmap work-item checkbox (the only roadmap write; who holds the pen and where the tick lands — worktree placement (a)/(b), fast-mode coordinator-side ticks — are owned by `roadmap-goal-execution.md` and `parallel-roadmap-execution.md`).
 
 ## Template

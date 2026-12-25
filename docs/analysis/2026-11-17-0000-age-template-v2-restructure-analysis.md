@@ -43,7 +43,7 @@
 | references | 13 | 93 ✓ | 10 | 54 ✓ | 中频，与 guides 语义重叠 |
 | articles | — | — | 14 | 23 | 模板自留，不该随拷贝分发 |
 | archive | — | 239（轮转） | 1 ✗（与 archived/ 212 重复并存） | 1276 | 机制可留，目录按需创建 |
-| **guides** | **69 ★（项目自创）** | — | — | — | **robot 自己发明了 docs/guides 且重度使用** |
+| **guides** | **69 ★（项目自创）** | — | — | — | **robot 自己发明了 docs/age-guides 且重度使用** |
 | skills | .agents/skills 22 ★ | docs/skills 27 ★ | ai-dev/skills 25 ★ | docs/skills 29 ★ | 四仓全部重度使用（位置不统一） |
 
 ★ = 日用（近期仍有新增）；▽ = 低频；✗ = 空壳/近空壳
@@ -85,13 +85,13 @@
 **同意的部分：**
 
 - `architecture / design / roadmaps / plans / lessons / requirements / audits` 作为核心目录与四仓数据吻合（加上实际日用的 `analysis / bugs / logs / context / index.md / skills`，默认骨架收敛到 ~14 个条目）；
-- guides 集中到 `docs/guides/`：**robot 自创 docs/guides（69 文件、重度使用）是最强证据**。模板现有"三处散指南"（各目录 00-*-guide.md + process/ + references/）应收敛；
+- guides 集中到 `docs/age-guides/`：**robot 自创 docs/age-guides（69 文件、重度使用）是最强证据**。模板现有"三处散指南"（各目录 00-*-guide.md + process/ + references/）应收敛；
 - AGENTS.md 简化为"做什么事 → 遵循什么 guide"的路由表：正确方向。现有 190 行里 Documentation Ownership 15 条 + Operating Rules 15 条大量可以下沉到 guides，AGENTS.md 只留身份声明、目录地图、任务路由表和硬规则。
 
 **修正建议：**
 
 - **"backlog → roadmaps" 改名**：现有 `docs/backlog/` 的实际主力内容就是 roadmap（四仓皆然），"backlog"语义（候选停车场）反而催生了 robot 的 proposals/reports、simulator 的 commercialization-decisions 这类空壳增生目录。建议正名为 `docs/roadmaps/`，候选工作项作为 roadmap 内的 section 而非独立目录语义。
-- **两级目录制代替一刀切**：默认只创建核心目录；`discussions / input / testing / references / examples / retrospectives / archive` 不预创建，由 `docs/guides/doc-organization.md` 声明"什么情况创建什么目录、命名规范是什么"。空壳目录问题的根治是不发空壳。
+- **两级目录制代替一刀切**：默认只创建核心目录；`discussions / input / testing / references / examples / retrospectives / archive` 不预创建，由 `docs/age-guides/doc-organization.md` 声明"什么情况创建什么目录、命名规范是什么"。空壳目录问题的根治是不发空壳。
 - **每个保留目录只留一个 5-10 行的 README**（所有权 + 命名规范），how-to 全部进 guides。目录内 colocated 的 `00-*-guide.md` 迁走。
 - `articles/` 是模板自己的方法论文章，**保留在模板仓库但从复制 manifest 中剔除**。
 
@@ -101,7 +101,7 @@
 
 - 缺省**不生成** `missions/`、不拷贝 mission-driver skill、不启用 mission-check 钩子；
 - `.githooks/pre-commit` 里的 roadmap `## Work Item Status` 解析契约是引擎耦合物，缺省改为纯文档约定（推荐格式，不做 CI 硬校验）；
-- 保留 **mission-driver add-on**：一份 `docs/guides/mission-driver-add-on.md` + 安装器可选开关（如 `--with-mission-driver`），按观点 3 的复制模式把引擎快照 vendor 进项目。entropy/chaos 证明了长周期自治场景的真实需求，不能删掉能力，只是不默认。
+- 保留 **mission-driver add-on**：一份 `docs/age-guides/mission-driver-add-on.md` + 安装器可选开关（如 `--with-mission-driver`），按观点 3 的复制模式把引擎快照 vendor 进项目。entropy/chaos 证明了长周期自治场景的真实需求，不能删掉能力，只是不默认。
 
 ### 观点 3：适配 = 复制一份 + 精选工具集 —— 同意
 
@@ -110,7 +110,7 @@
 | 保留（复制） | 剔除（不随缺省复制） |
 | --- | --- |
 | 精简版 docs 骨架（~14 条目 + 各目录 README） | mission-driver 引擎（转可选 add-on） |
-| `docs/guides/` 全部指南 | `plugin/`（DSH 平台插件，模板自留） |
+| `docs/age-guides/` 全部指南 | `plugin/`（DSH 平台插件，模板自留） |
 | `docs/skills/common/` + 按项目类型的技能包（观点 4） | `docs/articles/`、真实项目专属内容 |
 | `.agents/skills/` 通用技能集（观点 5） | web 监控台、release/web-dist CI |
 | 4 个经过验证的文档卫生脚本：`check-docs-garbled / check-doc-references / check-duplicates / code-stats`（四仓中反复存活的是这 4+1：jscpd 配置） | age-ci 的 L1/L2 引擎门（换成最小文档卫生 CI，可选） |
@@ -187,10 +187,10 @@ docs/skills/
 
 | 你要做的事 | 先读 |
 | --- | --- |
-| 写/改计划 | docs/guides/plan-authoring-and-execution.md |
-| 定路线图 | docs/guides/roadmap-authoring.md |
-| 修 bug | docs/guides/bug-fix-note.md |
-| 审计/评审 | docs/guides/audit-execution.md + docs/skills/ |
+| 写/改计划 | docs/age-guides/plan-authoring-and-execution.md |
+| 定路线图 | docs/age-guides/roadmap-authoring.md |
+| 修 bug | docs/age-guides/bug-fix-note.md |
+| 审计/评审 | docs/age-guides/audit-execution.md + docs/skills/ |
 | 提交/rebase | .agents/skills/git-master |
 | 计划被质疑/要质询 | .agents/skills/grillme |
 | … | … |

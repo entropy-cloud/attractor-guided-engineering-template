@@ -132,4 +132,4 @@ Audit records are the highest-volume record class — store them under a year su
 - `docs/audits/2026/2026-05-21-1420-draft-review-checkout-flow.md` <!-- doc-ref: example reason="filename illustration" -->
 - `docs/audits/2026/2026-05-22-0900-closure-audit-order-list.md` <!-- doc-ref: example reason="filename illustration" -->
 
-Create the `{year}/` directory with the first record of the year (see `docs/guides/doc-organization.md` Volume Partitioning).
+Create the `{year}/` directory with the first record of the year (see `docs/age-guides/doc-organization.md` Volume Partitioning).

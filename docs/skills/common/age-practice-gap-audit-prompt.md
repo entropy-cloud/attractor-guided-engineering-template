@@ -25,15 +25,15 @@ Your job is not to demand template-perfect conformity. Distinguish between:
 Read at minimum:
 - `AGENTS.md`
 - `docs/index.md`
-- `docs/guides/application-development-workflow.md`
+- `docs/age-guides/application-development-workflow.md`
 - `docs/context/project-context.md`
 - `docs/context/ai-autonomy-policy.md`
 - `docs/context/codebase-map.md`
-- `docs/guides/doc-organization.md (Source-Of-Truth Precedence)`
+- `docs/age-guides/doc-organization.md (Source-Of-Truth Precedence)`
 - `docs/skills/README.md`
 - `docs/roadmaps/README.md` if it exists
-- `docs/guides/plan-authoring-and-execution.md` if it exists
-- `docs/guides/audit-execution.md` if it exists
+- `docs/age-guides/plan-authoring-and-execution.md` if it exists
+- `docs/age-guides/audit-execution.md` if it exists
 - `docs/logs/index.md`
 - `docs/analysis/README.md`
 - the active requirement and owner doc; discover active plans under `docs/plans/` with the standalone inventory, then read the selected plan with built-in tools

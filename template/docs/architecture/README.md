@@ -32,3 +32,4 @@ Use `docs/design/` for app-layer feature and business design. Use `docs/architec
 - `project-vision.md` - product and system intent
 - `system-baseline.md` - current stack and runtime baseline
 - `module-boundaries.md` - package/module/domain ownership boundaries
+- `coding-conventions.md` - day-to-day coding expectations for AI and humans (shared template baseline; extend in place for the project)

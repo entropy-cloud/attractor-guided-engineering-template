@@ -46,7 +46,7 @@ Create the subdirectory when the roadmap is created. Plans of one roadmap never 
 
 **Roadmap files carry no date prefix.** A roadmap is a living status surface, not a one-shot record: missions reference it by stable `roadmapPath`, plans carry its slug in `mission:` frontmatter, and routing tables link it by name. Its currency lives in the checkbox state; a date-stamped name would rot the references without adding information. (Plans, by contrast, are one-shot records — they get dated names.)
 
-**Single-home execution.** One roadmap has one execution home and selector at a time. This avoids duplicate dispatch, not all shared-file conflicts. Pending human/AI edits follow the built-in-tool completion-update procedure in `roadmap-goal-execution.md`; worktree log naming follows `docs/guides/log-writing.md`.
+**Single-home execution.** One roadmap has one execution home and selector at a time. This avoids duplicate dispatch, not all shared-file conflicts. Pending human/AI edits follow the built-in-tool completion-update procedure in `roadmap-goal-execution.md`; worktree log naming follows `docs/age-guides/log-writing.md`.
 
 ## Roadmap Structure
 
@@ -91,8 +91,8 @@ audit-rounds: 0
 - accepted #audit-2026-08-25-063133-example-roadmap-1-1a2b3c4d findings=none: conclusion (written by that auditor)
 ```
 
-- The accepted line MUST carry `findings=none|items` (distinct from plan-closure accepted lines, which carry no `findings=` lexeme). `findings=items` findings land as unchecked roadmap work items **in the same edit that records the receipt** — recording findings without landing carriers is a format violation (closure gate: findings without a carrier = 0, see `docs/guides/audit-execution.md` Finding Format And Disposition). Closing them = ticking the checkbox, only after the carrier plan's own closure audit passes.
-- Same dispatch/conclusion pairing and append-only rules as plan records (see `docs/guides/plan-authoring-and-execution.md`).
+- The accepted line MUST carry `findings=none|items` (distinct from plan-closure accepted lines, which carry no `findings=` lexeme). `findings=items` findings land as unchecked roadmap work items **in the same edit that records the receipt** — recording findings without landing carriers is a format violation (closure gate: findings without a carrier = 0, see `docs/age-guides/audit-execution.md` Finding Format And Disposition). Closing them = ticking the checkbox, only after the carrier plan's own closure audit passes.
+- Same dispatch/conclusion pairing and append-only rules as plan records (see `docs/age-guides/plan-authoring-and-execution.md`).
 - **This section is the only sanctioned in-roadmap history surface, and it carries mission-level audit receipts only.** Batch narratives, progress notes, dated status entries and "what happened" prose belong in `docs/logs/` and plans — this section never becomes a second changelog (see Anti-Patterns).
 
 ## Completion By Checkbox Search
@@ -133,7 +133,7 @@ Zero unchecked boxes = the roadmap is complete (then run the completion summary,
 
 When the last work item of a roadmap is ticked, close the roadmap with a completion summary pass over the whole delivery instead of just walking away:
 
-1. **Summarize what needs recording.** Walk the delivered work items and decide whether they surfaced fixed non-obvious regressions, discovered-but-unfixed findings, or durable reusable lessons. Record fixed regressions per `docs/guides/bug-fix-writing.md` (under `docs/bugs/`), register unfixed findings in the project's defect ledger, and record lessons under `docs/lessons/`.
+1. **Summarize what needs recording.** Walk the delivered work items and decide whether they surfaced fixed non-obvious regressions, discovered-but-unfixed findings, or durable reusable lessons. Record fixed regressions per `docs/age-guides/bug-fix-writing.md` (under `docs/bugs/`), register unfixed findings in the project's defect ledger, and record lessons under `docs/lessons/`.
 2. **Record the items that meet the bar, without duplicating existing records.** Search existing `docs/bugs/` and `docs/lessons/` entries first and write only genuinely new ones; a recurrence of an already-recorded pattern is promoted via the skill/checklist route instead of a second note.
 3. **State the outcome.** Record the summary conclusion — including "nothing new to record" when that is the honest result — in the dev-log entry for the roadmap closure.
 

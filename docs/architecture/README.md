@@ -13,6 +13,7 @@
 | Current implementation baseline (stack, runtime, deployment) | [`system-baseline.md`](system-baseline.md) |
 | HTTP/REST response conventions (when the project exposes APIs) | [`api-response-conventions.md`](api-response-conventions.md) — currently a starter skeleton, not actively used by the file-based monitor |
 | External integration and transaction safety patterns | [`integration-and-transaction-patterns.md`](integration-and-transaction-patterns.md) — currently a starter skeleton, not actively used |
+| Day-to-day coding conventions (shared template baseline) | [`coding-conventions.md`](coding-conventions.md) |
 
 ## When This Directory Changes
 

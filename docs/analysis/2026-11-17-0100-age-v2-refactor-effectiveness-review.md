@@ -44,7 +44,7 @@
 
 ### F2 — P1：先统一计划完成语义，再扩大推广
 
-- 证据：`docs/guides/plan-authoring-and-execution.md:49-65,131-154` 要求派生完成、禁止写 completed，并指定状态工具；`docs/guides/audit-execution.md:67,86` 仍使用 `Plan Status: completed` 和 draft/active/completed 旧语义；`docs/skills/common/age-practice-gap-audit-prompt.md:39` 仍提示从 project-context 找 active plan，而 context 明确不持有该信息。
+- 证据：`docs/age-guides/plan-authoring-and-execution.md:49-65,131-154` 要求派生完成、禁止写 completed，并指定状态工具；`docs/age-guides/audit-execution.md:67,86` 仍使用 `Plan Status: completed` 和 draft/active/completed 旧语义；`docs/skills/common/age-practice-gap-audit-prompt.md:39` 仍提示从 project-context 找 active plan，而 context 明确不持有该信息。
 - 风险：新 agent 按不同入口得到相反的写法或任务定位方式，独立审计反而可能把正确计划改错。这是当前规范之间的冲突，不是应被保留的历史记录。
 - 最小修复：计划指南独占生命周期规则，其他入口只引用；给共享方法文档增加针对旧状态写法和旧路由的定向回归。不要批量改写历史计划和审计记录。
 - 独立实测还确认指南 `:51,134` 指定的 `gate-check.mjs <plan> --strict` 因 CLI 不支持该参数而 exit 1；去掉该参数，同一 fixture 结构检查 exit 0。必须给规范中的可运行示例加 smoke test。
@@ -86,13 +86,13 @@
 
 ### F8 — P2：轻量化还需落到执行策略，而不只是 AGENTS 行数
 
-- 证据：当前 `docs/guides/` 16 个 Markdown、约 1601 行，common 技能 15 个、约 885 行；它们不必全读，但必须有按任务选择的明确边界。`template/AGENTS.md:55` 和计划指南把独立子 agent 执行作为所有已建计划的通则。
+- 证据：当前 `docs/age-guides/` 16 个 Markdown、约 1601 行，common 技能 15 个、约 885 行；它们不必全读，但必须有按任务选择的明确边界。`template/AGENTS.md:55` 和计划指南把独立子 agent 执行作为所有已建计划的通则。
 - 我的判断：独立草审和闭包审计应保留；“必须由另一个执行 agent 实施”不必与独立审计绑定为所有运行器的共同必要条件。子 agent 数量不是独立证据数量，缺少工具能力也不应迫使低风险工作伪造流程回执。
 - 最小优化：保持一套 owner/验证/审计语义，提供交互式执行与受控自治执行两种策略；引擎专用 token、nonce、runId 放到格式附录。任何放宽现有自治约束都需人类裁决，不能由本报告直接生效。
 
 ### F9 — P3：工具自身也要遵守模板卫生规则
 
-- `docs/guides/doc-organization.md:157-160` 指定 `_tmp/`，但 `tools/check-docs-garbled.mjs:11,284,321-332` 仍写 `tmp/docs-garbled-check/`，本轮运行实际产生了该路径。
+- `docs/age-guides/doc-organization.md:157-160` 指定 `_tmp/`，但 `tools/check-docs-garbled.mjs:11,284,321-332` 仍写 `tmp/docs-garbled-check/`，本轮运行实际产生了该路径。
 - 该命令 exit 0，同时报告 2 个 likely-garbled 候选；源码只在执行异常时置非零，属于诊断器而非“发现即红”的门。候选未逐条确认为乱码，不能把两者混淆。
 - 最小修复：统一产物目录，明确 diagnostic 与 blocking 两种模式；不要简单把所有启发式候选改成阻断。
 

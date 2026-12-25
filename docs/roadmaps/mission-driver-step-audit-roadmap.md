@@ -16,7 +16,7 @@ It contains no implementation detail. The design doc owns the how; this file own
 ## Work Item Status
 
 > **This is the only dynamic status block. Update status here only.**
-> Status lives on **work items**, never on milestones. AI takes the first `todo` work item in order, implements it automatically (humans do not review individual implementation), and writes it back to `done` on closure audit. See `docs/guides/roadmap-authoring.md`.
+> Status lives on **work items**, never on milestones. AI takes the first `todo` work item in order, implements it automatically (humans do not review individual implementation), and writes it back to `done` on closure audit. See `docs/age-guides/roadmap-authoring.md`.
 
 ### M1 — Audit 计数权威化
 

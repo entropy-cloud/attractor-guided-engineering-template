@@ -78,7 +78,7 @@ AGE 从一个问题开始：
 - `AGENTS.md` - AI agent 操作契约：文档地图、任务路由、硬规则
 - `docs/index.md` - 文档路由器
 - `docs/context/` - 强制 AI 上下文（project-context、自主策略、codebase-map）
-- `docs/guides/` - 全部 how-to 指南集中地（目录组织、roadmap/计划编写、审计、日志、需求、bug 笔记、审计预防清单……）
+- `docs/age-guides/` - AGE 工作流与记录格式指南集中地（目录组织、roadmap/计划编写、审计、日志、需求、bug 笔记、检查清单……）；项目技术规范归 `docs/architecture/`
 - `docs/roadmaps/` + `docs/plans/<roadmap-slug>/` - 路线图与按路线图隔离的计划目录
 - `docs/requirements/` `docs/design/` `docs/architecture/` - owner docs（建什么 / 行为基线 / 结构基线）
 - `docs/audits/` `docs/analysis/` `docs/lessons/` `docs/bugs/` `docs/logs/` - 时效性记录
@@ -87,11 +87,11 @@ AGE 从一个问题开始：
 - `tools/` - 独立的文档卫生检查器（时效性、引用、乱码）
 - `.githooks/pre-commit` - fail-open 的文档卫生门
 
-按需目录（`docs/discussions/`、`docs/input/`、`docs/testing/`、`docs/references/`、`docs/retrospectives/`、`docs/examples/`、`docs/archive/`）有意**不**预创建——创建时机见 `docs/guides/doc-organization.md`。
+按需目录（`docs/discussions/`、`docs/input/`、`docs/testing/`、`docs/references/`、`docs/retrospectives/`、`docs/examples/`、`docs/archive/`）有意**不**预创建——创建时机见 `docs/age-guides/doc-organization.md`。
 
 ## 默认工作流
 
-任务向入口：[roadmap/goal 使用指南](docs/guides/roadmap-goal-execution.md)。推荐需求 → roadmap → 独立执行与验收 → 每计划一次本地提交 → 下一项；支持调研、审计和运行中调整待办。用**一个**宿主 goal 目标驱动整条循环，例如 `/goal Work through the roadmap at docs/roadmaps/<slug>.md until completely done`（opencode / zcode / codex 的 `/goal`，或让交互式 agent 跑同一循环）；goal 循环持续从更新后的工作列表选下一项，直到队列为空。AGE 不安装自己的 goal CLI。注意指南的 Backend Boundary：引擎式后端只有在另行安排独立角色与交付时才等价。用户明确要求快速/并行执行时，再启用[并行路线图执行指南](docs/guides/parallel-roadmap-execution.md)。
+任务向入口：[roadmap/goal 使用指南](docs/age-guides/roadmap-goal-execution.md)。推荐需求 → roadmap → 独立执行与验收 → 每计划一次本地提交 → 下一项；支持调研、审计和运行中调整待办。用**一个**宿主 goal 目标驱动整条循环，例如 `/goal Work through the roadmap at docs/roadmaps/<slug>.md until completely done`（opencode / zcode / codex 的 `/goal`，或让交互式 agent 跑同一循环）；goal 循环持续从更新后的工作列表选下一项，直到队列为空。AGE 不安装自己的 goal CLI。注意指南的 Backend Boundary：引擎式后端只有在另行安排独立角色与交付时才等价。用户明确要求快速/并行执行时，再启用[并行路线图执行指南](docs/age-guides/parallel-roadmap-execution.md)。
 
 1. 在 `docs/input/` 中收集原材料
 2. 如有需要，在 `docs/discussions/` 中澄清歧义

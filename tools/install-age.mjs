@@ -391,7 +391,7 @@ export async function installAge(opts) {
   console.log(`Copied ${copied} files; preserved ${conflicts.length} existing customizations.`);
   console.log('Fill docs/context/project-context.md verification commands before executing work.');
   console.log(
-    'Read docs/guides/doc-organization.md; enable hooks with git config core.hooksPath .githooks.',
+    'Read docs/age-guides/doc-organization.md; enable hooks with git config core.hooksPath .githooks.',
   );
   console.log(
     'Read-only drift: node tools/age-drift.mjs (exit 0 unchanged, 1 drift, 2 invalid/unknown origin).',

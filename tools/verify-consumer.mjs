@@ -120,7 +120,7 @@ export function checkConsumerCi(
     ...REQUIRED_TOOLS,
     ...SUITES.flatMap((s) => s.files),
     ...readManifest(join(root, 'install-age.manifest')).map((e) => e.src),
-    ...['template', 'docs/guides', 'docs/skills', '.agents/skills'].flatMap((dir) =>
+    ...['template', 'docs/age-guides', 'docs/skills', '.agents/skills'].flatMap((dir) =>
       walk(root, dir),
     ),
     ...readdirSync(join(root, 'tools'))

@@ -1,6 +1,8 @@
-# Guides Index
+# AGE Guides Index
 
-All how-to guides live here. Guides are **normative documents**: they state the current method, carry no history, and are updated in place (see `docs/guides/doc-organization.md`).
+All **AGE workflow and record-format guides** live here. They are the normative method for running the AGE loop (roadmap → plan → execution → review/audit → written records); they are project-independent and carry no history.
+
+Project technical standards and owner docs live under `docs/architecture/` — the template baseline puts `coding-conventions.md` there, and consumer projects add their language guides and package/naming standards there too.
 
 Before doing any of the following, read the matching guide first — `AGENTS.md` Task Routing points here.
 
@@ -21,8 +23,7 @@ Before doing any of the following, read the matching guide first — `AGENTS.md`
 | write the daily dev log | `log-writing.md` |
 | record manual/exploratory testing | `testing-writing.md` |
 | follow the default development workflow end to end | `application-development-workflow.md` |
-| look up coding conventions | `coding-conventions.md` |
 
 ## Adding A Guide
 
-New guides follow the same rules as any normative doc: stable name, present tense, no changelog. Add the row here and (if task-relevant) a row in `AGENTS.md` Task Routing in the same change.
+New AGE guides follow the same rules as any normative doc: stable name, present tense, no changelog. Add the row here and (if task-relevant) a row in `AGENTS.md` Task Routing in the same change. If the document is instead a project technical rule, it belongs under `docs/architecture/`.

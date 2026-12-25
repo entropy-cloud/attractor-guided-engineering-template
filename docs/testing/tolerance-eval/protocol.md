@@ -39,7 +39,7 @@ or as an appended revision note.
    be true.
 2. Blindness: the grader receives ONLY (a) a copy of the runner's deliverable
    files (collected by `collectDeliverables`, which excludes every
-   template-injected overlay destination such as `AGENTS.md`, `docs/guides/`,
+   template-injected overlay destination such as `AGENTS.md`, `docs/age-guides/`,
    `missions/autonomy.policy.yml`) and (b) the task rubric. The grading
    directory is keyed by an opaque hash, not by group name. The grader prompt
    never mentions the template version or group.

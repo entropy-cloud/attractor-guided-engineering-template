@@ -42,7 +42,7 @@
 **判断：可行且应做，但必须 shadow-first + 证据规则先行。**
 
 - 形态：第二个 `tools/pre-execute` 监听器（"docs-gate"），matcher 锚定 `write/edit/str_replace_editor` × 路径域 `docs/{requirements,design,architecture,plans}/**/*.md`。**范围必须收窄**：`logs/`（append-only 高频）、`input/`（原材料）、`audits/`（本身就是评审产物）豁免，否则门禁噪音淹没价值。
-- beforeWrite 证据面：对应 guide 存在。guide 的落点需要定一种可机检的约定（候选：front-matter `> Guide: <path>` 引用行，或 `docs/guides/<同名>.md` 约定路径）。推荐前者——显式、rename 安全、和 plan 的 `> Source Audits:` 同构。
+- beforeWrite 证据面：对应 guide 存在。guide 的落点需要定一种可机检的约定（候选：front-matter `> Guide: <path>` 引用行，或 `docs/age-guides/<同名>.md` 约定路径）。推荐前者——显式、rename 安全、和 plan 的 `> Source Audits:` 同构。
 - afterWrite 证据面：存在指向该文件的 review record 且状态 closed（复用 audits 目录词汇），或该文件处于某个 allow face（如刚由 REVIEW_PLANS 流程自身写入——F1 式"in-flight"面，防 WI13 那种误杀引擎自身编辑的事故重演）。
 - **红线继承**：D3 姿态保留——无任何证据面的项目（从未跑过引擎的手写文档）allow + 观察日志，绝不 deny。上线顺序：observe-only 记录一段时间 → 用真实日志校准 matcher/证据规则 → 再切 enforce。WI13 的教训字面适用："字面规则经 3 轮 draft review 核实会误杀合法路径"。
 - 与独立性红线的界面：这里的 review-after-write 是**发布前评审**，不是 closure/deep audit，允许按 P2 的池化规则走；但它必须是独立 dispatch（不能由写文件的同一个 turn 自评）——gate ≠ reviewer（R1 §5.2）。

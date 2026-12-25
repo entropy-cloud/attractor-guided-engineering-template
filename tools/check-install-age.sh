@@ -94,7 +94,7 @@ if [ -f "$TARGET/AGENTS.md" ] && grep -q "$PROJECT_NAME" "$TARGET/AGENTS.md"; th
 assert "AGENTS.md contains project name" "$COND"
 
 # Gate 3: shared methodology copied from root
-[ -f "$TARGET/docs/guides/plan-authoring-and-execution.md" ] && COND=1 || COND=0
+[ -f "$TARGET/docs/age-guides/plan-authoring-and-execution.md" ] && COND=1 || COND=0
 assert "shared methodology copied (plan guide)" "$COND"
 
 # Gate 4: fill-in file copied from template/
@@ -135,7 +135,7 @@ assert "docs/skills/common shelf copied" "$COND"
 [ ! -f "$TARGET/docs/skills/frontend/README.md" ] && COND=1 || COND=0
 assert "frontend shelf NOT copied without --profile" "$COND"
 
-[ -f "$TARGET/docs/guides/doc-organization.md" ] && COND=1 || COND=0
+[ -f "$TARGET/docs/age-guides/doc-organization.md" ] && COND=1 || COND=0
 assert "doc-organization guide copied" "$COND"
 
 [ -f "$TARGET/tools/plan-status.mjs" ] && COND=1 || COND=0

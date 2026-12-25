@@ -594,5 +594,5 @@ flowchart LR
 | mission.json 字段语义                             | `design/mission-design.md`                                                        |
 | 卡住时怎么诊断（进程、日志、socket）              | `TROUBLESHOOTING.md`                                                              |
 | group step / 表达式引擎细节                       | `design/flow-engine-design.md`、`design/group-step-design.md`                     |
-| roadmap/plan 格式契约                             | `docs/guides/roadmap-authoring.md`、`docs/guides/plan-authoring-and-execution.md` |
+| roadmap/plan 格式契约                             | `docs/age-guides/roadmap-authoring.md`、`docs/age-guides/plan-authoring-and-execution.md` |
 | 如何用 skill 创建 roadmap 与 mission              | `.agents/skills/mission-driver/SKILL.md`                                          |

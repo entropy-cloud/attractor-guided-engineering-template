@@ -17,10 +17,10 @@
 # v2 default excludes (by design, not omission):
 #   mission-driver engine and its missions/bootstrap files (retired from the
 #     consumer distribution — the standalone tools/ helper chain is the only
-#     execution machinery; see docs/guides/roadmap-goal-execution.md)
+#     execution machinery; see docs/age-guides/roadmap-goal-execution.md)
 #   docs/discussions|input|testing|references|retrospectives|examples|archive
 #     (on-demand directories — created by the consumer when first needed,
-#      see docs/guides/doc-organization.md)
+#      see docs/age-guides/doc-organization.md)
 #   docs/articles/ (methodology articles, template-repo only)
 #   engine's own roadmaps/plans/audits/logs/requirements/retrospectives
 # When adding new scaffold files to the template, add them HERE too.
@@ -44,25 +44,25 @@ template/docs/context/ai-autonomy-policy.md
 template/docs/context/codebase-map.md
 docs/context/README.md
 
-# --- docs/guides (ALL how-to guides, shared methodology) ---
-docs/guides/README.md
-docs/guides/doc-organization.md
-docs/guides/application-development-workflow.md
-docs/guides/requirements-synthesis.md
-docs/guides/input-processing.md
-docs/guides/discussion-writing.md
-docs/guides/roadmap-authoring.md
-docs/guides/roadmap-goal-execution.md
-docs/guides/parallel-roadmap-execution.md
-docs/guides/plan-authoring-and-execution.md
-docs/guides/audit-execution.md
-docs/guides/change-handoff-checklist.md
-docs/guides/bug-fix-writing.md
-docs/guides/lesson-writing.md
-docs/guides/log-writing.md
-docs/guides/testing-writing.md
-docs/guides/coding-conventions.md
-docs/guides/doc-maintenance-checklist.md
+# --- docs/age-guides (AGE workflow and record-format guides, shared methodology) ---
+docs/age-guides/README.md
+docs/age-guides/doc-organization.md
+docs/age-guides/application-development-workflow.md
+docs/age-guides/requirements-synthesis.md
+docs/age-guides/input-processing.md
+docs/age-guides/discussion-writing.md
+docs/age-guides/roadmap-authoring.md
+docs/age-guides/roadmap-goal-execution.md
+docs/age-guides/parallel-roadmap-execution.md
+docs/age-guides/plan-authoring-and-execution.md
+docs/age-guides/audit-execution.md
+docs/age-guides/change-handoff-checklist.md
+docs/age-guides/bug-fix-writing.md
+docs/age-guides/lesson-writing.md
+docs/age-guides/log-writing.md
+docs/age-guides/testing-writing.md
+docs/architecture/coding-conventions.md
+docs/age-guides/doc-maintenance-checklist.md
 
 # --- docs/roadmaps (fill-in skeletons) ---
 template/docs/roadmaps/README.md

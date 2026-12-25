@@ -182,4 +182,4 @@ pre-commit hook（age-autonomy M2-WI23）：对暂存区 `docs/plans/**/*.md`（
 | 引擎设计      | `$MISSION_DRIVER_HOME/design/mission-design.md`             |
 | 流程设计      | `$MISSION_DRIVER_HOME/design/mission-driver-flow-design.md` |
 | 执行原则      | `$MISSION_DRIVER_HOME/EXECUTION-PRINCIPLE.md`               |
-| plan 编写指南 | `docs/guides/plan-authoring-and-execution.md`               |
+| plan 编写指南 | `docs/age-guides/plan-authoring-and-execution.md`               |

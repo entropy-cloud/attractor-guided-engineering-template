@@ -8,7 +8,7 @@ verify: [test]
 # 2026-12-19-0000 AGE 模板容错改进第一批：评测驱动落地（A/B 子 agent 实证）
 
 > Source: `docs/analysis/2026-12-19-0000-age-template-vs-consumers-improvement-analysis.md`（改进清单 A/B/C 三级）；本计划只做**第一批**，且每一项入选改进必须通过独立子 agent 实验证明"降低 token 消耗或降低错误概率"。
-> Related: `docs/guides/plan-authoring-and-execution.md`（格式权威）；`install-age.manifest`（分发面）。
+> Related: `docs/age-guides/plan-authoring-and-execution.md`（格式权威）；`install-age.manifest`（分发面）。
 
 ## Current Baseline
 
@@ -33,7 +33,7 @@ verify: [test]
 ## Task Route
 
 - Type: `app-layer design change`（模板行为面改动 + 新增测量工具）
-- Owner Docs: `template/AGENTS.md`、`docs/guides/plan-authoring-and-execution.md`、`docs/architecture/template-vs-realproject-boundary.md`、`docs/analysis/2026-12-19-0000-age-template-vs-consumers-improvement-analysis.md`
+- Owner Docs: `template/AGENTS.md`、`docs/age-guides/plan-authoring-and-execution.md`、`docs/architecture/template-vs-realproject-boundary.md`、`docs/analysis/2026-12-19-0000-age-template-vs-consumers-improvement-analysis.md`
 - Skill Selection Basis: 实验设计与裁决需要防主观偏差，评测协议本身是本计划的产出（无既有 skill 覆盖），`Skill: none`
 
 ## Infrastructure And Config Prereqs

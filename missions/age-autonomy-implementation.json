@@ -5,7 +5,7 @@
   "flowName": "mission-driver",
   "roadmapPath": "docs/roadmaps/age-autonomy-implementation-roadmap.md",
   "plansDir": "docs/plans/age-autonomy",
-  "planGuide": "docs/guides/plan-authoring-and-execution.md",
+  "planGuide": "docs/age-guides/plan-authoring-and-execution.md",
   "auditsDir": "docs/audits/age-autonomy",
   "contextDir": "docs/context",
   "autonomyPolicy": "missions/autonomy.policy.yml",

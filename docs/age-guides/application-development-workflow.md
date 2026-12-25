@@ -51,8 +51,8 @@ Before non-trivial work, read:
 - `docs/context/project-context.md`
 - `docs/context/ai-autonomy-policy.md`
 - `docs/context/codebase-map.md`
-- `docs/guides/doc-organization.md` (source-of-truth precedence)
-- `docs/guides/doc-organization.md` (conventions)
+- `docs/age-guides/doc-organization.md` (source-of-truth precedence)
+- `docs/age-guides/doc-organization.md` (conventions)
 
 If these files are empty or stale, update factual context before relying on the rest of the workflow. AI may make rules stricter, but must not loosen autonomy, remove blockers, mark stale docs fresh, or downgrade protected areas without human confirmation or human-approved owner-doc evidence.
 

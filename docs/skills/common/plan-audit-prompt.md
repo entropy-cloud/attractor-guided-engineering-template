@@ -13,8 +13,8 @@ be clean before substantive review (the script owns format checks; your review
 focuses on substance, not format re-derivation). A dirty check is a blocker.
 
 Then read, in order: `AGENTS.md`, `docs/index.md`,
-`docs/guides/application-development-workflow.md`, the plan-format authority
-`docs/guides/plan-authoring-and-execution.md`, the roadmap work item this plan
+`docs/age-guides/application-development-workflow.md`, the plan-format authority
+`docs/age-guides/plan-authoring-and-execution.md`, the roadmap work item this plan
 delivers (in `docs/roadmaps/`), the owner docs the plan claims, and the active
 plan under `docs/plans/<roadmap-slug>/`. Verify the claimed owner docs actually
 exist and actually own what the plan cites.
@@ -45,7 +45,7 @@ Output format (strict):
 - first line: `VERDICT: pass` or `VERDICT: issues`
 - for each issue: numbered, classified `blocking` or `non-blocking`, quoting the exact plan location it concerns
 - findings first, ordered by severity.
-- Severity uses the project scale (see `docs/guides/audit-execution.md` Finding Format And Disposition): `P0` blocker / `P1` major / `P2` minor / `P3` nit — keep the domain calibration above, mapped onto this scale. Every finding also carries why-new (dedup against existing findings, WIs, and bug notes) and a suggested carrier (roadmap WI / fixing plan / ledger row).
+- Severity uses the project scale (see `docs/age-guides/audit-execution.md` Finding Format And Disposition): `P0` blocker / `P1` major / `P2` minor / `P3` nit — keep the domain calibration above, mapped onto this scale. Every finding also carries why-new (dedup against existing findings, WIs, and bug notes) and a suggested carrier (roadmap WI / fixing plan / ledger row).
 Do not praise the plan unless it changes the risk assessment.
 Review is read-only: do not modify the plan; the coordinator (or you, only where
 the workflow assigns it) records the outcome.

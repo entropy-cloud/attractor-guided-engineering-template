@@ -2447,7 +2447,7 @@ test("p8-corpus: the 10-plan frontmatter corpus + 00-guide pass the REAL 18-gate
     projectRoot: REPO_ROOT,
     plansRoots: [join(REPO_ROOT, "docs", "plans"), plansDir],
   };
-  const guideRel = "../../../docs/guides/plan-authoring-and-execution.md";
+  const guideRel = "../../../docs/age-guides/plan-authoring-and-execution.md";
   for (const name of [...FRONTMATTER_CORPUS]) {
     const file = resolve(plansDir, name);
     const text = readFileSync(file, "utf8");
@@ -2463,7 +2463,7 @@ test("p8-corpus: the 10-plan frontmatter corpus + 00-guide pass the REAL 18-gate
   }
   // 00-guide has no plan frontmatter — work-item face not applicable
   const guideOut = evaluateGates(
-    { type: "write", path: resolve(plansDir, "../../../docs/guides/plan-authoring-and-execution.md"), proposedContent: readFileSync(resolve(plansDir, "../../../docs/guides/plan-authoring-and-execution.md"), "utf8") },
+    { type: "write", path: resolve(plansDir, "../../../docs/age-guides/plan-authoring-and-execution.md"), proposedContent: readFileSync(resolve(plansDir, "../../../docs/age-guides/plan-authoring-and-execution.md"), "utf8") },
     { policy: real.policy, ctx },
   );
   assert.equal(guideOut.decision, "allow");

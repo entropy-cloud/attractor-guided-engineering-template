@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const root = process.argv[2] || process.cwd();
 const docDirs = [
   'docs/context',
-  'docs/guides',
+  'docs/age-guides',
   'docs/design',
   'docs/architecture',
   'docs/requirements',
