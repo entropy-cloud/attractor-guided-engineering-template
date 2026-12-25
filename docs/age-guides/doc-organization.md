@@ -20,6 +20,8 @@ Keep the two normative kinds apart so placement stays predictable:
 
 - **`docs/age-guides/`** — the AGE method itself: workflow, planning/audit procedure, and record formats (roadmap, plan, log, lesson, bug, discussion). Project-independent.
 - **`docs/architecture/`** — this project's technical structure and cross-cutting rules: system baseline, module boundaries, coding conventions, language/toolchain rules, package naming/publishing standards.
+- **`docs/manuals/`** — project-authored operational material: runbooks, walkthroughs, field guides, domain tutorials (the HOW-TO for working on THIS project).
+- **`docs/references/`** — material collected from outside (transcriptions, corpus/vendor research, external stack guides) — provenance is external; may lag its upstream.
 - **`docs/design/`** — app-layer product behavior only.
 - **`docs/context/`** — the smallest mandatory read-first orientation; never long how-to guides.
 
@@ -106,7 +108,8 @@ On-demand (do NOT create until first real content exists — empty shells are th
 | `docs/discussions/` | a requirement ambiguity needs a durable clarification record | `YYYY-MM-DD-HHmm-topic.md` |
 | `docs/input/` | raw external material (PM notes, cards, prototypes) must be kept | keep original name, add date prefix if ambiguous |
 | `docs/testing/` | manual/exploratory testing needs durable records | `YYYY/MM-DD.md` |
-| `docs/references/` | stable lookup material that is not a rule (external doc transcriptions, stack guides) | stable name |
+| `docs/references/` | reference material **collected from outside this project** (doc transcriptions, corpus/vendor research, external stack guides) | stable name |
+| `docs/manuals/` | operational manuals **authored by this project** (runbooks, deployment/agent walkthroughs, field guides, domain tutorials, query-routing manuals) | stable name |
 | `docs/retrospectives/` | a landed result materially missed expectation and the pipeline needs diagnosis | `YYYY-MM-DD-HHmm-topic.md` |
 | `docs/examples/` | copyable skeletons prove their value | `.example.md` suffix |
 | `docs/archive/` | a human decides a doc is inactive | keeps original relative path |

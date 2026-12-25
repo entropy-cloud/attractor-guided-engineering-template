@@ -74,6 +74,8 @@ Default skeleton:
 - `docs/requirements/` - synthesized implementation-ready requirements
 - `docs/design/` - stable app-layer owner docs
 - `docs/architecture/` - stable technical owner docs + cross-cutting technical standards (coding / language / package naming)
+- `docs/manuals/` - project-authored operational manuals/runbooks/tutorials (created on demand)
+- `docs/references/` - reference material collected from outside (created on demand)
 - `docs/audits/` - stored audit records
 - `docs/analysis/` - investigations and tradeoffs
 - `docs/lessons/` - durable engineering lessons

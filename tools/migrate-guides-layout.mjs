@@ -108,39 +108,46 @@ function matchesList(inner, names) {
 
 /**
  * Compute the migration without touching disk.
- * Classification per docs/guides/<inner> (first match wins):
+ * Default mode (src = docs/guides) classifies (first match wins):
  *   - inner matches --to-architecture   -> docs/architecture/<inner>
  *   - inner matches --to-references     -> docs/references/<inner>
  *   - inner in AGE_GUIDE_FILES          -> docs/age-guides/<inner>
- *   - anything else                     -> STAYS in docs/guides/ (project-specific guide)
+ *   - anything else                     -> STAYS (project-specific guide)
+ * Split mode (--src <dir> != docs/guides) has NO AGE classification: files are
+ * placed only by the explicit csv lists (everything unmatched stays). The source
+ * directory itself is kept unless it empties out.
  * README.md is demoted to "stays" when any other file stays (it indexes what remains).
  * List entries may name files or directories (subtree moves with the directory).
- * @param {{root: string, toArchitecture?: string[], toReferences?: string[]}} opts
+ * @param {{root: string, toArchitecture?: string[], toReferences?: string[], toManuals?: string[], src?: string}} opts
  */
 export function planMigration(opts) {
   const root = path.resolve(opts.root || process.cwd());
-  const toArch = (opts.toArchitecture || DEFAULT_TO_ARCHITECTURE).map((s) => toPosix(s).replace(/^\.?\//, ''));
+  const src = toPosix(opts.src || 'docs/guides').replace(/^\.?\//, '');
+  const toArch = (opts.toArchitecture || (src === 'docs/guides' ? DEFAULT_TO_ARCHITECTURE : [])).map((s) => toPosix(s).replace(/^\.?\//, ''));
   const toRefs = (opts.toReferences || []).map((s) => toPosix(s).replace(/^\.?\//, ''));
-  const ageSet = new Set(AGE_GUIDE_FILES);
-  const guidesAbs = path.join(root, 'docs', 'guides');
+  const toMan = (opts.toManuals || []).map((s) => toPosix(s).replace(/^\.?\//, ''));
+  const ageMode = src === 'docs/guides';
+  const ageSet = new Set(ageMode ? AGE_GUIDE_FILES : []);
+  const guidesAbs = path.join(root, src);
   if (!isDir(guidesAbs)) {
-    throw new Error(`docs/guides not found under ${root}`);
+    throw new Error(`${src} not found under ${root}`);
   }
-  const guideFiles = walkFiles(root, 'docs/guides');
+  const guideFiles = walkFiles(root, src).map((f) => toPosix(f));
   if (guideFiles.length === 0) {
-    throw new Error(`docs/guides has no files under ${root}`);
+    throw new Error(`${src} has no files under ${root}`);
   }
 
   const moves = new Map(); // old repo-relative -> new repo-relative
-  const staying = [];      // old repo-relative kept in docs/guides/
-  const classified = { age: [], architecture: [], references: [], staying: [] };
+  const staying = [];      // old repo-relative kept in place
+  const classified = { age: [], architecture: [], references: [], manuals: [], staying: [] };
   const conflicts = [];
   for (const oldRel of guideFiles) {
-    const inner = oldRel.slice('docs/guides/'.length);
+    const inner = oldRel.slice(src.length + 1);
     let newRel = null;
     let bucket = null;
     if (matchesList(inner, toArch)) { newRel = `docs/architecture/${inner}`; bucket = 'architecture'; }
     else if (matchesList(inner, toRefs)) { newRel = `docs/references/${inner}`; bucket = 'references'; }
+    else if (matchesList(inner, toMan)) { newRel = `docs/manuals/${inner}`; bucket = 'manuals'; }
     else if (ageSet.has(inner)) { newRel = `docs/age-guides/${inner}`; bucket = 'age'; }
     if (newRel) {
       moves.set(oldRel, newRel);
@@ -151,13 +158,13 @@ export function planMigration(opts) {
       classified.staying.push({ oldRel });
     }
   }
-  // README.md indexes whatever remains: if project-specific guides stay, keep README with them.
-  if (staying.length > 0 && moves.has('docs/guides/README.md')) {
-    const newRel = moves.get('docs/guides/README.md');
-    moves.delete('docs/guides/README.md');
-    staying.push('docs/guides/README.md');
-    classified.age = classified.age.filter((m) => m.oldRel !== 'docs/guides/README.md');
-    classified.staying.push({ oldRel: 'docs/guides/README.md', demotedFrom: newRel });
+  // README indexes whatever remains: if non-README files stay, keep README with them.
+  const readmeOld = `${src}/README.md`;
+  if (staying.length > 0 && moves.has(readmeOld)) {
+    moves.delete(readmeOld);
+    staying.push(readmeOld);
+    classified.age = classified.age.filter((m) => m.oldRel !== readmeOld);
+    classified.staying.push({ oldRel: readmeOld });
   }
   if (conflicts.length > 0) {
     throw new Error(`destination conflicts:\n  - ${conflicts.join('\n  - ')}`);
@@ -179,10 +186,10 @@ export function planMigration(opts) {
       try { decoded = decodeURI(tpath); } catch { /* keep raw */ }
       const oldAbs = posix.normalize(posix.join(posix.dirname(currentRel), decoded));
       let newAbs = moves.get(oldAbs) || null;
-      if (!newAbs && keepingDir && (oldAbs === 'docs/guides' || oldAbs.startsWith('docs/guides/'))) {
+      if (!newAbs && keepingDir && (oldAbs === src || oldAbs.startsWith(src + '/'))) {
         newAbs = oldAbs; // target stays; may still need a re-based relative path
       }
-      if (!newAbs && !keepingDir && oldAbs === 'docs/guides') newAbs = 'docs/age-guides';
+      if (!newAbs && !keepingDir && oldAbs === src) newAbs = 'docs/age-guides';
       if (!newAbs) return whole;
       let newRelPath = posix.relative(posix.dirname(currentNew), newAbs);
       if (!newRelPath) newRelPath = '.';
@@ -200,9 +207,10 @@ export function planMigration(opts) {
       content = content.split(oldRel).join(moves.get(oldRel));
     }
     if (!keepingDir) {
-      content = content.replace(/\bdocs\/guides\b/g, 'docs/age-guides');
+      const bare = new RegExp('\\b' + src.replace(/\//g, '\\/') + '\\b');
+      content = content.replace(bare, 'docs/age-guides');
     }
-    // when keepingDir: bare docs/guides refs and refs to staying files stay valid — leave untouched.
+    // when keepingDir: bare src-dir refs and refs to staying files stay valid — leave untouched.
     return content;
   };
 
@@ -287,7 +295,7 @@ export function findLegacyReferences(root) {
 }
 
 function parseArgs(argv) {
-  const args = { root: process.cwd(), apply: false, check: false, toArchitecture: [...DEFAULT_TO_ARCHITECTURE], toReferences: [] };
+  const args = { root: process.cwd(), apply: false, check: false, toArchitecture: [...DEFAULT_TO_ARCHITECTURE], toReferences: [], toManuals: [], src: 'docs/guides' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--apply') args.apply = true;
@@ -310,6 +318,18 @@ function parseArgs(argv) {
       args.toReferences = v.split(',').map((s) => s.trim()).filter(Boolean);
     } else if (a.startsWith('--to-references=')) {
       args.toReferences = a.slice('--to-references='.length).split(',').map((s) => s.trim()).filter(Boolean);
+    } else if (a === '--to-manuals') {
+      const v = argv[++i];
+      if (v === undefined) throw new Error('--to-manuals requires a comma-separated list (or "" for none)');
+      args.toManuals = v.split(',').map((s) => s.trim()).filter(Boolean);
+    } else if (a.startsWith('--to-manuals=')) {
+      args.toManuals = a.slice('--to-manuals='.length).split(',').map((s) => s.trim()).filter(Boolean);
+    } else if (a === '--src') {
+      const v = argv[++i];
+      if (!v) throw new Error('--src requires a directory (e.g. docs/references)');
+      args.src = toPosix(v).replace(/^\.?\//, '');
+    } else if (a.startsWith('--src=')) {
+      args.src = toPosix(a.slice('--src='.length)).replace(/^\.?\//, '');
     } else {
       throw new Error(`unknown argument: ${a}`);
     }
@@ -327,9 +347,14 @@ function usage() {
     '  --root <dir>            project root (default: current directory)',
     '  --to-architecture <csv> files from docs/guides that belong in docs/architecture',
     '                          (default: coding-conventions.md; pass "" to move none)',
-    '  --to-references <csv>   files/dirs from docs/guides that belong in docs/references',
-    '                          (project-specific runbooks/manuals/corpora); entries may be',
+    '  --to-references <csv>   files/dirs from the source dir that belong in docs/references',
+    '                          (external collected reference material); entries may be',
     '                          directory names (subtree moves with them)',
+    '  --to-manuals <csv>      files/dirs from the source dir that belong in docs/manuals',
+    '                          (project-authored runbooks/tutorials/walkthroughs)',
+    '  --src <dir>             source directory to dissolve (default docs/guides). With any',
+    '                          --src other than docs/guides the run is a SPLIT: no AGE',
+    '                          classification, unmatched files stay, dir kept unless empty',
     '',
     'Every other file under docs/guides moves to docs/age-guides/. Markdown links and',
     'repo-relative docs/guides paths are rewritten in text files (excluded: .git,',
@@ -356,7 +381,7 @@ function main() {
     return;
   }
   let plan;
-  try { plan = planMigration({ root, toArchitecture: args.toArchitecture, toReferences: args.toReferences }); }
+  try { plan = planMigration({ root, toArchitecture: args.toArchitecture, toReferences: args.toReferences, toManuals: args.toManuals, src: args.src }); }
   catch (err) { console.error(`error: ${err.message}`); process.exitCode = 1; return; }
 
   console.log(`${args.apply ? 'Migration' : 'Dry-run'} root=${root}`);
