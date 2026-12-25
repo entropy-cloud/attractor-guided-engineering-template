@@ -130,6 +130,20 @@ AGE 从一个问题开始：
 
 无 Node 环境的手动 fallback：按 `START-HERE-after-copy.md` 的 Day-0 清单操作（`install-age.sh` 会把它装到目标项目根目录）。
 
+
+### AGE 版本与升级
+
+本模板当前 AGE 版本为 **0.2**（仓库根 `AGE_VERSION` 内容为 `0.2.0`）。`install-age.sh` 会把该文件复制到消费方根目录，并在 `.age-origin.json` 中记录 `schema: 2` 与 `ageVersion`。运行 `node tools/age-drift.mjs [target]` 以只读方式查看来源与版本；它兼容旧版 `schema: 1`（无版本字段 = 0.2 之前）并显示记录的版本。
+
+把已有 AGE 检出迁移到本布局时，先 dry-run 再 apply：
+
+```bash
+node tools/migrate-docs-v2.mjs --root /path/to/project           # dry-run
+node tools/migrate-docs-v2.mjs --root /path/to/project --apply   # docs/manuals -> docs/handbook + AGE_VERSION
+```
+
+迁移会重写文本引用，把已有 origin 升级为 `schema: 2` + `ageVersion`，并拒绝未知 origin schema、目标冲突或更高/跨主版本 `AGE_VERSION`。更旧的 `docs/guides/` 布局需先运行 `migrate-guides-layout.mjs`。自定义内容不会被静默覆盖；apply 后请审阅 diff 并运行项目门禁。
+
 ## 许可证
 
 MIT

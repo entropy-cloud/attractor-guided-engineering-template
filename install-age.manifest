@@ -30,6 +30,7 @@
 .agents/skills/nop-grillme/SKILL.md > .pi/skills/nop-grillme/SKILL.md :: pi-only
 
 # --- root ---
+AGE_VERSION
 template/AGENTS.md
 template/START-HERE-after-copy.md > START-HERE-after-copy.md
 
@@ -46,6 +47,7 @@ docs/context/README.md
 
 # --- docs/age-guides (AGE workflow and record-format guides, shared methodology) ---
 docs/age-guides/README.md
+docs/age-guides/issue-writing.md
 docs/age-guides/doc-organization.md
 docs/age-guides/application-development-workflow.md
 docs/age-guides/requirements-synthesis.md

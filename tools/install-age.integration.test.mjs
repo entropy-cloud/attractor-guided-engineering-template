@@ -15,7 +15,7 @@ import {
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readManifest } from './install-age.mjs';
-import { hash, inspectDrift, listFiles, ORIGIN_FILE } from './age-drift.mjs';
+import { hash, inspectDrift, listFiles, readOrigin, ORIGIN_FILE } from './age-drift.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const scratch = join(root, '_tmp', 'install-age-integration');
@@ -106,6 +106,10 @@ for (const profile of ['none', 'frontend', 'java', 'all']) {
       false,
       'engine missions are not part of the consumer distribution',
     );
+    assert.equal(readFileSync(join(target, 'AGE_VERSION'), 'utf8').trim(), '0.2.0');
+    const origin = JSON.parse(readFileSync(join(target, ORIGIN_FILE), 'utf8'));
+    assert.equal(origin.schema, 2);
+    assert.equal(origin.ageVersion, '0.2.0');
     assert.deepEqual(inspectDrift(target).changes, []);
     const before = snapshot(target);
     ok(install(target, flags));
@@ -271,6 +275,25 @@ test('option changes and new source origins are not an automatic updater', (t) =
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Origin source conflict/);
   assert.deepEqual(snapshot(target), before);
+});
+
+test('legacy schema 1 origin stays readable and reports no version', (t) => {
+  const target = temp(t);
+  put(target, 'tracked.md', '# Tracked\n');
+  const legacy = {
+    schema: 1,
+    sourceHash: 'a'.repeat(64),
+    options: { withPi: false, profile: 'none' },
+    files: { 'tracked.md': hash(readFileSync(join(target, 'tracked.md'))) },
+  };
+  put(target, ORIGIN_FILE, JSON.stringify(legacy));
+  assert.equal(readOrigin(target).schema, 1);
+  const drift = inspectDrift(target);
+  assert.equal(drift.ageVersion, null);
+  assert.deepEqual(drift.changes, []);
+  const bad = { ...legacy, schema: 2 };
+  put(target, ORIGIN_FILE, JSON.stringify(bad));
+  assert.throws(() => readOrigin(target), /Invalid AGE origin/);
 });
 
 test('malformed/empty origin fails closed without writes', (t) => {

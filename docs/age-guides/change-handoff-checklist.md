@@ -44,7 +44,7 @@ Each item cites the historical failure class it prevents.
 
 ## Findings Disposition
 
-- [ ] Every P0–P2 finding names exactly one carrier (roadmap WI / defect-ledger row / fixing plan); closure gate: findings without a carrier = 0. The report stays frozen — no disposition annotations, no progress headers. (Prevents: dead-account audit reports, see `docs/age-guides/audit-execution.md`.)
+- [ ] Every P0–P2 finding names exactly one carrier (roadmap WI / fixing plan / `docs/issues/` record); closure gate: findings without a carrier = 0. The report stays frozen — no disposition annotations, no progress headers. (Prevents: dead-account audit reports, see `docs/age-guides/audit-execution.md` and `docs/age-guides/issue-writing.md`.)
 
 ## After Closure
 

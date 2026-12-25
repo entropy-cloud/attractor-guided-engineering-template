@@ -6,6 +6,10 @@ Use `docs/bugs/` for non-obvious regressions, subtle root causes, and fixes that
 
 The goal is not to repeat the full diff. The goal is to preserve what went wrong, how it was found, why it happened, and how it is protected from returning.
 
+## What Does Not Belong Here
+
+An unfixed or triage-pending issue belongs in `docs/issues/` (`issue-writing.md`) unless a roadmap work item or fixing plan already carries it. `docs/bugs/` holds completed regression knowledge only and has no live status field.
+
 ## When To Write A Bug Note
 
 Write one when at least one of these is true:

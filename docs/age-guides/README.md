@@ -19,6 +19,7 @@ Before doing any of the following, read the matching guide first — `AGENTS.md`
 | synthesize requirements from raw input | `requirements-synthesis.md` (+ `input-processing.md`) |
 | record a requirement clarification discussion | `discussion-writing.md` |
 | write a bug-fix note | `bug-fix-writing.md` |
+| record or triage an unresolved issue | `issue-writing.md` |
 | distill a durable lesson | `lesson-writing.md` |
 | write the daily dev log | `log-writing.md` |
 | record manual/exploratory testing | `testing-writing.md` |

@@ -137,6 +137,20 @@ For a manual fallback flow (no Node) or the full Day-0 checklist, see `START-HER
 
 Do not ask AI to implement features until the Day 0 checklist is complete enough for the first slice.
 
+### AGE Version And Upgrade
+
+The template's current AGE version is **0.2** (`AGE_VERSION` at the repo root contains `0.2.0`). `install-age.sh` copies that file to the consumer root and records it as `.age-origin.json` (`schema: 2`, `ageVersion`). Run `node tools/age-drift.mjs [target]` for a read-only provenance report; it accepts legacy `schema: 1` origins (no recorded version = pre-0.2) and prints the recorded version.
+
+To migrate an existing AGE checkout to this layout, run the dry-run first, inspect the plan, then apply:
+
+```bash
+node tools/migrate-docs-v2.mjs --root /path/to/project           # dry-run
+node tools/migrate-docs-v2.mjs --root /path/to/project --apply   # docs/manuals -> docs/handbook + AGE_VERSION
+```
+
+The migration rewrites text references, upgrades an existing origin to `schema: 2` with `ageVersion`, and refuses unknown origin schemas, conflicting destinations, or a newer/cross-major `AGE_VERSION`. Older `docs/guides/` layouts must first run `migrate-guides-layout.mjs`. Customizations are never overwritten silently; review the diff and project gates after applying.
+
+
 The most important setup step is filling `docs/context/project-context.md` with real active work and real verification commands — no verification claim may be made while they are placeholders.
 
 ## What Problem This Template Solves

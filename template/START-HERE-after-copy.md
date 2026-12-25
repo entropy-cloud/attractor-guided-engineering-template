@@ -1,5 +1,7 @@
 # Start Here After Copy
 
+> This project was installed with **AGE 0.2** (`AGE_VERSION` at the root; `.age-origin.json` records `ageVersion`). Run `node tools/age-drift.mjs` to inspect provenance. Upgrade an older checkout with the template's `tools/migrate-docs-v2.mjs --root <project>` (dry-run first, then `--apply`).
+>
 > Manual fallback for environments without Node. The primary flow is `./install-age.sh /path/to/target "Project Name"` from a clone of the template repo (add `--profile frontend|java|all` for the skills shelf).
 
 Do this before asking AI to implement features.
@@ -30,4 +32,4 @@ Do this before asking AI to implement features.
 
 ## On-Demand Directories
 
-`docs/discussions/`, `docs/input/`, `docs/testing/`, `docs/references/`, `docs/retrospectives/`, `docs/examples/`, `docs/archive/` are NOT created by the copy. Create them when the first real content exists (rules in `doc-organization.md`). Empty shells are the historical root of "template does not match my project".
+`docs/issues/`, `docs/handbook/`, `docs/discussions/`, `docs/input/`, `docs/testing/`, `docs/references/`, `docs/registries/`, `docs/generated/`, `docs/retrospectives/`, `docs/examples/`, `docs/archive/` (and `guide/` at the repo root) are NOT created by the copy. Create them when the first real content exists (rules in `doc-organization.md`). Empty shells are the historical root of "template does not match my project".

@@ -23,7 +23,16 @@ import { resolve, dirname, basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import { hash, safePath, listFiles, readOrigin, ORIGIN_FILE } from './age-drift.mjs';
+import {
+  hash,
+  safePath,
+  listFiles,
+  readOrigin,
+  readAgeVersion,
+  parseAgeVersion,
+  ORIGIN_FILE,
+  AGE_VERSION_FILE,
+} from './age-drift.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -256,6 +265,9 @@ export async function installAge(opts) {
   if (typeof projectName !== 'string' || !projectName.trim())
     throw new Error('Project name must not be empty');
   const options = { withPi, profile };
+  const ageVersion = parseAgeVersion(
+    readFileSync(safePath(templateRoot, AGE_VERSION_FILE), 'utf8'),
+  );
   const previous = readOrigin(target);
   const entries = selectEntries(readManifest(join(templateRoot, 'install-age.manifest')), options);
   const ctx = { projectName };
@@ -383,7 +395,7 @@ export async function installAge(opts) {
   for (const path of dirs) mkdirSync(safePath(target, path), { recursive: true });
   for (const entry of ['.env', '_tmp/', 'tmp/'])
     ensureGitignoreEntry(safePath(target, '.gitignore'), entry);
-  const origin = { schema: 1, sourceHash, options, files: recorded };
+  const origin = { schema: 2, ageVersion, sourceHash, options, files: recorded };
   const metadata = JSON.stringify(origin, null, 2) + '\n';
   const originPath = safePath(target, ORIGIN_FILE);
   if (!existsSync(originPath) || readFileSync(originPath, 'utf8') !== metadata)
@@ -400,7 +412,7 @@ export async function installAge(opts) {
     console.log(
       'Pi skill mirror delivered; host loading/trust has not been tested by this installer.',
     );
-  return { copied, conflicts, sourceHash };
+  return { copied, conflicts, sourceHash, ageVersion };
 }
 
 // ---------------------------------------------------------------------------

@@ -14,8 +14,10 @@
 | `docs/roadmaps/` + `docs/plans/<roadmap-slug>/`                                          | milestones + work-item checkboxes · execution plans isolated per roadmap                                                                                                                    |
 | `docs/requirements/` · `docs/design/` · `docs/architecture/`                             | implementation-ready requirement synthesis · owner docs: app-layer behavior baseline · technical structure baseline + cross-cutting technical standards (coding / language / package naming)  |
 | `docs/audits/` · `docs/analysis/` · `docs/lessons/` · `docs/bugs/` · `docs/logs/{year}/` | stored audit records (non-trivial only) · investigations, tradeoffs, rejected directions · numbered durable lessons · regression and root-cause notes · append-only daily dev log           |
+| `docs/handbook/` · `docs/references/`                                                            | project-authored operational handbook/runbooks/walkthroughs/tutorials · reference material collected from outside (transcriptions, corpus/vendor research) |
+| `docs/issues/` · `docs/registries/` · `docs/generated/`                                          | unresolved-issue intake (`issue-writing.md`) · machine-readable authoritative registries · derived read-only indexes/reports |
 | `docs/skills/common/` (+ your shelf) · `.agents/skills/`                                 | reusable method/audit prompts · operational skills (nop-git, nop-grillme)                                                                                                                   |
-| on-demand: `discussions/ input/ testing/ references/ retrospectives/ examples/ archive/` | created only when first real content exists (`docs/age-guides/doc-organization.md`)                                                                                                             |
+| on-demand: `issues/ handbook/ discussions/ input/ testing/ references/ retrospectives/ examples/ archive/ registries/ generated/` | created only when first real content exists (`docs/age-guides/doc-organization.md`)                                                                                                             |
 
 ## Task Routing
 
@@ -33,6 +35,7 @@ Classify the task before acting; then read the matching guide/owner doc first:
 | commit, rebase, search history, cross-repo fixes (upstream/downstream)  | `.agents/skills/nop-git/SKILL.md`                                                                     |
 | process raw input into requirement candidates · synthesize requirements | `docs/age-guides/input-processing.md` · `docs/age-guides/requirements-synthesis.md`                           |
 | fix a non-obvious bug                                                   | `docs/age-guides/bug-fix-writing.md`                                                                      |
+| record or triage an unresolved issue                                    | `docs/age-guides/issue-writing.md`                                                                        |
 | distill a durable lesson                                                | `docs/age-guides/lesson-writing.md`                                                                       |
 | write a dated record: log · manual/exploratory testing · discussion     | `docs/age-guides/log-writing.md` · `docs/age-guides/testing-writing.md` · `docs/age-guides/discussion-writing.md` |
 | check which docs to update after a change                               | `docs/age-guides/doc-maintenance-checklist.md`                                                            |
@@ -56,7 +59,7 @@ are registered, never hidden.
 6. **One fact, one surface.** Work-item status lives only in roadmap checkboxes; plan status only in plan frontmatter; no parallel status ledgers.
 7. **Log after significant changes**, and update the owning doc in the same change — or record why no update was needed. File = `docs/logs/{year}/{month}-{day}.md` for mainline work; work delivered under a roadmap in its own worktree or branch writes `docs/logs/{year}/{month}-{day}-{roadmap-slug}.md` instead (parallel-worktree rule, `docs/age-guides/log-writing.md`). Reverse chronological, append-only.
 8. **Verification is real.** Commands come from `docs/context/project-context.md`; nothing is reported green that was not run; scoped passes are labeled as scoped; placeholders must be filled before any success claim.
-9. **Lessons promote**: a repeated error pattern goes lesson → reusable prompt (`docs/skills/`) → check script when it keeps recurring.
+9. **Lessons promote**: a repeated error pattern goes lesson → reusable prompt (`docs/skills/`) → check script when it keeps recurring. A fixed non-obvious regression gets its bug note in the same commit; an unfixed issue with no roadmap/fixing-plan carrier gets a `docs/issues/` record at discovery (`docs/age-guides/issue-writing.md`).
 10. **Archive is a human decision.** AI never moves files into `docs/archive/`; when a referenced file is missing, check the archive before concluding it does not exist.
 11. **Task-document tools.** Read/edit roadmap and plan content through built-in Read/Edit/Write-class tools and their conflict feedback; the workflow guide owns the completion/next-selection procedure.
 

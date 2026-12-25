@@ -6,6 +6,14 @@ import { resolve, join, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ORIGIN_FILE = '.age-origin.json';
+export const AGE_VERSION_FILE = 'AGE_VERSION';
+export const AGE_VERSION = '0.2.0';
+export const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+export function parseAgeVersion(text) {
+  const value = String(text ?? '').trim();
+  if (!SEMVER_RE.test(value)) throw new Error(`Invalid AGE_VERSION: ${value || '(empty)'}`);
+  return value;
+}
 export const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 export function safePath(root, path) {
@@ -33,12 +41,20 @@ export function safePath(root, path) {
   return full;
 }
 
+export function readAgeVersion(target) {
+  const path = safePath(target, AGE_VERSION_FILE);
+  if (!existsSync(path)) return null;
+  return parseAgeVersion(readFileSync(path, 'utf8'));
+}
+
 export function readOrigin(target) {
   const path = safePath(target, ORIGIN_FILE);
   if (!existsSync(path)) return null;
   const origin = JSON.parse(readFileSync(path, 'utf8'));
   if (
-    origin.schema !== 1 ||
+    (origin.schema !== 1 && origin.schema !== 2) ||
+    (origin.schema === 2 && (typeof origin.ageVersion !== 'string' || !SEMVER_RE.test(origin.ageVersion))) ||
+    (origin.ageVersion !== undefined && (typeof origin.ageVersion !== 'string' || !SEMVER_RE.test(origin.ageVersion))) ||
     !/^[a-f0-9]{64}$/.test(origin.sourceHash) ||
     !origin.options ||
     typeof origin.options.withPi !== 'boolean' ||
@@ -95,7 +111,7 @@ export function inspectDrift(target) {
         changes.push({ path, kind: 'unrecorded-engine-file' });
     }
   }
-  return { sourceHash: origin.sourceHash, changes };
+  return { sourceHash: origin.sourceHash, ageVersion: origin.ageVersion ?? null, schema: origin.schema, changes };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

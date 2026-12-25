@@ -108,11 +108,11 @@ Every finding carries: **anchor** (file + section/symbol — not bare line numbe
 
 **The audit report is evidence and is frozen after writing.** Disposition status lives only at the carrier — never annotated into the report later, never re-maintained in a report header, never duplicated into logs:
 
-1. Every P0–P2 finding MUST name exactly one carrier: an unchecked roadmap work item, a defect-ledger row (high-volume projects that run one), or the fixing plan (when the audit is part of a plan loop). **Closure gate: findings without a carrier = 0.**
-2. Disposition progress = the carrier's own state (roadmap checkbox / ledger status). The report's per-finding `Disposition:` line carries a single pointer written once at recording time (`Disposition: → WI9`); it is never updated afterwards.
+1. Every P0–P2 finding MUST name exactly one carrier: an unchecked roadmap work item, a fixing plan (when the audit is part of a plan loop), or an issue record in `docs/issues/` (when no roadmap work item or fixing plan carries it). **Closure gate: findings without a carrier = 0.** A high-volume project uses ordinary per-issue files under `docs/issues/` — never a separate rolling summary table or side ledger.
+2. Disposition progress = the carrier's own state (roadmap checkbox, plan receipt, or issue status). The report's per-finding `Disposition:` line carries a single pointer written once at recording time (`Disposition: → WI9`); it is never updated afterwards.
 3. Report-level "processed" status is **derived, never written**: a report is fully handled when every finding's carrier is closed. Do not add remediation-progress headers to reports — that is a second status surface and it drifts.
 4. Inline receipts with `findings=items` (roadmap `## Deep Audit Record` or a plan receipt): the findings land as unchecked roadmap work items **in the same edit that records the receipt**. Recording findings without landing carriers is a format violation.
-5. High-volume projects (audit rounds producing dozens of findings) may adopt a defect ledger as the carrier of choice: one row per finding; the status column carries closure evidence (date + WI + commit); closed rows rotate to an append-only history file. The ledger then replaces roadmap WIs as the sanctioned carrier — still exactly one disposition writer.
+5. Issue records follow `docs/age-guides/issue-writing.md`: one issue per file (`ISS-NNNN-slug.md`), `deferred` carries a reopen trigger, and `exited` is frozen after one terminal disposition (fixed with evidence, routed to a roadmap WI/fixing plan, duplicate, or rejected). Issue progress is not mirrored from its carrier.
 
 ### Stored Audit Reports
 

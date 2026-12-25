@@ -145,20 +145,20 @@ test('--to-references moves runbooks incl. directory subtrees to docs/references
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test('split mode: --src docs/references --to-manuals relocates authored manuals only', () => {
+test('split mode: --src docs/references --to-handbook relocates authored handbook only', () => {
   const root = fixture();
-  // simulate post-layout state: manuals live in docs/references, external refs alongside
+  // simulate post-layout state: handbook pages live in docs/references, external refs alongside
   write(root, 'docs/references/field-runbook.md', '# Field Runbook\n');
   write(root, 'docs/references/vendor-notes.md', '# Vendor notes (external)\n');
   write(root, 'docs/references/domain-guide/intro.md', '# Domain\n');
-  const plan = planMigration({ root, toArchitecture: [], toReferences: [], toManuals: ['field-runbook.md', 'domain-guide'], src: 'docs/references' });
-  assert.equal(plan.moves.get('docs/references/field-runbook.md'), 'docs/manuals/field-runbook.md');
-  assert.equal(plan.moves.get('docs/references/domain-guide/intro.md'), 'docs/manuals/domain-guide/intro.md');
+  const plan = planMigration({ root, toArchitecture: [], toReferences: [], toHandbook: ['field-runbook.md', 'domain-guide'], src: 'docs/references' });
+  assert.equal(plan.moves.get('docs/references/field-runbook.md'), 'docs/handbook/field-runbook.md');
+  assert.equal(plan.moves.get('docs/references/domain-guide/intro.md'), 'docs/handbook/domain-guide/intro.md');
   assert.equal(plan.moves.get('docs/references/vendor-notes.md'), undefined);
   assert.equal(plan.keepingDir, true);
   applyMigration(plan);
-  assert.equal(fs.existsSync(path.join(root, 'docs/manuals/field-runbook.md')), true);
-  assert.equal(fs.existsSync(path.join(root, 'docs/manuals/domain-guide/intro.md')), true);
+  assert.equal(fs.existsSync(path.join(root, 'docs/handbook/field-runbook.md')), true);
+  assert.equal(fs.existsSync(path.join(root, 'docs/handbook/domain-guide/intro.md')), true);
   assert.equal(fs.existsSync(path.join(root, 'docs/references/vendor-notes.md')), true);
   assert.equal(fs.existsSync(path.join(root, 'docs/references')), true); // dir kept
   fs.rmSync(root, { recursive: true, force: true });

@@ -8,6 +8,8 @@ This `docs/` tree is the durable memory and routing surface for `mission-driver`
 - prefer the smallest file that answers the current question
 - keep durable conclusions in files, not only in chat
 
+AGE version: **0.2** (root `AGE_VERSION` = `0.2.0`; consumers record `ageVersion` in `.age-origin.json`, inspect with `node tools/age-drift.mjs`).
+
 ## Routing Authority
 
 - `docs/index.md` (this file) owns navigation and directory responsibilities
@@ -40,6 +42,7 @@ This `docs/` tree is the durable memory and routing surface for `mission-driver`
 | Route a task before coding | `AGENTS.md` Task Routing → `docs/skills/README.md` + the owner doc |
 | Start or review a non-trivial implementation | `docs/age-guides/plan-authoring-and-execution.md` + the active plan |
 | Review audit workflows | `docs/age-guides/audit-execution.md` + the relevant prompt in `docs/skills/common/` |
+| Record or triage an unresolved issue | `docs/age-guides/issue-writing.md` |
 | Pre-flight a non-trivial change hand-off | `docs/age-guides/change-handoff-checklist.md` |
 | Clarify a fuzzy requirement | `.agents/skills/nop-grillme/SKILL.md` |
 | Read raw external inputs (on demand) | `docs/input/` |
@@ -74,8 +77,11 @@ Default skeleton:
 - `docs/requirements/` - synthesized implementation-ready requirements
 - `docs/design/` - stable app-layer owner docs
 - `docs/architecture/` - stable technical owner docs + cross-cutting technical standards (coding / language / package naming)
-- `docs/manuals/` - project-authored operational manuals/runbooks/tutorials (created on demand)
+- `docs/handbook/` - project-authored internal engineering handbook/runbooks/walkthroughs/tutorials (created on demand)
 - `docs/references/` - reference material collected from outside (created on demand)
+- `docs/issues/` - unresolved-issue intake, one `ISS-NNNN-<slug>.md` per problem (`docs/age-guides/issue-writing.md`; created on demand)
+- `docs/registries/` - manually maintained machine-readable authoritative registries with schema + validator (created on demand)
+- `docs/generated/` - derived read-only indexes/reports, regenerable, never hand-edited (created on demand)
 - `docs/audits/` - stored audit records
 - `docs/analysis/` - investigations and tradeoffs
 - `docs/lessons/` - durable engineering lessons
@@ -83,7 +89,7 @@ Default skeleton:
 - `docs/logs/` - dated implementation memory
 - `docs/skills/{common,frontend,java}/` - reusable prompts and playbooks
 
-On-demand (see `docs/age-guides/doc-organization.md`): `docs/discussions/`, `docs/input/`, `docs/testing/`, `docs/references/`, `docs/retrospectives/`, `docs/examples/`, `docs/archive/`.
+On-demand (see `docs/age-guides/doc-organization.md`): `docs/issues/`, `docs/handbook/`, `docs/discussions/`, `docs/input/`, `docs/testing/`, `docs/references/`, `docs/registries/`, `docs/generated/`, `docs/retrospectives/`, `docs/examples/`, `docs/archive/`, `guide/`.
 
 Repo-specific (not part of the copied skeleton): `docs/articles/`, `docs/design/age-autonomy/` (engine law).
 
