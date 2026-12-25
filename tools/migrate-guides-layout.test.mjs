@@ -128,3 +128,19 @@ test('project-specific guides stay in docs/guides; cross references keep working
   assert.deepEqual(hits.filter((h) => h.includes('plan-authoring') || h.includes('coding-conventions') || h.includes('roadmap-authoring')), []);
   fs.rmSync(root, { recursive: true, force: true });
 });
+
+test('--to-references moves runbooks incl. directory subtrees to docs/references', () => {
+  const root = fixture();
+  write(root, 'docs/guides/team-runbook.md', '# Runbook\n');
+  write(root, 'docs/guides/domain-guide/intro.md', '# Domain\nSee [runbook](../team-runbook.md).\n');
+  write(root, 'docs/guides/domain-guide/deep.md', '# Deep\n');
+  const plan = planMigration({ root, toArchitecture: [], toReferences: ['team-runbook.md', 'domain-guide', 'coding-conventions.md'] });
+  assert.equal(plan.moves.get('docs/guides/team-runbook.md'), 'docs/references/team-runbook.md');
+  assert.equal(plan.moves.get('docs/guides/domain-guide/intro.md'), 'docs/references/domain-guide/intro.md');
+  assert.equal(plan.moves.get('docs/guides/domain-guide/deep.md'), 'docs/references/domain-guide/deep.md');
+  applyMigration(plan);
+  assert.equal(fs.existsSync(path.join(root, 'docs/guides')), false);
+  assert.equal(read(root, 'docs/references/domain-guide/intro.md'), '# Domain\nSee [runbook](../team-runbook.md).\n');
+  assert.deepEqual(findLegacyReferences(root), []);
+  fs.rmSync(root, { recursive: true, force: true });
+});

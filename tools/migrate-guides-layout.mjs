@@ -98,18 +98,29 @@ function isTextFile(rel) {
   return TEXT_EXTENSIONS.has(posix.extname(rel).toLowerCase());
 }
 
+function matchesList(inner, names) {
+  for (const raw of names) {
+    if (inner === raw) return true;
+    if (inner.startsWith(raw + '/')) return true; // directory entry moves its subtree
+  }
+  return false;
+}
+
 /**
  * Compute the migration without touching disk.
- * Classification per docs/guides/<inner>:
- *   - inner in --to-architecture        -> docs/architecture/<inner>
+ * Classification per docs/guides/<inner> (first match wins):
+ *   - inner matches --to-architecture   -> docs/architecture/<inner>
+ *   - inner matches --to-references     -> docs/references/<inner>
  *   - inner in AGE_GUIDE_FILES          -> docs/age-guides/<inner>
  *   - anything else                     -> STAYS in docs/guides/ (project-specific guide)
  * README.md is demoted to "stays" when any other file stays (it indexes what remains).
- * @param {{root: string, toArchitecture?: string[]}} opts
+ * List entries may name files or directories (subtree moves with the directory).
+ * @param {{root: string, toArchitecture?: string[], toReferences?: string[]}} opts
  */
 export function planMigration(opts) {
   const root = path.resolve(opts.root || process.cwd());
-  const toArch = new Set((opts.toArchitecture || DEFAULT_TO_ARCHITECTURE).map((s) => toPosix(s).replace(/^\.?\//, '')));
+  const toArch = (opts.toArchitecture || DEFAULT_TO_ARCHITECTURE).map((s) => toPosix(s).replace(/^\.?\//, ''));
+  const toRefs = (opts.toReferences || []).map((s) => toPosix(s).replace(/^\.?\//, ''));
   const ageSet = new Set(AGE_GUIDE_FILES);
   const guidesAbs = path.join(root, 'docs', 'guides');
   if (!isDir(guidesAbs)) {
@@ -122,16 +133,18 @@ export function planMigration(opts) {
 
   const moves = new Map(); // old repo-relative -> new repo-relative
   const staying = [];      // old repo-relative kept in docs/guides/
-  const classified = { age: [], architecture: [], staying: [] };
+  const classified = { age: [], architecture: [], references: [], staying: [] };
   const conflicts = [];
   for (const oldRel of guideFiles) {
     const inner = oldRel.slice('docs/guides/'.length);
     let newRel = null;
-    if (toArch.has(inner)) newRel = `docs/architecture/${inner}`;
-    else if (ageSet.has(inner)) newRel = `docs/age-guides/${inner}`;
+    let bucket = null;
+    if (matchesList(inner, toArch)) { newRel = `docs/architecture/${inner}`; bucket = 'architecture'; }
+    else if (matchesList(inner, toRefs)) { newRel = `docs/references/${inner}`; bucket = 'references'; }
+    else if (ageSet.has(inner)) { newRel = `docs/age-guides/${inner}`; bucket = 'age'; }
     if (newRel) {
       moves.set(oldRel, newRel);
-      (toArch.has(inner) ? classified.architecture : classified.age).push({ oldRel, newRel });
+      classified[bucket].push({ oldRel, newRel });
       if (isFile(path.join(root, newRel))) conflicts.push(`${newRel} already exists`);
     } else {
       staying.push(oldRel);
@@ -274,7 +287,7 @@ export function findLegacyReferences(root) {
 }
 
 function parseArgs(argv) {
-  const args = { root: process.cwd(), apply: false, check: false, toArchitecture: [...DEFAULT_TO_ARCHITECTURE] };
+  const args = { root: process.cwd(), apply: false, check: false, toArchitecture: [...DEFAULT_TO_ARCHITECTURE], toReferences: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--apply') args.apply = true;
@@ -291,6 +304,12 @@ function parseArgs(argv) {
       args.toArchitecture = v.split(',').map((s) => s.trim()).filter(Boolean);
     } else if (a.startsWith('--to-architecture=')) {
       args.toArchitecture = a.slice('--to-architecture='.length).split(',').map((s) => s.trim()).filter(Boolean);
+    } else if (a === '--to-references') {
+      const v = argv[++i];
+      if (v === undefined) throw new Error('--to-references requires a comma-separated list (or "" for none)');
+      args.toReferences = v.split(',').map((s) => s.trim()).filter(Boolean);
+    } else if (a.startsWith('--to-references=')) {
+      args.toReferences = a.slice('--to-references='.length).split(',').map((s) => s.trim()).filter(Boolean);
     } else {
       throw new Error(`unknown argument: ${a}`);
     }
@@ -308,6 +327,9 @@ function usage() {
     '  --root <dir>            project root (default: current directory)',
     '  --to-architecture <csv> files from docs/guides that belong in docs/architecture',
     '                          (default: coding-conventions.md; pass "" to move none)',
+    '  --to-references <csv>   files/dirs from docs/guides that belong in docs/references',
+    '                          (project-specific runbooks/manuals/corpora); entries may be',
+    '                          directory names (subtree moves with them)',
     '',
     'Every other file under docs/guides moves to docs/age-guides/. Markdown links and',
     'repo-relative docs/guides paths are rewritten in text files (excluded: .git,',
@@ -334,7 +356,7 @@ function main() {
     return;
   }
   let plan;
-  try { plan = planMigration({ root, toArchitecture: args.toArchitecture }); }
+  try { plan = planMigration({ root, toArchitecture: args.toArchitecture, toReferences: args.toReferences }); }
   catch (err) { console.error(`error: ${err.message}`); process.exitCode = 1; return; }
 
   console.log(`${args.apply ? 'Migration' : 'Dry-run'} root=${root}`);
@@ -358,6 +380,17 @@ function main() {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+// Compare realpaths: when invoked through a symlinked prefix (e.g. $HOME/app ->
+// /Volumes/data2/app), argv[1] and import.meta.url disagree textually but are
+// the same file. Without realpath normalization the CLI silently no-ops.
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname);
+  } catch {
+    return false;
+  }
+}
+if (isMainModule()) {
   main();
 }
