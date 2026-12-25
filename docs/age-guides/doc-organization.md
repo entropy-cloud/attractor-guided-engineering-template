@@ -183,6 +183,14 @@ Older projects and templates kept AGE method guides and project technical standa
 
 Update old-guide path references and relative Markdown links, and point document-checker roots at `docs/age-guides/`. The AGE template ships a generic Node ESM helper `migrate-guides-layout.mjs` (dry-run by default; `--root <project> --to-architecture <csv> --apply`) that performs the moves and reference rewrite.
 
+## Legacy Dirs, Domain Subdirs, And Doc-Library Repos
+
+Three fleet-reality rules that keep classification unambiguous:
+
+1. **Fix-on-touch, not bulk migration.** Legacy non-standard dirs inherited from pre-AGE layouts (`docs/process/`, `migration/`, `experiments/`, `research/`, `ppts/`, `opencode/`, `articles/`, ...) are NOT mass-migrated. When a file inside one is touched, it moves to its standard home (analysis/, references/, design/, ...) and the dir shrinks. Bulk moves are high-churn/low-value.
+2. **Domain/topic dirs nest; ledgers register.** Topic subdirectories are allowed INSIDE a functional dir (`docs/architecture/flow-designer/`) but not as unknown top-level dirs under docs/. Project **data-ledger dirs** (registries/annotation stores/generated outputs tied to conventions in architecture/, e.g. `annotations/`, `issues/`, `generated/`) may live at docs/ top level only if registered in `docs/index.md` Directory Roles with one ownership line; machine-generated ones should be gitignored or marked generated.
+3. **Doc-library repos are a declared exception.** A repo whose `docs/` is itself external-facing product documentation (a docs library, e.g. a platform's user-guide/dev-guide/tutorial tree) predates and transcends this layout: treat the bulk of such docs as `guide/`-equivalent content, keep the AGE install surface (`age-guides/`, `architecture/`, ...) alongside it, and record the mapping in that repo's index — do not force-migrate the library into this taxonomy.
+
 ## Workspace Hygiene
 
 - The only sanctioned scratch directory is `_tmp/` (gitignored). Do not create `tmp/`, `.tmp/`, or root-level scratch files; do not leave crash logs or generated data files at the repo root.
