@@ -69,7 +69,7 @@ Default skeleton:
 - `docs/handbook/` - project-authored internal engineering handbook/runbooks/walkthroughs/tutorials (created on demand)
 - `docs/references/` - reference material collected from outside (created on demand)
 - `docs/issues/` - unresolved-issue intake, one `ISS-NNNN-<slug>.md` per problem (`docs/age-guides/issue-writing.md`; created on demand)
-- `docs/registries/` - manually maintained machine-readable authoritative registries with schema + validator (created on demand)
+- `docs/registries/` - manually maintained machine-readable authoritative registries with schema + validator (created on demand; pattern: `docs/age-guides/evidence-registries.md`)
 - `docs/generated/` - derived read-only indexes/reports, regenerable, never hand-edited (created on demand)
 - `docs/audits/` - stored audit records
 - `docs/analysis/` - investigations and tradeoffs

@@ -43,6 +43,7 @@ AGE version: **0.2** (root `AGE_VERSION` = `0.2.0`; consumers record `ageVersion
 | Start or review a non-trivial implementation | `docs/age-guides/plan-authoring-and-execution.md` + the active plan |
 | Review audit workflows | `docs/age-guides/audit-execution.md` + the relevant prompt in `docs/skills/common/` |
 | Record or triage an unresolved issue | `docs/age-guides/issue-writing.md` |
+| Introduce or extend a machine-readable registry (feature/issue/decision/anchor data) | `docs/age-guides/evidence-registries.md` |
 | Pre-flight a non-trivial change hand-off | `docs/age-guides/change-handoff-checklist.md` |
 | Clarify a fuzzy requirement | `.agents/skills/nop-grillme/SKILL.md` |
 | Read raw external inputs (on demand) | `docs/input/` |
@@ -80,7 +81,7 @@ Default skeleton:
 - `docs/handbook/` - project-authored internal engineering handbook/runbooks/walkthroughs/tutorials (created on demand)
 - `docs/references/` - reference material collected from outside (created on demand)
 - `docs/issues/` - unresolved-issue intake, one `ISS-NNNN-<slug>.md` per problem (`docs/age-guides/issue-writing.md`; created on demand)
-- `docs/registries/` - manually maintained machine-readable authoritative registries with schema + validator (created on demand)
+- `docs/registries/` - manually maintained machine-readable authoritative registries with schema + validator (created on demand; pattern: `docs/age-guides/evidence-registries.md`)
 - `docs/generated/` - derived read-only indexes/reports, regenerable, never hand-edited (created on demand)
 - `docs/audits/` - stored audit records
 - `docs/analysis/` - investigations and tradeoffs

@@ -48,6 +48,7 @@ docs/context/README.md
 # --- docs/age-guides (AGE workflow and record-format guides, shared methodology) ---
 docs/age-guides/README.md
 docs/age-guides/issue-writing.md
+docs/age-guides/evidence-registries.md
 docs/age-guides/doc-organization.md
 docs/age-guides/application-development-workflow.md
 docs/age-guides/requirements-synthesis.md
@@ -97,6 +98,7 @@ docs/logs/index.md
 # --- docs/skills (common always; shelves by --profile) ---
 docs/skills/README.md
 docs/skills/common/age-practice-gap-audit-prompt.md
+docs/skills/common/architecture-diagram-prompt.md
 docs/skills/common/bug-diagnosis-prompt.md
 docs/skills/common/closure-audit-prompt.md
 docs/skills/common/code-quality-audit-prompt.md

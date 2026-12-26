@@ -26,7 +26,7 @@ Keep the normative kinds apart so placement stays predictable:
 - **`docs/design/`** — app-layer product behavior only.
 - **`docs/context/`** — the smallest mandatory read-first orientation; never long how-to guides.
 - **`docs/issues/`** — unresolved-issue intake (external trackers/monitoring/customer reports, or AI-discovered findings): one independently triageable problem per file, stable ID `ISS-NNNN-<slug>.md`, record format in `docs/age-guides/issue-writing.md`. No open/closed subdirectories, no rolling summary ledger.
-- **`docs/registries/`** — manually maintained, machine-readable authoritative registry data with a schema and validator under `tools/`. Registry-specific files keep their own naming; the owning schema/validator README is registered here.
+- **`docs/registries/`** — manually maintained, machine-readable authoritative registry data with a schema and validator under `tools/`. Registry-specific files keep their own naming; the owning schema/validator README is registered here. Registries whose entries simultaneously carry requirement semantics (owner doc, acceptance statement, lifecycle status — e.g. feature registries) are the **requirement-carried registry** variant and live under `docs/requirements/<topic>/` instead; see `docs/age-guides/evidence-registries.md` for the full pattern (envelope, ID grammar, module-per-file scaling, code-linkage layer, derived outputs).
 - **`docs/generated/`** — derived read-only indexes/reports generated from docs sources or `registries/`. Marked generated, regenerable, never hand-edited; build/release artifacts that do not belong in git stay in build output.
 - **`docs/discussions/`** — on-demand durable clarification record for complex decisions (multi-round clarification, alternative comparison, adjudication process). Process record, not a rule source; any adopted conclusion is written back to the owning requirement/design/architecture doc. There is no `decisions/` directory.
 - **`docs/bugs/`** — completed non-obvious bug knowledge (root cause, diagnosis, fix, regression proof) with no live status. An issue is not moved here automatically; write a bug note only when it meets the bug-note bar and link the two.
@@ -59,7 +59,7 @@ Status/bookkeeping surfaces are the files that historically caused merge conflic
 4. **Logs are append-only and per-day.** Mainline work writes `docs/logs/{year}/{month}-{day}.md`; work delivered under a roadmap in its own worktree/branch writes `docs/logs/{year}/{month}-{day}-{roadmap-slug}.md` (see `docs/age-guides/log-writing.md`). Never edit an old day's file to "update" it; append today.
 5. **Plans of one roadmap live in their own directory** `docs/plans/<roadmap-slug>/` — this is the structural isolation that prevents cross-roadmap file collisions.
 6. **Filename collisions are prevented by naming, not by merges**: dated/numbered names inside timeliness dirs are unique by construction.
-7. **Do not create parallel ledgers** (tasks.yaml-style side files, status JSONs) that duplicate roadmap/plan state. If a machine face is needed, it must be derived (`docs/generated/`) or declared as a registry (`docs/registries/`) with its own schema and validator.
+7. **Do not create parallel ledgers** (tasks.yaml-style side files, status JSONs) that duplicate roadmap/plan state. If a machine face is needed, it must be derived (`docs/generated/`) or declared as a registry (`docs/registries/`, or the requirement-carried variant under `docs/requirements/<topic>/`) with its own schema and validator — see `docs/age-guides/evidence-registries.md`.
 
 ## Source-Of-Truth Precedence
 
@@ -136,7 +136,7 @@ Placement precedence when a document fits more than one bucket:
 1. Binding technical rule → `docs/architecture/`; app-visible behavior baseline → `docs/design/`; requirement synthesis → `docs/requirements/`.
 2. Unresolved issue needing triage → `docs/issues/`; completed non-obvious regression knowledge → `docs/bugs/`; method/record format → `docs/age-guides/`.
 3. Project-authored operational know-how → `docs/handbook/`; externally collected material → `docs/references/`; consumer-facing product docs → `guide/`.
-4. Authoritative machine-readable registry data → `docs/registries/`; derived read-only output → `docs/generated/`.
+4. Authoritative machine-readable registry data → `docs/registries/` (or `docs/requirements/<topic>/` for the requirement-carried variant); derived read-only output → `docs/generated/`.
 5. Anything else that is process history → `docs/logs/` or `docs/analysis/`; pre-AGE legacy dirs stay fix-on-touch until touched.
 
 ## Volume Partitioning (Year Subdirectories)
