@@ -9,6 +9,8 @@ For substantial work, use **requirement → roadmap → plan → independent exe
 3. Give one coordinator one execution home for the roadmap. It selects one eligible item and drafts a 2–6-phase plan. An independent draft reviewer accepts it; an independent executor implements it; a different closure auditor accepts the result. Record the actual dispatched actors.
 4. On acceptance, perform the ordinary roadmap completion update and local delivery below. Continue from the resulting updated worklist, respecting dependencies; when it is empty, produce the roadmap completion summary.
 
+**Selection comes from the roadmap, not from a previous plan.** At each selection, read the current roadmap *worklist* and choose an unchecked work item whose dependencies are satisfied. The plan's `work-item` is that WI id. A plan's Deferred / Next-tap, a delivery row's "next batch" suggestion, and any W-numbered batch are evidence, not by themselves eligible work: they become selectable only after the roadmap contains them as a WI. If a plan's `work-item` is not a current roadmap WI, stop and fix the dispatch instead of continuing the chain; plan-status reporting a nonempty work-item does not establish eligibility.
+
 ## Working With A Host Goal
 
 Goal is a **host capability**, not a universal CLI installed by AGE. Use your host's documented goal/continuation entry point, or ask an interactive agent to coordinate the loop. Minimum host capability: dispatch a subagent that cannot see the coordinator's chat (cold start), and obtain its session id for the plan receipt grammar. If the host cannot provide independent actors, keep the plan open and report the blocker — do not self-accept (see `plan-authoring-and-execution.md`, Independent Execution And Independent Audit).
@@ -18,7 +20,10 @@ Copyable coordinator instruction:
 ```text
 Follow AGENTS/context and the requirement. Use the roadmap as the worklist;
 choose one eligible item at a time. Include research/audit/decision work when
-it has a concrete deliverable. Dispatch independent draft review, execution
+it has a concrete deliverable. If the Read/Edit tools report that the roadmap
+changed, re-read the whole roadmap before continuing. A plan's next-tap is not
+a work item unless the roadmap contains it. Dispatch independent draft review,
+execution
 and closure audit. Use built-in Read/Edit/Write tools for roadmap/plan content.
 Keep the selected plan's identity, scope and acceptance fixed. On acceptance,
 update the roadmap normally, then deliver that plan once using commit-plan.
@@ -27,9 +32,9 @@ decision. Handle conflicts reported by the built-in tools; preserve other edits.
 Stop on failed acceptance/delivery or safety holds, and report the blocker.
 ```
 
-Humans can add/reorder pending items while implementation continues. AI can refine pending work within the approved objective/autonomy/budget, with evidence and rationale; preserve dependencies and business acceptance authority. An added investigation or reordered pending audit takes effect at the next selection, without restarting implementation or replacing an in-flight prompt. Current-item scope/acceptance changes need explicit reconciliation; cancellation, credentials or protected-scope issues can require a hold.
+Humans and other agents can add/reorder pending items while implementation continues. AI can refine pending work within the approved objective/autonomy/budget, with evidence and rationale; preserve dependencies and business acceptance authority. An added investigation or reordered pending audit takes effect at the next selection, without restarting implementation or replacing an in-flight prompt. **If the Read/Edit tools report that another agent changed the roadmap** — the required read before a write shows different contents, or the edit reports a changed-file conflict — re-read the **entire roadmap**, not only the diff or another agent's summary, before continuing, and rebuild the eligible set from that fresh read. This applies in both serial and fast mode and to edits made while a plan is in flight. A routine selection does not require a full re-read or recompute; the normal read-modify-write path is the detection point. Current-item scope/acceptance changes need explicit reconciliation; cancellation, credentials or protected-scope issues can require a hold.
 
-Task-document content access uses built-in Read/Edit/Write-class tools and their existing conflict feedback, not shell/script document writers or the legacy status setter. The normal completion update is sufficient: no extra full-roadmap reread, revision/CAS check or custom synchronizer. Validators may internally parse documents and emit results, but do not finalize task documents for the agent.
+Task-document content access uses built-in Read/Edit/Write-class tools and their existing conflict feedback, not shell/script document writers or the legacy status setter. The normal read-modify-write completion update is sufficient; no periodic full reread, revision/CAS check or custom synchronizer is needed. A complete re-read is required only when the tools report the concurrent-edit condition above. Validators may internally parse documents and emit results, but do not finalize task documents for the agent.
 
 ### Backend Boundary
 

@@ -49,6 +49,7 @@ The coordinator keeps a per-plan state table (`plan → stage ∈ {draft, review
 1. Dispatch every dispatchable stage entry, up to the concurrency budget. **A user-specified budget always wins**, whatever its size (2, 4, 10 or more). Only when the user gave no number does the default apply: start at 4 and scale to whatever the dispatch channel sustains without rate limits or errors.
 2. On each dispatch result, advance that plan's stage and immediately re-evaluate what became dispatchable.
 3. After each acceptance, commit the roadmap tick and the plan's closure log as one standalone shared-surface commit on the roadmap branch, take that plan's snapshot in its worktree, then issue its delivery commit and merge it back in delivery order.
+4. If the Read/Edit tools report that another agent changed the roadmap (the required read before a write differs, or an edit reports a conflict), re-read the **entire** roadmap and rebuild the eligible set from that read (the concurrent-roadmap-edit rule in `roadmap-goal-execution.md`). Routine selection needs no full re-read or recompute.
 
 Keep the batched copyable instruction style of `roadmap-goal-execution.md`: one coordinator prompt runs the loop; stage workers (drafter, reviewer, executor, auditor) are cold-start subagents that never see the coordinator's chat.
 
