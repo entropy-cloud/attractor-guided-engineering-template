@@ -26,6 +26,7 @@ Check `docs/context/ai-autonomy-policy.md` reviewer availability. Cold replay is
 Review dimensions (answer each explicitly):
 - cold-start executability: could a fresh session execute this plan with chat closed? (guide's Cold-Start Continuity rules — all paths, commands and criteria self-contained)
 - scope correctness: exactly covers the mapped work item; no boundary creep into other work items; Non-Goals sufficient
+- phase decomposition: phases must partition the work into bounded, independently checkable deliverables with distinct exit evidence; reject a plan that puts all substantive work in one phase and pads the rest with baseline/review/closure phases (including `Phase 1 = all implementation`, `Phase 2 = review + closure`), and reject placeholder phases
 - format compliance against the authority guide: 2–6 phases, one result surface, work-item mapping legal (never one work item spread across plans), receipt-region structure intact, frontmatter flat scalars with explicit nonempty `verify` keys each bound to a real runnable command (run them or confirm they are real)
 - whether the current baseline is honest
 - whether goals and non-goals are clear

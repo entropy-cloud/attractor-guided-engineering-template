@@ -24,6 +24,7 @@ Both ends are bounded:
 - **Too much**: more than 6 phases means the plan cannot be drafted, reviewed, and closed in one pass. Move the remainder into a successor plan via `## Deferred But Adjudicated` with a `Next plan:` pointer — and record on the roadmap that the work item needs splitting (one work item must never be spread across multiple plans; split the work item instead, see `docs/age-guides/roadmap-authoring.md`). The successor plan then maps to the **split successor work item**, never to the original one.
 - **Too little**: a plan must carry at least one independently verifiable result. Bundle trivial edits into the next plan of the same roadmap instead of minting single-item plans.
 - **One plan, one result surface**: if the plan needs multiple independent closure criteria sets, it is too wide — split it. A multi-module change sharing one behavioral contract is still one result surface; do not over-split.
+- **Phases decompose the work; they do not wrap it.** Each phase must own a bounded, independently checkable slice of the deliverable with its own exit evidence. Putting all implementation in one phase and padding with a baseline, review, or closure phase (`Phase 1 = all work`, `Phase 2 = review + closure`) is not phase decomposition: re-cut the substantive work into distinct deliverable phases, or split the work item. Decision/design and review/fix phases count only when they produce a named decision or artifact; they do not replace work phases. A valid two-phase plan has two substantive work phases.
 
 ## Cold-Start Continuity
 
@@ -268,3 +269,5 @@ Exit Criteria:
 ```
 
 `## Verification` and `## Closure` start empty and are append-only. No `## Closure Gates` section, no per-Phase status lines, no legacy `> Plan Status:` headers.
+
+The phase blocks above are a minimum shape, not a target count: use 2–6 blocks only as real work slices require. Before drafting, make each phase's deliverable and exit evidence state what will be true after that phase and not before; do not append a baseline/review/closure phase solely to make the phase count look larger. Existing plans are not phase templates: historical plans may put all work in one phase followed by review/closure, so copy the decomposition principle only from an example whose every phase owns a substantive deliverable.

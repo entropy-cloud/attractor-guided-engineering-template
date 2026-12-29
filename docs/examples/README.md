@@ -4,6 +4,8 @@ Use this directory for copyable example skeletons.
 
 These files are intentionally small. Copy one, rename it to the real dated filename, then fill it in.
 
+Copy the format and the decomposition principle, not a fixed phase layout. Every phase in these examples owns a substantive deliverable; historical plans elsewhere in the repo are records, not phase templates. Replace every placeholder command and path before treating a copied example as a real plan.
+
 ## Available Examples
 
 - `complete-small-app-walkthrough.md`

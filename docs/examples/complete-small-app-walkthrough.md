@@ -117,7 +117,7 @@ Target file:
 Example row:
 
 ```md
-| P0 | User Management first slice | `docs/requirements/2026-05-21-0900-user-management.md` | `docs/design/app-overview.md` | `docs/plans/2026-05-21-1030-user-management-plan.md` | `ready` | `plan-first` | `none` |
+| P0 | User Management first slice | `docs/requirements/2026-05-21-0900-user-management.md` | `docs/design/app-overview.md` | `docs/plans/frontend-ui/2026-05-21-1030-user-management-plan.md` | `ready` | `plan-first` | `none` |
 ```
 
 Because this slice changes auth-visible admin behavior and spans page, API, permissions, and tests, it is `plan-first` and requires independent draft review plus independent closure audit.
@@ -126,102 +126,90 @@ Because this slice changes auth-visible admin behavior and spans page, API, perm
 
 Target file:
 
-- `docs/plans/2026-05-21-1030-user-management-plan.md`
+- `docs/plans/frontend-ui/2026-05-21-1030-user-management-plan.md`
 
 ```md
-# User Management Plan
+---
+status: draft
+mission: frontend-ui
+work-item: M1-WI1
+verify: [test]
+---
 
-> Plan Status: draft
-> Last Reviewed: 2026-05-21
+# 2026-05-21-1030-user-management-plan User management list, search, and disable
+
 > Source: `docs/requirements/2026-05-21-0900-user-management.md`
-> Audit: required
 
 ## Current Baseline
 
-- app has authentication
-- app has admin role checks
-- no user management page exists yet
+- Admins can sign in, and admin role checks exist.
+- There is no user management page, user list query, search, or disable command.
 
 ## Goals
 
-- land the first supported user list/search/disable slice
+- Admin-only user list with name/email search.
+- Disabling an active user revokes login for that user.
 
 ## Non-Goals
 
-- user creation
-- profile editing
-- bulk actions
+- User creation, profile editing, and bulk actions.
+- External directory synchronization.
 
 ## Task Route
 
-- Type: `implementation-only change`
+- Type: `app-layer design change`
 - Owner Docs: `docs/design/app-overview.md`
-- Skill Selection Basis: `plan-audit-prompt.md` and `closure-audit-prompt.md` apply as review methods; delivery phase uses `Skill: none`
+- Skill Selection Basis: `plan-audit-prompt.md` and `closure-audit-prompt.md` are review methods; implementation needs no additional skill.
 
 ## Infrastructure And Config Prereqs
 
 - No infra prereqs beyond existing baseline
 
-## Execution Plan
+## Phase 1 — User list and search read path
 
-### Phase 1 - Land The Core Slice
-
-Status: active
-Targets: `apps/...`, `packages/...`, `docs/...`
+Targets: `apps/admin/users/`, `packages/users/query.ts`, `packages/users/query.test.ts`, `docs/design/app-overview.md`
 Skill: `none`
 
-- Item Types: `Add | Proof`
-- Prereqs: none
-
-- [ ] add user list route/page
-  - Skill: `none`
-- [ ] wire search behavior
-  - Skill: `none`
-- [ ] add disable action
-  - Skill: `none`
-- [ ] enforce admin access
-  - Skill: `none`
-- [ ] add tests for search, disable, and non-admin access
-  - Skill: `none`
+- [ ] Add the admin-only user list query with name/email filtering and explicit empty, loading, and error states.
+- [ ] Add the user management page backed by that query; non-admin access renders the existing access-denied state.
+- [ ] Proof: `<test command> user-query user-list-access` covers filter matches, empty results, error state, and non-admin denial.
 
 Exit Criteria:
 
-- [ ] user list/search/disable behavior lands for admins
-- [ ] affected owner docs updated or `No owner-doc update required`
-- [ ] `docs/logs/` updated
+- [ ] An admin can open the list and search by name or email; a non-admin cannot.
+- [ ] Empty, loading, error, and permission-denied states are visibly distinct.
+- [ ] `docs/design/app-overview.md` names the new admin-only surface.
+- [ ] `docs/logs/` updated, or `No log entry required`.
+
+## Phase 2 — Disable action and login revocation
+
+Targets: `apps/admin/users/`, `packages/users/disable.ts`, `packages/users/disable.test.ts`, `packages/auth/login.ts`, `docs/design/app-overview.md`
+Skill: `none`
+
+- [ ] Add the admin-only disable command for an active user; an already-disabled user offers no action.
+- [ ] Reject login for disabled users.
+- [ ] Proof: `<test command> user-disable login-revocation` covers successful disable, already-disabled state, stale list refresh, non-admin denial, and login refusal.
+
+Exit Criteria:
+
+- [ ] An admin can disable an active user, and the list reflects the disabled state after refresh.
+- [ ] A disabled user can no longer sign in; a non-admin cannot call the disable command.
+- [ ] `docs/design/app-overview.md` states the disable and login-revocation behavior.
+- [ ] `docs/logs/` updated, or `No log entry required`.
+
+## Execution
+
+- Executor: <actual-session-id>
 
 ## Draft Review Record
 
-- Independent draft review iteration 1: `needs revision` (`<task/session id>`) because `<why the first draft is not yet honest>`
-- Independent draft review iteration 2: `accept` (`<task/session id>`) after `<what changed in the plan>`
-
-## Closure Gates
-
-- [ ] in-scope behavior is complete
-- [ ] relevant docs are aligned
-- [ ] verification has run (specify which commands; customize for visual/UX domains if needed)
-- [ ] no in-scope item downgraded to deferred/follow-up
-- [ ] independent draft review completed and recorded
-- [ ] text consistency verified: status, phases, gates, and log all agree
-- [ ] closure audit was independent
-- [ ] closure evidence exists in files
-
-## Deferred But Adjudicated
-
-None.
+## Verification
 
 ## Closure
 
-Status Note: complete only after independent draft review and closure audit both pass.
+## Deferred But Adjudicated
 
-Closure Audit Evidence:
-
-- Auditor / Agent: `<independent auditor or subagent>`
-- Evidence: `<task id / log link / concise findings note>`
-
-Follow-up:
-
-- none
+- None.
 ```
 
 ## 6. Log Entry
